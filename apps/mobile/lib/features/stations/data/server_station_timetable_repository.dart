@@ -45,22 +45,54 @@ class ServerStationTimetableRepository implements StationTimetableRepository {
   final StationTimetableStationNameResolver _stationNameResolver;
   final DateTime Function() _now;
 
+  static const int _maxWeekdayHolidayProbes = 7;
+
   @override
   Future<StationTimetable> loadStationTimetable({
     required String stationId,
     required String lineId,
     required StationTimetableDayType dayType,
     required DateTime referenceDate,
-  }) => _load(
-    stationId,
-    lineId,
+  }) async {
     // 요일 종류(DAY_TYPE)를 보내지 않는다. 토요일 시간표가 없는 기관에
     // DAY_TYPE=SATURDAY를 보내면 400이다(backend #479). 탭 요일에 맞는 가장
     // 가까운 날짜를 보내고, 그 날의 요일 종류는 서버가 판정한다(resolvedDayType).
-    contract.StationTimetableServiceDateSelector(
-      contract.JourneyDate.parse(_nextSeoulDateFor(dayType, referenceDate)),
-    ),
-  );
+    var probeDate = _nextSeoulDateForDate(dayType, referenceDate);
+    final first = await _load(
+      stationId,
+      lineId,
+      contract.StationTimetableServiceDateSelector(
+        contract.JourneyDate.parse(_formatIsoDate(probeDate)),
+      ),
+    );
+    if (dayType != StationTimetableDayType.weekday ||
+        first.dayType != StationTimetableDayType.sundayHoliday) {
+      return first;
+    }
+    // 오늘(또는 가까운 평일)이 공휴일이면 평일 탭에서 실제 평일 시간표를 볼 수 있도록
+    // 이어지는 평일을 최대 7일 탐색한다.
+    for (var attempt = 0; attempt < _maxWeekdayHolidayProbes; attempt++) {
+      probeDate = _nextSeoulDateForDate(
+        StationTimetableDayType.weekday,
+        probeDate.add(const Duration(days: 1)),
+      );
+      try {
+        final next = await _load(
+          stationId,
+          lineId,
+          contract.StationTimetableServiceDateSelector(
+            contract.JourneyDate.parse(_formatIsoDate(probeDate)),
+          ),
+        );
+        if (next.dayType == StationTimetableDayType.weekday) {
+          return next;
+        }
+      } on StationTimetableUnavailable {
+        break;
+      }
+    }
+    return first;
+  }
 
   @override
   Future<StationTimetable> loadStationTimetableForDate({
@@ -313,7 +345,7 @@ class ServerStationTimetableRepository implements StationTimetableRepository {
   /// [referenceDate]의 서울 날짜부터 [dayType] 탭에 해당하는 첫 날짜.
   /// 평일 탭은 월~금, 토요일 탭은 토요일, 공휴일 탭은 일요일이다. 그 날이
   /// 실제로 어떤 시간표로 운행하는지는 서버가 판정한다.
-  String _nextSeoulDateFor(
+  DateTime _nextSeoulDateForDate(
     StationTimetableDayType dayType,
     DateTime referenceDate,
   ) {
@@ -327,6 +359,10 @@ class ServerStationTimetableRepository implements StationTimetableRepository {
     while (!matches(date)) {
       date = date.add(const Duration(days: 1));
     }
+    return date;
+  }
+
+  String _formatIsoDate(DateTime date) {
     return '${date.year.toString().padLeft(4, '0')}-'
         '${date.month.toString().padLeft(2, '0')}-'
         '${date.day.toString().padLeft(2, '0')}';

@@ -397,5 +397,82 @@ void main() {
         expect(sat.directions.single.name, '반월 방면');
       },
     );
+
+    test(
+      '공휴일 exception_type = 1 열차는 토요일·평일 탭에 섞이지 않고 평일 탭은 다음 비공휴일 평일로 조회한다',
+      () async {
+        await database.customStatement('''
+          INSERT INTO service_calendars (service_id, monday, tuesday, wednesday, thursday, friday, saturday, sunday, start_date, end_date)
+          VALUES ('cal-weekday', 1, 1, 1, 1, 1, 0, 0, '20260101', '20261231')
+        ''');
+        await database.customStatement('''
+          INSERT INTO transit_routes (id, line_id, direction_name)
+          VALUES ('route-weekday', 'seoul-4', '당고개 방면')
+        ''');
+        await database.customStatement('''
+          INSERT INTO transit_trips (id, route_id, service_id, service_class, service_pattern)
+          VALUES ('trip-wd-1', 'route-weekday', 'cal-weekday', 'SUBWAY', 'LOCAL')
+        ''');
+        await database.customStatement('''
+          INSERT INTO transit_stop_times (trip_id, stop_sequence, station_id, line_id, arrival_seconds, departure_seconds, pickup_type, drop_off_type)
+          VALUES ('trip-wd-1', 1, 'station-sangnoksu', 'seoul-4', 36000, 36000, 0, 0)
+        ''');
+        // 2026-09-29(화)는 평일 제외 + 일요일(cal-sun) 대체 운행인 공휴일.
+        await database.customStatement('''
+          INSERT INTO service_calendar_dates (service_id, date, exception_type)
+          VALUES ('cal-weekday', '20260929', 2),
+                 ('cal-sun', '20260929', 1)
+        ''');
+
+        // 공휴일 당일 토요일 기준 조회: cal-sat만 존재하고 cal-sun(40000)은 섞이지 않는다.
+        final satOnHoliday = await repository.loadStationTimetable(
+          stationId: 'station-sangnoksu',
+          lineId: 'seoul-4',
+          dayType: StationTimetableDayType.saturday,
+          referenceDate: DateTime.utc(2026, 9, 29, 3),
+        );
+        expect(
+          satOnHoliday.directions
+              .expand((d) => d.departures)
+              .map((d) => d.seconds),
+          [36000],
+        );
+
+        // 공휴일 당일 평일 탭 조회: 2026-09-30(수) 평일 시간표로 자동 이동하며 40000은 섞이지 않는다.
+        final weekdayFromHoliday = await repository.loadStationTimetable(
+          stationId: 'station-sangnoksu',
+          lineId: 'seoul-4',
+          dayType: StationTimetableDayType.weekday,
+          referenceDate: DateTime.utc(2026, 9, 29, 3),
+        );
+        expect(weekdayFromHoliday.dayType, StationTimetableDayType.weekday);
+        expect(
+          weekdayFromHoliday.directions
+              .expand((d) => d.departures)
+              .map((d) => d.seconds),
+          [36000],
+        );
+
+        // 금요일 공휴일 다음 날(토요일 2026-10-03)이 referenceDate로 들어와도 토요일을 건너뛰어
+        // 다음 평일(월요일 2026-10-05)을 조회하며, feed_end_date가 일요일 이전이면 거부한다.
+        await database.customStatement('''
+          INSERT INTO service_calendar_dates (service_id, date, exception_type)
+          VALUES ('cal-weekday', '20261003', 2)
+        ''');
+        final weekdayFromSaturday = await repository.loadStationTimetable(
+          stationId: 'station-sangnoksu',
+          lineId: 'seoul-4',
+          dayType: StationTimetableDayType.weekday,
+          referenceDate: DateTime.utc(2026, 10, 3, 3),
+        );
+        expect(weekdayFromSaturday.dayType, StationTimetableDayType.weekday);
+        expect(
+          weekdayFromSaturday.directions
+              .expand((d) => d.departures)
+              .map((d) => d.seconds),
+          [36000],
+        );
+      },
+    );
   });
 }

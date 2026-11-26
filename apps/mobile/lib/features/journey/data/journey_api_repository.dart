@@ -7,6 +7,7 @@ class JourneyApiRepository implements JourneyRepository {
   JourneyApiRepository(this._apiClient, {DateTime Function()? now})
     : _now = now ?? DateTime.now;
 
+  static const _edgeRateLimitRequestId = '00000000000000000000000000';
   static const _sessionPath = '/api/v3/journeys/session';
   static const _searchPath = '/api/v3/journeys/search';
   static const _profilePath = '/api/v3/journeys/profile';
@@ -169,19 +170,49 @@ class JourneyApiRepository implements JourneyRepository {
       );
     }
     try {
-      final error = JourneyV3Error.fromResponse(
-        operation,
-        response.statusCode,
-        bodyObject,
-      );
-      if (expectedRequestId != null && error.requestId != expectedRequestId) {
+      final parsedError = JourneyV3Error.fromJson(bodyObject);
+      final isEdgeRateLimited =
+          response.statusCode == 429 &&
+          parsedError.code == JourneyErrorCode.routeRateLimited;
+      final JourneyV3Error error;
+      final JourneyErrorDisposition disposition;
+      if (isEdgeRateLimited &&
+          operation == JourneyOperation.issueJourneySession) {
+        error = parsedError;
+        disposition = const JourneyErrorDisposition(
+          operation: 'issueJourneySession',
+          httpStatus: 429,
+          code: JourneyErrorCode.routeRateLimited,
+          semanticCategory: JourneyErrorSemanticCategory.rateLimit,
+          exposure: 'MOBILE_USER_VISIBLE',
+          userVisible: true,
+          publicMessageKey: 'journey.error.route_rate_limited',
+          canonicalKoreanCopy: '요청이 많아요. 잠시 후 다시 검색해 주세요.',
+          mobileResourceKey: 'journeyErrorRouteRateLimited',
+          mobilePresentation: 'FAILURE_SCREEN',
+          retryDisposition: 'FORBIDDEN',
+          primaryActionKey: null,
+          secondaryActionKey: null,
+          safeDiagnosticKey: 'journey.diagnostic.route_rate_limited',
+          sensitiveDetailPolicy: 'NEVER_PUBLIC',
+        );
+      } else {
+        error = JourneyV3Error.fromResponse(
+          operation,
+          response.statusCode,
+          bodyObject,
+        );
+        disposition = JourneyErrorDispositions.lookup(
+          operation,
+          response.statusCode,
+          error.code,
+        );
+      }
+      if (expectedRequestId != null &&
+          error.requestId != expectedRequestId &&
+          !(isEdgeRateLimited && error.requestId == _edgeRateLimitRequestId)) {
         throw const FormatException('Journey error requestId mismatch');
       }
-      final disposition = JourneyErrorDispositions.lookup(
-        operation,
-        response.statusCode,
-        error.code,
-      );
       throw JourneyRejectedFailure(
         operation,
         statusCode: response.statusCode,

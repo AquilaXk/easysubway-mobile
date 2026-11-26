@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { createHash } from "node:crypto";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -13,10 +13,14 @@ const minimumRows = {
 const bundledAccessibilityTables = ["facilities", "station_facility_evidence"];
 // 번들 gz는 APK와 최초 설치 자산 읽기량을 정한다. Z_RLE 같은 전략은 SQLite에서 약 6배 커진다(#453).
 const maxCompressedRatioVsDefaultLevel9 = 1.05;
+const defaultMaxCompressedBytes = 128 * 1024 * 1024;
+const defaultMaxOutputBytes = 512 * 1024 * 1024;
 
 const args = parseArgs(process.argv.slice(2));
 const indexPath = path.resolve(requiredArg(args, "index"));
 const root = path.resolve(requiredArg(args, "root"));
+const maxCompressedBytes = optionalPositiveIntegerArg(args, "max-compressed-bytes", defaultMaxCompressedBytes);
+const maxOutputBytes = optionalPositiveIntegerArg(args, "max-output-bytes", defaultMaxOutputBytes);
 const index = JSON.parse(await readFile(indexPath, "utf8"));
 const temporaryDir = await mkdtemp(path.join(tmpdir(), "easysubway-mobile-datapack-audit-"));
 
@@ -26,8 +30,29 @@ try {
     const id = requiredString(pack.id, "pack.id");
     assertNoFixtureManifestMetadata(pack, id);
     const compressedPath = path.join(root, requiredString(pack.asset, "pack.asset"));
+    const compressedStats = await stat(compressedPath);
+    if (compressedStats.size > maxCompressedBytes) {
+      throw new Error(`${id} compressed payload exceeds maxCompressedBytes (${maxCompressedBytes} B)`);
+    }
     const compressedBytes = await readFile(compressedPath);
-    const sqliteBytes = gunzipSync(compressedBytes);
+    if (compressedBytes.length > maxCompressedBytes) {
+      throw new Error(`${id} compressed payload exceeds maxCompressedBytes (${maxCompressedBytes} B)`);
+    }
+    if (pack.sha256 && pack.sha256 !== sha256(compressedBytes)) {
+      throw new Error(`${id} compressed checksum mismatch`);
+    }
+    let sqliteBytes;
+    try {
+      sqliteBytes = gunzipSync(compressedBytes, { maxOutputLength: maxOutputBytes });
+    } catch (error) {
+      if (error?.code === "ERR_BUFFER_TOO_LARGE") {
+        throw new Error(`${id} decompressed payload exceeds maxOutputLength (${maxOutputBytes} B)`, { cause: error });
+      }
+      throw error;
+    }
+    if (pack.sqliteSha256 && pack.sqliteSha256 !== sha256(sqliteBytes)) {
+      throw new Error(`${id} sqlite checksum mismatch`);
+    }
     const sqlitePath = path.join(temporaryDir, `${id}.sqlite`);
     await writeFile(sqlitePath, sqliteBytes);
     packs.push(auditPack(sqlitePath, pack, compressedBytes, sqliteBytes));
@@ -157,6 +182,22 @@ function parseArgs(values) {
 
 function requiredArg(args, name) {
   return requiredString(args[name], `--${name}`);
+}
+
+function optionalPositiveIntegerArg(args, name, fallback) {
+  const raw = args[name];
+  if (raw === undefined) {
+    return fallback;
+  }
+  const normalized = requiredString(raw, `--${name}`);
+  if (!/^[1-9]\d*$/u.test(normalized)) {
+    throw new Error(`--${name} must be a positive integer`);
+  }
+  const value = Number(normalized);
+  if (!Number.isSafeInteger(value) || value <= 0) {
+    throw new Error(`--${name} must be a safe positive integer`);
+  }
+  return value;
 }
 
 function requiredString(value, label) {

@@ -11,6 +11,7 @@ class DriftStationTimetableRepository implements StationTimetableRepository {
   const DriftStationTimetableRepository({required this.database});
 
   static const int _maxHorizonDays = 8;
+  static const int _maxWeekdayHolidayProbes = 7;
 
   final CatalogDatabase database;
 
@@ -20,6 +21,13 @@ class DriftStationTimetableRepository implements StationTimetableRepository {
         '${seoulDate.day.toString().padLeft(2, '0')}';
   }
 
+  static String _dayKeyFor(StationTimetableDayType dayType) =>
+      switch (dayType) {
+        StationTimetableDayType.weekday => 'weekday',
+        StationTimetableDayType.saturday => 'saturday',
+        StationTimetableDayType.sundayHoliday => 'sundayHoliday',
+      };
+
   @override
   Future<StationTimetable> loadStationTimetable({
     required String stationId,
@@ -28,77 +36,162 @@ class DriftStationTimetableRepository implements StationTimetableRepository {
     required DateTime referenceDate,
     int? minDepartureSeconds,
   }) async {
-    final dayKey = switch (dayType) {
-      StationTimetableDayType.weekday => 'weekday',
-      StationTimetableDayType.saturday => 'saturday',
-      StationTimetableDayType.sundayHoliday => 'sundayHoliday',
-    };
+    var targetDate = referenceDate;
+    final seoulRef = journeySeoulWallTime(referenceDate);
+    if (minDepartureSeconds == null &&
+        dayType == StationTimetableDayType.weekday &&
+        (seoulRef.weekday > DateTime.friday ||
+            await _resolveDayTypeForDate(referenceDate) ==
+                StationTimetableDayType.sundayHoliday)) {
+      final feedEndDate = await database.transitFeedEndDate();
+      var foundWeekday = false;
+      for (var offset = 1; offset <= _maxWeekdayHolidayProbes * 2; offset++) {
+        final candidate = DateTime.utc(
+          seoulRef.year,
+          seoulRef.month,
+          seoulRef.day + offset,
+        );
+        if (candidate.weekday > DateTime.friday) {
+          continue;
+        }
+        final candidateKey = _formatDateKey(candidate);
+        if (feedEndDate != null && candidateKey.compareTo(feedEndDate) > 0) {
+          break;
+        }
+        final candidateRef = DateTime.utc(
+          candidate.year,
+          candidate.month,
+          candidate.day,
+          3,
+        );
+        if (await _resolveDayTypeForDate(candidateRef) ==
+            StationTimetableDayType.weekday) {
+          targetDate = candidateRef;
+          foundWeekday = true;
+          break;
+        }
+      }
+      if (!foundWeekday && seoulRef.weekday > DateTime.friday) {
+        throw const StationTimetableUnavailable('TIMETABLE_NOT_COVERED');
+      }
+    }
+    return _loadStationTimetableExact(
+      stationId: stationId,
+      lineId: lineId,
+      dayType: dayType,
+      referenceDate: targetDate,
+      minDepartureSeconds: minDepartureSeconds,
+    );
+  }
 
+  Future<StationTimetable> _loadStationTimetableExact({
+    required String stationId,
+    required String lineId,
+    required StationTimetableDayType dayType,
+    required DateTime referenceDate,
+    int? minDepartureSeconds,
+  }) async {
+    final dayKey = _dayKeyFor(dayType);
     final seoulRef = journeySeoulWallTime(referenceDate);
     final dateKey = _formatDateKey(seoulRef);
     final feedEndDate = await database.transitFeedEndDate();
     if (feedEndDate != null && dateKey.compareTo(feedEndDate) > 0) {
       throw const StationTimetableUnavailable('TIMETABLE_NOT_COVERED');
     }
+    final resolvedDateDayKey = _dayKeyFor(
+      await _resolveDayTypeForDate(referenceDate),
+    );
 
     final hasMinDeparture =
         minDepartureSeconds != null && minDepartureSeconds > 0;
     final rows = await database
         .customSelect(
           '''
+      WITH date_exceptions AS (
+        SELECT service_id, exception_type
+        FROM service_calendar_dates
+        WHERE date = ?
+      ),
+      base_stops AS (
+        SELECT
+          st.trip_id,
+          st.stop_sequence,
+          r.direction_name,
+          st.departure_seconds,
+          COALESCE(t.trip_headsign, '') AS trip_headsign,
+          t.service_pattern,
+          t.service_class
+        FROM transit_stop_times st
+        JOIN transit_trips t ON t.id = st.trip_id
+        JOIN transit_routes r ON r.id = t.route_id
+        LEFT JOIN service_calendars sc ON sc.service_id = t.service_id
+        LEFT JOIN date_exceptions ex ON ex.service_id = t.service_id
+        WHERE st.station_id = ?
+          AND st.line_id = ?
+          AND st.pickup_type = 0
+          ${hasMinDeparture ? 'AND st.departure_seconds >= ?' : ''}
+          AND (
+            (
+              sc.start_date <= ?
+              AND sc.end_date >= ?
+              AND (
+                (? = 'weekday' AND (sc.monday = 1 OR sc.tuesday = 1 OR sc.wednesday = 1 OR sc.thursday = 1 OR sc.friday = 1))
+                OR (? = 'saturday' AND sc.saturday = 1)
+                OR (? = 'sundayHoliday' AND sc.sunday = 1)
+              )
+              AND (ex.exception_type IS NULL OR ex.exception_type <> 2)
+            )
+            OR (
+              ex.exception_type = 1
+              AND (
+                (? = 'weekday' AND (sc.monday = 1 OR sc.tuesday = 1 OR sc.wednesday = 1 OR sc.thursday = 1 OR sc.friday = 1))
+                OR (? = 'saturday' AND sc.saturday = 1)
+                OR (? = 'sundayHoliday' AND sc.sunday = 1)
+                OR (
+                  COALESCE(sc.monday, 0) = 0
+                  AND COALESCE(sc.tuesday, 0) = 0
+                  AND COALESCE(sc.wednesday, 0) = 0
+                  AND COALESCE(sc.thursday, 0) = 0
+                  AND COALESCE(sc.friday, 0) = 0
+                  AND COALESCE(sc.saturday, 0) = 0
+                  AND COALESCE(sc.sunday, 0) = 0
+                  AND ? = ?
+                )
+              )
+            )
+          )
+      ),
+      next_seq AS (
+        SELECT
+          b.trip_id,
+          b.stop_sequence,
+          MIN(st2.stop_sequence) AS next_stop_sequence
+        FROM base_stops b
+        JOIN transit_stop_times st2
+          ON st2.trip_id = b.trip_id
+         AND st2.stop_sequence > b.stop_sequence
+        GROUP BY b.trip_id, b.stop_sequence
+      )
       SELECT DISTINCT
-        r.direction_name,
-        COALESCE(
-          (
-            SELECT s2.name_ko
-            FROM transit_stop_times st2
-            JOIN stations s2 ON s2.id = st2.station_id
-            WHERE st2.trip_id = st.trip_id
-              AND st2.stop_sequence > st.stop_sequence
-            ORDER BY st2.stop_sequence ASC LIMIT 1
-          ) || ' 방면',
-          r.direction_name
-        ) AS resolved_direction_name,
-        st.departure_seconds,
-        COALESCE(t.trip_headsign, '') AS trip_headsign,
-        t.service_pattern,
-        t.service_class
-      FROM transit_stop_times st
-      JOIN transit_trips t ON t.id = st.trip_id
-      JOIN transit_routes r ON r.id = t.route_id
-      LEFT JOIN service_calendars sc ON sc.service_id = t.service_id
-      WHERE st.station_id = ?
-        AND st.line_id = ?
-        AND st.pickup_type = 0
-        ${hasMinDeparture ? 'AND st.departure_seconds >= ?' : ''}
-        AND (
-          (
-            sc.start_date <= ?
-            AND sc.end_date >= ?
-            AND (
-              (? = 'weekday' AND (sc.monday = 1 OR sc.tuesday = 1 OR sc.wednesday = 1 OR sc.thursday = 1 OR sc.friday = 1))
-              OR (? = 'saturday' AND sc.saturday = 1)
-              OR (? = 'sundayHoliday' AND sc.sunday = 1)
-            )
-            AND NOT EXISTS (
-              SELECT 1
-              FROM service_calendar_dates scd
-              WHERE scd.service_id = t.service_id
-                AND scd.date = ?
-                AND scd.exception_type = 2
-            )
-          )
-          OR EXISTS (
-            SELECT 1
-            FROM service_calendar_dates scd_add
-            WHERE scd_add.service_id = t.service_id
-              AND scd_add.date = ?
-              AND scd_add.exception_type = 1
-          )
-        )
-      ORDER BY resolved_direction_name, st.departure_seconds
+        b.direction_name,
+        COALESCE(s2.name_ko || ' 방면', b.direction_name) AS resolved_direction_name,
+        b.departure_seconds,
+        b.trip_headsign,
+        b.service_pattern,
+        b.service_class
+      FROM base_stops b
+      LEFT JOIN next_seq ns
+        ON ns.trip_id = b.trip_id
+       AND ns.stop_sequence = b.stop_sequence
+      LEFT JOIN transit_stop_times st_next
+        ON st_next.trip_id = ns.trip_id
+       AND st_next.stop_sequence = ns.next_stop_sequence
+      LEFT JOIN stations s2
+        ON s2.id = st_next.station_id
+      ORDER BY resolved_direction_name, b.departure_seconds
       ''',
           variables: [
+            Variable.withString(dateKey),
             Variable.withString(stationId),
             Variable.withString(lineId),
             if (hasMinDeparture) Variable.withInt(minDepartureSeconds),
@@ -107,8 +200,11 @@ class DriftStationTimetableRepository implements StationTimetableRepository {
             Variable.withString(dayKey),
             Variable.withString(dayKey),
             Variable.withString(dayKey),
-            Variable.withString(dateKey),
-            Variable.withString(dateKey),
+            Variable.withString(dayKey),
+            Variable.withString(dayKey),
+            Variable.withString(dayKey),
+            Variable.withString(dayKey),
+            Variable.withString(resolvedDateDayKey),
           ],
         )
         .get();
@@ -173,7 +269,7 @@ class DriftStationTimetableRepository implements StationTimetableRepository {
     int? minDepartureSeconds,
   }) async {
     final dayType = await _resolveDayTypeForDate(date);
-    return loadStationTimetable(
+    return _loadStationTimetableExact(
       stationId: stationId,
       lineId: lineId,
       dayType: dayType,

@@ -80,15 +80,25 @@ final class RouteMapLineOverlayMissing implements Exception {
       'RouteMapLineOverlayMissing: 노선 강조 레이어 색인에 $regionId/$lineId가 없습니다.';
 }
 
-/// 권역 바탕과 노선 id → 노선 레이어의 번들 자산 경로.
-typedef _RegionAssets = ({String base, Map<String, String> lines});
+/// 권역 바탕 또는 노선 레이어 .vec 자산 경로와 기대 SHA-256.
+typedef _RegionAsset = ({String asset, String sha256});
+
+/// 권역 바탕과 노선 id → 노선 레이어의 번들 자산 정보.
+typedef _RegionAssets = ({_RegionAsset base, Map<String, _RegionAsset> lines});
 
 /// 한 변형의 권역 바탕과 노선 강조 레이어. 권역은 [kRouteMapBasemapRegionIds]와 정확히
 /// 같다.
 class RouteMapBasemapVariantFiles {
-  const RouteMapBasemapVariantFiles._(this._regions);
+  RouteMapBasemapVariantFiles._(this._regions)
+    : _sha256ByAsset = {
+        for (final region in _regions.values) ...{
+          region.base.asset: region.base.sha256,
+          for (final line in region.lines.values) line.asset: line.sha256,
+        },
+      };
 
   final Map<String, _RegionAssets> _regions;
+  final Map<String, String> _sha256ByAsset;
 
   /// [regionId] 권역 바탕의 자산 경로. [kRouteMapBasemapRegionIds]에 없으면
   /// [ArgumentError].
@@ -99,13 +109,17 @@ class RouteMapBasemapVariantFiles {
                 'regionId',
                 '바탕 색인 권역이 아닙니다',
               )))
-          .base;
+          .base
+          .asset;
 
   /// [regionId] 권역 [lineId] 노선 레이어의 자산 경로. 색인에 없으면
   /// [RouteMapLineOverlayMissing].
   String overlayAssetFor({required String regionId, required String lineId}) =>
-      _regions[regionId]?.lines[lineId] ??
+      _regions[regionId]?.lines[lineId]?.asset ??
       (throw RouteMapLineOverlayMissing(regionId: regionId, lineId: lineId));
+
+  /// 색인에 등록된 `.vec` 자산의 기대 SHA-256 해시. 등록되지 않았으면 null.
+  String? sha256ForAsset(String assetPath) => _sha256ByAsset[assetPath];
 
   bool _hasSameLines(RouteMapBasemapVariantFiles other) =>
       _regions.entries.every(
@@ -226,8 +240,8 @@ class _IndexReader {
     );
   }
 
-  /// 항목의 .vec 자산 경로. 파일 sha256은 앱이 쓰지 않지만 색인 계약이라 모양을 확인한다.
-  String _assetOf(
+  /// 항목의 .vec 자산 경로와 기대 SHA-256 해시.
+  _RegionAsset _assetOf(
     Map<String, dynamic> entry,
     String vectorKey,
     String sha256Key,
@@ -244,6 +258,6 @@ class _IndexReader {
     if (sha256 is! String || !_sha256.hasMatch(sha256)) {
       throw FormatException('바탕 색인 $path.$sha256Key sha256이 잘못됐습니다: $sha256');
     }
-    return '$kRouteMapBasemapAssetDir/$vector';
+    return (asset: '$kRouteMapBasemapAssetDir/$vector', sha256: sha256);
   }
 }

@@ -82,7 +82,11 @@ class DataPackInstaller {
     }
   }
 
-  Future<void> cleanStalePartials() async {
+  Future<void> cleanStalePartials() {
+    return _synchronizedMutation((_) => _cleanStalePartialsLocked());
+  }
+
+  Future<void> _cleanStalePartialsLocked() async {
     if (!await catalogDirectory.exists()) {
       return;
     }
@@ -105,25 +109,28 @@ class DataPackInstaller {
     required List<int> compressedBytes,
     Set<String> protectedVersions = const {},
     bool activateCurrent = true,
-  }) async {
-    await catalogDirectory.create(recursive: true);
-    final compressedFile = File(
-      p.join(
-        catalogDirectory.path,
-        '${pack.id}-v${pack.version}.${uniqueTempToken()}.sqlite.gz.tmp',
-      ),
-    );
-    try {
-      await compressedFile.writeAsBytes(compressedBytes, flush: true);
-      return await installFromCompressedFile(
-        pack: pack,
-        compressedFile: compressedFile,
-        protectedVersions: protectedVersions,
-        activateCurrent: activateCurrent,
+  }) {
+    return _synchronizedMutation((transactionId) async {
+      await catalogDirectory.create(recursive: true);
+      final compressedFile = File(
+        p.join(
+          catalogDirectory.path,
+          '${pack.id}-v${pack.version}.${uniqueTempToken()}.sqlite.gz.tmp',
+        ),
       );
-    } finally {
-      await _safeDelete(compressedFile);
-    }
+      try {
+        await compressedFile.writeAsBytes(compressedBytes, flush: true);
+        return await _installFromCompressedFileLocked(
+          pack: pack,
+          compressedFile: compressedFile,
+          protectedVersions: protectedVersions,
+          activateCurrent: activateCurrent,
+          transactionId: transactionId,
+        );
+      } finally {
+        await _safeDelete(compressedFile);
+      }
+    });
   }
 
   Future<DataPackInstallResult> installFromCompressedFile({
@@ -131,8 +138,25 @@ class DataPackInstaller {
     required File compressedFile,
     Set<String> protectedVersions = const {},
     bool activateCurrent = true,
+  }) {
+    return _synchronizedMutation(
+      (transactionId) => _installFromCompressedFileLocked(
+        pack: pack,
+        compressedFile: compressedFile,
+        protectedVersions: protectedVersions,
+        activateCurrent: activateCurrent,
+        transactionId: transactionId,
+      ),
+    );
+  }
+
+  Future<DataPackInstallResult> _installFromCompressedFileLocked({
+    required DataPackManifestEntry pack,
+    required File compressedFile,
+    required int transactionId,
+    Set<String> protectedVersions = const {},
+    bool activateCurrent = true,
   }) async {
-    final transactionId = ++_activeTransactionId;
     await catalogDirectory.create(recursive: true);
     final expectedSizeBytes = pack.sizeBytes;
     final compressedLength = await compressedFile.length();
@@ -205,11 +229,11 @@ class DataPackInstaller {
       );
       var resolvedPointer = pointer;
       if (activateCurrent) {
-        resolvedPointer = await activateCurrentPointer(
+        resolvedPointer = await _writeCurrentPointer(
           pointer,
           transactionId: transactionId,
         );
-        await pruneObsoletePacks(
+        await _pruneObsoletePacks(
           pack.id,
           keepVersionCount: 2,
           protectedVersions: protectedVersions,
@@ -420,65 +444,69 @@ class DataPackInstaller {
     );
   }
 
-  Future<void> recoverInstallJournal() async {
-    // 교체가 중단돼 남은 잔재를 먼저 정리한다(#2532). pointer·설치 팩·기준선이 모두
-    // 대상이라 이름별로 부르지 않고 카탈로그 디렉토리를 한 번 훑는다.
-    await cleanStalePartials();
-    final journal = File(
-      p.join(catalogDirectory.path, 'current.json.installing'),
-    );
-    if (!await journal.exists()) {
-      return;
-    }
-    try {
-      final decoded = jsonDecode(await journal.readAsString());
-      if (decoded is! Map<String, Object?>) {
-        await _deleteIfExists(journal);
-        return;
-      }
-      final pointer = InstalledDataPackPointer.fromJson(decoded);
-      final file = File(pointer.path);
-      if (!await file.exists()) {
-        await _deleteIfExists(journal);
-        return;
-      }
-      final expectedSha256 = pointer.sha256;
-      if (expectedSha256 != null &&
-          expectedSha256 != await sha256OfFile(file)) {
-        await _deleteIfExists(journal);
-        return;
-      }
-      if (pointer.isPair) {
-        final companionFile = File(pointer.companionPath!);
-        if (!await companionFile.exists()) {
-          await _deleteIfExists(journal);
-          return;
-        }
-        final expectedCompanionSha256 = pointer.companionSha256;
-        if (expectedCompanionSha256 != null &&
-            expectedCompanionSha256 != await sha256OfFile(companionFile)) {
-          await _deleteIfExists(journal);
-          return;
-        }
-      }
-      await _replaceFile(
-        journal,
-        File(p.join(catalogDirectory.path, 'current.json')),
+  Future<void> recoverInstallJournal() {
+    return _synchronizedMutation((_) async {
+      // 교체가 중단돼 남은 잔재를 먼저 정리한다(#2532). pointer·설치 팩·기준선이 모두
+      // 대상이라 이름별로 부르지 않고 카탈로그 디렉토리를 한 번 훑는다.
+      await _cleanStalePartialsLocked();
+      final journal = File(
+        p.join(catalogDirectory.path, 'current.json.installing'),
       );
-    } on Object {
-      await _deleteIfExists(journal);
-    }
+      if (!await journal.exists()) {
+        return;
+      }
+      try {
+        final decoded = jsonDecode(await journal.readAsString());
+        if (decoded is! Map<String, Object?>) {
+          await _deleteIfExists(journal);
+          return;
+        }
+        final pointer = InstalledDataPackPointer.fromJson(decoded);
+        final file = File(pointer.path);
+        if (!await file.exists()) {
+          await _deleteIfExists(journal);
+          return;
+        }
+        final expectedSha256 = pointer.sha256;
+        if (expectedSha256 != null &&
+            expectedSha256 != await sha256OfFile(file)) {
+          await _deleteIfExists(journal);
+          return;
+        }
+        if (pointer.isPair) {
+          final companionFile = File(pointer.companionPath!);
+          if (!await companionFile.exists()) {
+            await _deleteIfExists(journal);
+            return;
+          }
+          final expectedCompanionSha256 = pointer.companionSha256;
+          if (expectedCompanionSha256 != null &&
+              expectedCompanionSha256 != await sha256OfFile(companionFile)) {
+            await _deleteIfExists(journal);
+            return;
+          }
+        }
+        await _replaceFile(
+          journal,
+          File(p.join(catalogDirectory.path, 'current.json')),
+        );
+      } on Object {
+        await _deleteIfExists(journal);
+      }
+    });
   }
 
   Future<void> pruneObsoletePacks(
     String packId, {
     required int keepVersionCount,
     required Set<String> protectedVersions,
-  }) async {
-    await _pruneObsoletePacks(
-      packId,
-      keepVersionCount: keepVersionCount,
-      protectedVersions: protectedVersions,
+  }) {
+    return _synchronizedMutation(
+      (_) => _pruneObsoletePacks(
+        packId,
+        keepVersionCount: keepVersionCount,
+        protectedVersions: protectedVersions,
+      ),
     );
   }
 
@@ -592,20 +620,25 @@ class DataPackInstaller {
       ...protectedVersions,
       ..._pinnedVersions.values,
     };
-    final packFiles = await catalogDirectory
-        .list()
-        .where((entity) => entity is File)
-        .cast<File>()
-        .where((file) => p.basename(file.path).startsWith('$packId-v'))
-        .where((file) => p.extension(file.path) == '.sqlite')
-        .toList();
+    final packFiles = <(File, String)>[];
+    await for (final entity in catalogDirectory.list()) {
+      if (entity is! File) continue;
+      final versionText = _versionText(entity.path, packId);
+      if (versionText != null) {
+        packFiles.add((entity, versionText));
+      }
+    }
     packFiles.sort((left, right) {
-      return _versionNumber(right.path).compareTo(_versionNumber(left.path));
+      return _compareVersionStrings(right.$2, left.$2);
     });
     var keptUnprotectedCount = 0;
-    for (final file in packFiles) {
-      final version = _versionNumber(file.path).toString();
-      if (allProtectedVersions.contains(version)) {
+    for (final (file, rawVersion) in packFiles) {
+      final parsedInt = int.tryParse(rawVersion);
+      final isProtected =
+          allProtectedVersions.contains(rawVersion) ||
+          (parsedInt != null &&
+              allProtectedVersions.contains(parsedInt.toString()));
+      if (isProtected) {
         continue;
       }
       keptUnprotectedCount++;
@@ -914,6 +947,23 @@ String _readString(Map<String, Object?> json, String key) {
   return value.trim();
 }
 
+int _compareVersionStrings(String a, String b) {
+  final aParts = a.split('.');
+  final bParts = b.split('.');
+  final len = aParts.length > bParts.length ? aParts.length : bParts.length;
+  for (var i = 0; i < len; i++) {
+    final aPart = i < aParts.length ? aParts[i] : '0';
+    final bPart = i < bParts.length ? bParts[i] : '0';
+    final aInt = int.tryParse(aPart);
+    final bInt = int.tryParse(bPart);
+    final cmp = (aInt != null && bInt != null)
+        ? aInt.compareTo(bInt)
+        : aPart.compareTo(bPart);
+    if (cmp != 0) return cmp;
+  }
+  return a.compareTo(b);
+}
+
 int _versionNumber(String path) {
   final match = RegExp(r'-v(\d+)\.sqlite$').firstMatch(p.basename(path));
   if (match == null) {
@@ -923,6 +973,8 @@ int _versionNumber(String path) {
 }
 
 String? _versionText(String path, String packId) {
-  final pattern = RegExp('^${RegExp.escape(packId)}-v([0-9]+)\\.sqlite\$');
+  final pattern = RegExp(
+    '^${RegExp.escape(packId)}-v([0-9]+(?:\\.[0-9A-Za-z_]+)*)\\.sqlite\$',
+  );
   return pattern.firstMatch(p.basename(path))?.group(1);
 }

@@ -831,6 +831,76 @@ void main() {
       );
     },
   );
+
+  test(
+    'installer는 cleanStalePartials와 installFromCompressedFile을 직렬화하고 유사 접두사·0패딩 버전을 보호한다',
+    () async {
+      final directory = await Directory.systemTemp.createTemp(
+        'easysubway-datapack-serialize-',
+      );
+      addTearDown(() => directory.delete(recursive: true));
+      final userDatabase = user_db.UserDatabase.memory();
+      addTearDown(userDatabase.close);
+      final catalogDirectory = Directory('${directory.path}/catalog');
+      await catalogDirectory.create(recursive: true);
+
+      final sqliteBytes = await _validCatalogSqliteBytes(directory);
+      final compressedBytes = gzip.encode(sqliteBytes);
+      final compressedFile = File('${directory.path}/capital-v18.sqlite.gz');
+      await compressedFile.writeAsBytes(compressedBytes, flush: true);
+
+      final installer = DataPackInstaller(
+        catalogDirectory: catalogDirectory,
+        userDatabase: userDatabase,
+      );
+
+      final installFuture = installer.installFromCompressedFile(
+        pack: _pack(
+          version: '18',
+          sha256: sha256.convert(compressedBytes).toString(),
+          sqliteSha256: sha256.convert(sqliteBytes).toString(),
+          sizeBytes: compressedBytes.length,
+        ),
+        compressedFile: compressedFile,
+      );
+      final cleanFuture = installer.cleanStalePartials();
+      final results = await Future.wait<Object?>([installFuture, cleanFuture]);
+
+      final installResult = results.first! as DataPackInstallResult;
+      expect(installResult.status, DataPackInstallStatus.installed);
+      expect(
+        await File('${catalogDirectory.path}/capital-v18.sqlite').exists(),
+        isTrue,
+      );
+
+      // 유사 prefix(`capital-v2-v1.sqlite`)와 protectedVersion('005', '2026.10.1') 보존
+      final unrelatedPack = File(
+        '${catalogDirectory.path}/capital-v2-v1.sqlite',
+      );
+      final protectedZeroPadded = File(
+        '${catalogDirectory.path}/capital-v005.sqlite',
+      );
+      final protectedDotted = File(
+        '${catalogDirectory.path}/capital-v2026.10.1.sqlite',
+      );
+      final obsoletePack = File('${catalogDirectory.path}/capital-v1.sqlite');
+      await unrelatedPack.writeAsString('other-pack');
+      await protectedZeroPadded.writeAsString('protected-zero');
+      await protectedDotted.writeAsString('protected-dotted');
+      await obsoletePack.writeAsString('obsolete');
+
+      await installer.pruneObsoletePacks(
+        'capital',
+        keepVersionCount: 1,
+        protectedVersions: const {'005', '2026.10.1'},
+      );
+
+      expect(await unrelatedPack.exists(), isTrue);
+      expect(await protectedZeroPadded.exists(), isTrue);
+      expect(await protectedDotted.exists(), isTrue);
+      expect(await obsoletePack.exists(), isFalse);
+    },
+  );
 }
 
 class _InstalledFixture {

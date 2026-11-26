@@ -1412,5 +1412,96 @@ void main() {
         ),
       );
     });
+
+    test(
+      'accepts nginx edge 429 ROUTE_RATE_LIMITED with zero sentinel requestId across search, profile, and session',
+      () async {
+        final edge429Body = {
+          'contractVersion': 'JOURNEY_ERROR_V1',
+          'requestId': '00000000000000000000000000',
+          'code': 'ROUTE_RATE_LIMITED',
+          'retryable': true,
+          'occurredAt': '2026-11-26T14:00:00Z',
+        };
+        final repository = JourneyApiRepository(
+          _StubApiClient([
+            ApiResponse(statusCode: 429, jsonBody: edge429Body),
+            ApiResponse(statusCode: 429, jsonBody: edge429Body),
+            ApiResponse(statusCode: 429, jsonBody: edge429Body),
+          ]),
+        );
+
+        await expectLater(
+          repository.searchJourneys(
+            _searchRequest,
+            sessionToken: 'valid-token',
+          ),
+          throwsA(
+            isA<JourneyRejectedFailure>()
+                .having((e) => e.statusCode, 'statusCode', 429)
+                .having(
+                  (e) => e.error.code,
+                  'code',
+                  JourneyErrorCode.routeRateLimited,
+                ),
+          ),
+        );
+        await expectLater(
+          repository.profileJourneys(
+            profileRequest,
+            sessionToken: 'valid-token',
+          ),
+          throwsA(
+            isA<JourneyRejectedFailure>()
+                .having((e) => e.statusCode, 'statusCode', 429)
+                .having(
+                  (e) => e.error.code,
+                  'code',
+                  JourneyErrorCode.routeRateLimited,
+                ),
+          ),
+        );
+        await expectLater(
+          repository.issueSession(_sessionRequest),
+          throwsA(
+            isA<JourneyRejectedFailure>()
+                .having(
+                  (e) => e.operation,
+                  'operation',
+                  JourneyOperation.issueJourneySession,
+                )
+                .having((e) => e.statusCode, 'statusCode', 429)
+                .having(
+                  (e) => e.error.code,
+                  'code',
+                  JourneyErrorCode.routeRateLimited,
+                ),
+          ),
+        );
+
+        // Non-429 errors must still strictly enforce exact requestId match.
+        final mismatchedRepo = JourneyApiRepository(
+          _StubApiClient([
+            ApiResponse(
+              statusCode: 503,
+              jsonBody: {
+                'contractVersion': 'JOURNEY_ERROR_V1',
+                'requestId': '00000000000000000000000000',
+                'code': 'REALTIME_UNAVAILABLE',
+                'retryable': true,
+                'occurredAt': '2026-11-26T14:00:00Z',
+              },
+            ),
+          ]),
+        );
+        await expectLater(
+          mismatchedRepo.searchJourneys(
+            _searchRequest,
+            sessionToken: 'valid-token',
+          ),
+          throwsA(isA<JourneyProtocolFailure>()),
+        );
+      },
+    );
   });
 }

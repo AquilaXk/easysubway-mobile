@@ -384,4 +384,31 @@ void main() {
       expect(assets.files, isNull);
     });
   });
+
+  test('.vec 바이트 SHA-256이 색인과 다르면 디코드를 거부하고 실패를 기록한다', () async {
+    final original = bundledAsset(daejeon);
+    final tamperedBytes = Uint8List.fromList(
+      original.buffer.asUint8List(
+        original.offsetInBytes,
+        original.lengthInBytes,
+      ),
+    );
+    tamperedBytes[tamperedBytes.length - 1] ^= 0xff;
+    serveBasemapAssets({
+      daejeon: () async => ByteData.sublistView(tamperedBytes),
+    });
+
+    final decoded = await assets.decode(daejeon);
+
+    expect(decoded, isNull);
+    expect(assets.picture(daejeon), isNull);
+    expect(assets.hasAssetFailed(daejeon), isTrue);
+    expect(errors, hasLength(1));
+    expect(errors.single.exception.toString(), contains('SHA-256'));
+
+    serveBasemapAssets();
+    final recovered = await assets.decode(daejeon);
+    expect(recovered, isNotNull);
+    expect(assets.hasAssetFailed(daejeon), isFalse);
+  });
 }

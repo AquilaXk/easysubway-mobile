@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:ui' as ui;
 
+import 'package:crypto/crypto.dart' as crypto;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show BuildContext;
 import 'package:vector_graphics/vector_graphics.dart';
 
 import '../domain/route_map_line_overlay_index.dart';
@@ -64,13 +66,21 @@ class RouteMapBasemapAssets {
   final Map<String, PictureInfo> _pictures = {};
   final Map<String, int> _pinCounts = {};
   final Map<String, Future<PictureInfo?>> _decodes = {};
+  final Set<String> _failedAssets = {};
   RouteMapBasemapVariantFiles? _files;
   Future<RouteMapBasemapVariantFiles?>? _filesLoad;
+  bool _filesFailed = false;
   // [resetForTest]마다 올린다. 그 전에 시작한 로드는 끝나도 아무것도 남기거나 보고하지 않는다.
   int _generation = 0;
 
   @visibleForTesting
   int get cachedPictureCount => _pictures.length;
+
+  /// 바탕 색인 로드가 마지막 시도에서 실패했는지.
+  bool get hasFilesFailed => _filesFailed;
+
+  /// [asset] 디코드 또는 무결성 검증이 마지막 시도에서 실패했는지.
+  bool hasAssetFailed(String asset) => _failedAssets.contains(asset);
 
   /// 현재 화면이 사용 중인 [asset]이 LRU 제거로 조기 `dispose()` 되지 않도록 고정한다.
   void retain(String asset) {
@@ -149,8 +159,10 @@ class RouteMapBasemapAssets {
     _pictures.clear();
     _pinCounts.clear();
     _decodes.clear();
+    _failedAssets.clear();
     _files = null;
     _filesLoad = null;
+    _filesFailed = false;
   }
 
   void _touch(String asset) {
@@ -193,9 +205,11 @@ class RouteMapBasemapAssets {
         return null;
       }
       _files = files;
+      _filesFailed = false;
       return files;
     } catch (error, stack) {
       if (generation == _generation) {
+        _filesFailed = true;
         reportRouteMapBasemapFailure(
           error,
           stack,
@@ -208,21 +222,61 @@ class RouteMapBasemapAssets {
 
   Future<PictureInfo?> _decodePicture(String asset, int generation) async {
     try {
+      final bytes = await _bundle.load(asset);
+      if (generation != _generation) {
+        return null;
+      }
+      final files = _files ?? await loadFiles();
+      if (generation != _generation) {
+        return null;
+      }
+      if (files == null) {
+        throw StateError('노선도 색인을 읽지 못했습니다($asset)');
+      }
+      final expectedSha256 = files.sha256ForAsset(asset);
+      if (expectedSha256 == null) {
+        throw FormatException('노선도 바탕 색인에 파일 해시가 없습니다($asset)');
+      }
+      final view = bytes.buffer.asUint8List(
+        bytes.offsetInBytes,
+        bytes.lengthInBytes,
+      );
+      final actualSha256 = crypto.sha256.convert(view).toString();
+      if (actualSha256 != expectedSha256) {
+        throw FormatException(
+          '노선도 파일(.vec) SHA-256 확인에 실패했습니다($asset): expected=$expectedSha256 actual=$actualSha256',
+        );
+      }
       final info = await vg.loadPicture(
-        AssetBytesLoader(asset, assetBundle: _bundle),
+        _VerifiedVectorBytesLoader(asset, bytes),
         null,
       );
       if (generation != _generation) {
         info.picture.dispose();
         return null;
       }
+      _failedAssets.remove(asset);
       _putPicture(asset, info);
       return info;
     } catch (error, stack) {
       if (generation == _generation) {
+        _failedAssets.add(asset);
         reportRouteMapBasemapFailure(error, stack, '노선도 .vec 로드 실패($asset)');
       }
       return null;
     }
   }
+}
+
+final class _VerifiedVectorBytesLoader extends BytesLoader {
+  const _VerifiedVectorBytesLoader(this.assetName, this.bytes);
+
+  final String assetName;
+  final ByteData bytes;
+
+  @override
+  Future<ByteData> loadBytes(BuildContext? context) => Future.value(bytes);
+
+  @override
+  String toString() => 'VerifiedVectorAsset($assetName)';
 }

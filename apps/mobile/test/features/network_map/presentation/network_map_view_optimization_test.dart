@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart' as crypto;
 import 'package:easysubway_mobile/features/network_map/domain/map_camera.dart';
 import 'package:easysubway_mobile/features/network_map/domain/route_map_line_overlay_index.dart';
 import 'package:easysubway_mobile/features/network_map/domain/structured_route_map.dart';
@@ -14,12 +17,71 @@ import '../../../support/basemap_index.dart';
 import '../../../support/basemap_waits.dart';
 
 class _MappedVecBundle extends CachingAssetBundle {
-  _MappedVecBundle(this._vecBytesByKey);
+  _MappedVecBundle(this._vecBytesByKey)
+    : _indexBytes = _buildIndexBytes(_vecBytesByKey);
 
   final Map<String, ByteData> _vecBytesByKey;
+  final ByteData _indexBytes;
+
+  static String _sha256(ByteData bytes) {
+    final view = bytes.buffer.asUint8List(
+      bytes.offsetInBytes,
+      bytes.lengthInBytes,
+    );
+    return crypto.sha256.convert(view).toString();
+  }
+
+  static ByteData _buildIndexBytes(Map<String, ByteData> vecBytesByKey) {
+    final entries = vecBytesByKey.entries.toList();
+    String vectorFor(int index, String fallback) {
+      if (index < entries.length) {
+        final key = entries[index].key;
+        final prefix = '$kRouteMapBasemapAssetDir/';
+        return key.startsWith(prefix) ? key.substring(prefix.length) : key;
+      }
+      return fallback;
+    }
+
+    String digestFor(int index) {
+      if (index < entries.length) {
+        return _sha256(entries[index].value);
+      }
+      return '0'.padLeft(64, '0');
+    }
+
+    const regionOrder = ['seoul', 'busan', 'gwangju', 'daegu', 'daejeon'];
+    final outlinedRegions = <String, Object?>{
+      for (final regionId in regionOrder)
+        regionId: {
+          'baseVector': 'outlined-$regionId.vec',
+          'baseVectorSha256': '0'.padLeft(64, '0'),
+          'lines': <String, Object?>{},
+        },
+    };
+    final textRegions = <String, Object?>{
+      for (var i = 0; i < regionOrder.length; i++)
+        regionOrder[i]: {
+          'baseVector': vectorFor(i, 'text-${regionOrder[i]}.vec'),
+          'baseVectorSha256': digestFor(i),
+          'lines': <String, Object?>{},
+        },
+    };
+    final json = jsonEncode({
+      'schemaVersion': 2,
+      'artifactKind': 'route-map-basemap-line-overlays',
+      'variants': {
+        'outlined': {'labels': 'outlined-into-vec', 'regions': outlinedRegions},
+        'text': {'labels': 'text-into-vec', 'regions': textRegions},
+      },
+    });
+    return ByteData.sublistView(Uint8List.fromList(utf8.encode(json)));
+  }
 
   @override
   Future<ByteData> load(String key) {
+    if (key == kRouteMapLineOverlayIndexAssetPath) {
+      return Future.value(_indexBytes);
+    }
     final data = _vecBytesByKey[key];
     if (data == null) {
       throw FlutterError('Missing test asset: $key');
@@ -40,6 +102,9 @@ MapCameraState _camera(Size viewport) => MapCameraState(
 
 void main() {
   group('RouteMapBasemapAssets LRU eviction & pin safety', () {
+    const aAsset = '$kRouteMapBasemapAssetDir/a.vec';
+    const bAsset = '$kRouteMapBasemapAssetDir/b.vec';
+    const cAsset = '$kRouteMapBasemapAssetDir/c.vec';
     late ByteData sampleVecBytes;
 
     setUpAll(() {
@@ -51,9 +116,9 @@ void main() {
 
     test('LRU 상한을 넘기면 가장 오래 미사용된 PictureInfo를 제거하고 dispose한다', () async {
       final bundle = _MappedVecBundle({
-        'a.vec': sampleVecBytes,
-        'b.vec': sampleVecBytes,
-        'c.vec': sampleVecBytes,
+        aAsset: sampleVecBytes,
+        bAsset: sampleVecBytes,
+        cAsset: sampleVecBytes,
       });
       final assets = RouteMapBasemapAssets(
         variant: RouteMapBasemapVariant.text,
@@ -61,20 +126,20 @@ void main() {
         maxCachedPictures: 2,
       );
 
-      final infoA = await assets.decode('a.vec');
-      final infoB = await assets.decode('b.vec');
+      final infoA = await assets.decode(aAsset);
+      final infoB = await assets.decode(bAsset);
       expect(infoA, isNotNull);
       expect(infoB, isNotNull);
       expect(assets.cachedPictureCount, 2);
 
       // c를 추가하면 미사용 a가 제거·dispose 된다.
-      final infoC = await assets.decode('c.vec');
+      final infoC = await assets.decode(cAsset);
       expect(infoC, isNotNull);
       expect(assets.cachedPictureCount, 2);
-      expect(assets.picture('a.vec'), isNull);
+      expect(assets.picture(aAsset), isNull);
       expect(infoA!.picture.debugDisposed, isTrue);
-      expect(assets.picture('b.vec'), isNotNull);
-      expect(assets.picture('c.vec'), isNotNull);
+      expect(assets.picture(bAsset), isNotNull);
+      expect(assets.picture(cAsset), isNotNull);
       expect(infoB!.picture.debugDisposed, isFalse);
 
       assets.resetForTest();
@@ -82,9 +147,9 @@ void main() {
 
     test('picture() 캐시 적중 시 LRU 순위가 갱신되어 다음 제거 대상에서 제외된다', () async {
       final bundle = _MappedVecBundle({
-        'a.vec': sampleVecBytes,
-        'b.vec': sampleVecBytes,
-        'c.vec': sampleVecBytes,
+        aAsset: sampleVecBytes,
+        bAsset: sampleVecBytes,
+        cAsset: sampleVecBytes,
       });
       final assets = RouteMapBasemapAssets(
         variant: RouteMapBasemapVariant.text,
@@ -92,14 +157,14 @@ void main() {
         maxCachedPictures: 2,
       );
 
-      final infoA = await assets.decode('a.vec');
-      final infoB = await assets.decode('b.vec');
-      expect(assets.picture('a.vec'), same(infoA));
+      final infoA = await assets.decode(aAsset);
+      final infoB = await assets.decode(bAsset);
+      expect(assets.picture(aAsset), same(infoA));
 
-      await assets.decode('c.vec');
-      expect(assets.picture('a.vec'), same(infoA));
+      await assets.decode(cAsset);
+      expect(assets.picture(aAsset), same(infoA));
       expect(infoA!.picture.debugDisposed, isFalse);
-      expect(assets.picture('b.vec'), isNull);
+      expect(assets.picture(bAsset), isNull);
       expect(infoB!.picture.debugDisposed, isTrue);
 
       assets.resetForTest();
@@ -107,9 +172,9 @@ void main() {
 
     test('retain으로 고정된 사용 중 Picture는 LRU 초과 시에도 즉시 dispose되지 않는다', () async {
       final bundle = _MappedVecBundle({
-        'a.vec': sampleVecBytes,
-        'b.vec': sampleVecBytes,
-        'c.vec': sampleVecBytes,
+        aAsset: sampleVecBytes,
+        bAsset: sampleVecBytes,
+        cAsset: sampleVecBytes,
       });
       final assets = RouteMapBasemapAssets(
         variant: RouteMapBasemapVariant.text,
@@ -117,18 +182,18 @@ void main() {
         maxCachedPictures: 2,
       );
 
-      final infoA = await assets.decode('a.vec');
-      assets.retain('a.vec');
-      final infoB = await assets.decode('b.vec');
-      final infoC = await assets.decode('c.vec');
+      final infoA = await assets.decode(aAsset);
+      assets.retain(aAsset);
+      final infoB = await assets.decode(bAsset);
+      final infoC = await assets.decode(cAsset);
 
       expect(infoA!.picture.debugDisposed, isFalse);
-      expect(assets.picture('a.vec'), same(infoA));
+      expect(assets.picture(aAsset), same(infoA));
       expect(infoB!.picture.debugDisposed, isTrue);
       expect(infoC!.picture.debugDisposed, isFalse);
 
       // c가 가장 최근이므로 release 후 d를 넣거나 이미 초과면 a가 정리될 수 있게 확인.
-      assets.release('a.vec');
+      assets.release(aAsset);
       expect(infoA.picture.debugDisposed, isFalse);
       bundle.clear();
       assets.resetForTest();

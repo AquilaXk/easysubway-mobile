@@ -818,6 +818,40 @@ void main() {
       );
     });
   });
+
+  test('평일 공휴일에도 평일 탭은 다음 비공휴일 평일을 탐색해 평일 시간표를 반환한다', () async {
+    final requests = <String>[];
+    final journey = _FakeJourneyRepository(
+      onSearch: (request) {
+        final selector =
+            request.selector as contract.StationTimetableServiceDateSelector;
+        final dateStr = selector.serviceDate.toString();
+        requests.add(dateStr);
+        final isHoliday = dateStr == '2026-10-09';
+        return _success(
+          selector: selector,
+          departures: [_departure(dateStr, 36000, '${dateStr}T01:00:00Z')],
+          now: DateTime.utc(2026, 10, 9, 0),
+          resolvedDayType: isHoliday
+              ? contract.StationTimetableDayType.sundayHoliday
+              : contract.StationTimetableDayType.weekday,
+        );
+      },
+      now: DateTime.utc(2026, 10, 9, 0),
+    );
+
+    final result = await _repository(journey, now: DateTime.utc(2026, 10, 9, 0))
+        .loadStationTimetable(
+          stationId: 'station-sadang',
+          lineId: 'seoul-4',
+          dayType: StationTimetableDayType.weekday,
+          referenceDate: DateTime.utc(2026, 10, 9, 0), // 2026-10-09 금(한글날)
+        );
+
+    expect(requests, ['2026-10-09', '2026-10-12']);
+    expect(result.dayType, StationTimetableDayType.weekday);
+    expect(result.serviceDate, '2026-10-12');
+  });
 }
 
 // 앱 카탈로그 역 이름(테스트용).
@@ -979,6 +1013,7 @@ JourneyRejectedFailure _customRejected({
 class _FakeJourneyRepository implements JourneyRepository {
   _FakeJourneyRepository({
     this.timetable,
+    this.onSearch,
     this.failure,
     this.issueFailure,
     this.sessionResponse,
@@ -986,6 +1021,10 @@ class _FakeJourneyRepository implements JourneyRepository {
   });
 
   final contract.StationTimetableSearchSuccess? timetable;
+  final contract.StationTimetableSearchSuccess Function(
+    contract.StationTimetableSearchRequest request,
+  )?
+  onSearch;
   final Object? failure;
   final Object? issueFailure;
   final contract.JourneySessionResponse? sessionResponse;
@@ -1023,6 +1062,7 @@ class _FakeJourneyRepository implements JourneyRepository {
     searchCalls++;
     requests.add(request);
     if (failure != null) throw failure!;
+    if (onSearch != null) return onSearch!(request);
     return timetable!;
   }
 

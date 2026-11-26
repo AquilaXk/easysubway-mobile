@@ -69,8 +69,8 @@ async function stageAudit(compress) {
   return { root, indexPath, gzipBytes, sqliteBytes };
 }
 
-function runAudit({ root, indexPath }) {
-  return execFileAsync(process.execPath, [script, "--index", indexPath, "--root", root]);
+function runAudit({ root, indexPath, extraArgs = [] }) {
+  return execFileAsync(process.execPath, [script, "--index", indexPath, "--root", root, ...extraArgs]);
 }
 
 // 허용 상한(1.05)을 양쪽에서 고정한다. fixture 실측 비율: level 6 약 1.013(허용), level 4 약 1.084(거부),
@@ -114,6 +114,50 @@ for (const [name, options] of rejectedCases) {
     }
   });
 }
+
+test("감사는 압축 해제 전 compressed sha256 불일치를 먼저 거부한다", async () => {
+  const staged = await stageAudit((bytes) => gzipSync(bytes, { level: 9, mtime: 0 }));
+  try {
+    await writeFile(path.join(staged.root, "assets/datapacks/test.sqlite.gz"), Buffer.from("not-valid-gzip-and-wrong-hash"));
+    await assert.rejects(runAudit(staged), (error) => {
+      assert.match(error.stderr, /compressed checksum mismatch/);
+      assert.doesNotMatch(error.stderr, /incorrect header check|Z_DATA_ERROR/);
+      return true;
+    });
+  } finally {
+    await rm(staged.root, { recursive: true, force: true });
+  }
+});
+
+test("감사는 maxOutputLength를 넘는 gzip 폭탄 해제를 거부한다", async () => {
+  const zeroBomb = Buffer.alloc(2 * 1024 * 1024, 0);
+  const gzipBomb = gzipSync(zeroBomb, { level: 9, mtime: 0 });
+  const root = await mkdtemp(path.join(tmpdir(), "easysubway-mobile-datapack-bomb-test-"));
+  try {
+    await mkdir(path.join(root, "assets/datapacks"), { recursive: true });
+    await writeFile(path.join(root, "assets/datapacks/bomb.sqlite.gz"), gzipBomb);
+    const indexPath = path.join(root, "assets/datapacks/index.json");
+    await writeFile(indexPath, `${JSON.stringify({
+      schemaVersion: 1,
+      packs: [{
+        id: "bomb",
+        asset: "assets/datapacks/bomb.sqlite.gz",
+        sha256: sha256(gzipBomb),
+        sqliteSha256: sha256(zeroBomb),
+        byteSize: gzipBomb.length,
+      }],
+    }, null, 2)}\n`);
+    await assert.rejects(
+      runAudit({ root, indexPath, extraArgs: ["--max-output-bytes", "65536"] }),
+      (error) => {
+        assert.match(error.stderr, /maxOutputLength/);
+        return true;
+      },
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
 
 // 감사는 실행 Node의 zlib로 기준 크기를 다시 계산하므로 CI Node를 .nvmrc 고정과 같게 둔다.
 test("ci.yml은 floating Node 버전 대신 .nvmrc를 쓴다", async () => {
