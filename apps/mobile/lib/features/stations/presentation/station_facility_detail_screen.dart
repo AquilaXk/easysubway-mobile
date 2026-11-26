@@ -135,7 +135,7 @@ class FacilityDetailScreen extends StatelessWidget {
                 children: [
                   StationDetailInfoRow(
                     icon: Icons.train_outlined,
-                    text: '${station.nameKo}역',
+                    text: station.displayName,
                   ),
                   const SizedBox(height: 10),
                   StationDetailInfoRow(

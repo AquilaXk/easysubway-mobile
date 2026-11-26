@@ -258,7 +258,7 @@ class _StationTimetableScreenState extends State<StationTimetableScreen>
               stationId: widget.stationId,
               lineId: lineId,
               dayType: _dayType,
-              referenceDate: journeyCurrentServiceDay(_effectiveNow),
+              referenceDate: _referenceDateForDayType(_dayType, _effectiveNow),
             )
           : await repository.loadStationTimetableForDate(
               stationId: widget.stationId,
@@ -302,6 +302,24 @@ class _StationTimetableScreenState extends State<StationTimetableScreen>
         _isNetworkError = false;
       });
     }
+  }
+
+  DateTime _referenceDateForDayType(
+    StationTimetableDayType dayType,
+    DateTime now,
+  ) {
+    final serviceDay = journeyCurrentServiceDay(now);
+    final wall = journeySeoulWallTime(serviceDay);
+    final todayIso =
+        '${wall.year.toString().padLeft(4, '0')}-'
+        '${wall.month.toString().padLeft(2, '0')}-'
+        '${wall.day.toString().padLeft(2, '0')}';
+    if (dayType == StationTimetableDayType.weekday &&
+        _timetable?.dayType == StationTimetableDayType.sundayHoliday &&
+        _timetable?.serviceDate == todayIso) {
+      return serviceDay.add(const Duration(days: 1));
+    }
+    return serviceDay;
   }
 
   void _applyTimetable(StationTimetable timetable) {
@@ -568,22 +586,28 @@ class _StationTimetableScreenState extends State<StationTimetableScreen>
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  _stationDisplayName,
-                  style: TextStyle(
-                    color: EasySubwayAccessibleColors.text,
-                    fontWeight: EasySubwayFontWeight.emphasis,
-                    fontSize: 18,
+                Flexible(
+                  child: Text(
+                    _stationDisplayName,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: EasySubwayAccessibleColors.text,
+                      fontWeight: EasySubwayFontWeight.emphasis,
+                      fontSize: 18,
+                    ),
                   ),
                 ),
                 if (lineDisplayName.isNotEmpty) ...[
                   const SizedBox(width: 5),
-                  Text(
-                    lineDisplayName,
-                    style: TextStyle(
-                      color: lineColor,
-                      fontWeight: EasySubwayFontWeight.emphasis,
-                      fontSize: 18,
+                  Flexible(
+                    child: Text(
+                      lineDisplayName,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: lineColor,
+                        fontWeight: EasySubwayFontWeight.emphasis,
+                        fontSize: 18,
+                      ),
                     ),
                   ),
                 ],
@@ -631,6 +655,7 @@ class _StationTimetableScreenState extends State<StationTimetableScreen>
                           padding: const EdgeInsets.only(right: 8),
                           child: ChoiceChip(
                             key: Key('stationTimetableLine-${line.id}'),
+                            materialTapTargetSize: MaterialTapTargetSize.padded,
                             showCheckmark: false,
                             label: Text(
                               _formatLineName(line.name),
@@ -974,15 +999,16 @@ class _StationTimetableScreenState extends State<StationTimetableScreen>
         alignment: WrapAlignment.spaceBetween,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               for (final dayType in StationTimetableDayType.values)
                 _buildDayTab(dayType),
             ],
           ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 6,
             children: [
               _buildFilterCapsule(
                 label: '첫·막차',
@@ -993,7 +1019,6 @@ class _StationTimetableScreenState extends State<StationTimetableScreen>
                   });
                 },
               ),
-              const SizedBox(width: 6),
               _buildFilterCapsule(
                 label: '급행',
                 isSelected: _filterExpress,
@@ -1013,48 +1038,57 @@ class _StationTimetableScreenState extends State<StationTimetableScreen>
   Widget _buildDayTab(StationTimetableDayType dayType) {
     final isSelected = _dayType == dayType;
     final label = _dayTypeLabel(dayType);
+    void onTap() {
+      setState(() {
+        _dayType = dayType;
+        _requestedDayType = dayType;
+      });
+      unawaited(_load());
+    }
 
-    return InkWell(
-      key: Key('stationTimetableDay-${dayType.name}'),
-      onTap: () {
-        setState(() {
-          _dayType = dayType;
-          _requestedDayType = dayType;
-        });
-        unawaited(_load());
-      },
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          minHeight: EasySubwayTouchTarget.iconOnly,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 14, bottom: 8),
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: isSelected ? 16 : 15,
-                    fontWeight: isSelected
-                        ? EasySubwayFontWeight.emphasis
-                        : EasySubwayFontWeight.regular,
-                    color: isSelected
-                        ? EasySubwayAccessibleColors.text
-                        : EasySubwayAccessibleColors.secondaryText,
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: label,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: InkWell(
+        key: Key('stationTimetableDay-${dayType.name}'),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minWidth: EasySubwayTouchTarget.iconOnly,
+            minHeight: EasySubwayTouchTarget.iconOnly,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 14, bottom: 8),
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: isSelected ? 16 : 15,
+                      fontWeight: isSelected
+                          ? EasySubwayFontWeight.emphasis
+                          : EasySubwayFontWeight.regular,
+                      color: isSelected
+                          ? EasySubwayAccessibleColors.text
+                          : EasySubwayAccessibleColors.secondaryText,
+                    ),
                   ),
                 ),
-              ),
-              Container(
-                height: 2.5,
-                width: isSelected ? 32 : 0,
-                color: isSelected
-                    ? EasySubwayAccessibleColors.text
-                    : Colors.transparent,
-              ),
-            ],
+                Container(
+                  height: 2.5,
+                  width: isSelected ? 32 : 0,
+                  color: isSelected
+                      ? EasySubwayAccessibleColors.text
+                      : Colors.transparent,
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1080,6 +1114,8 @@ class _StationTimetableScreenState extends State<StationTimetableScreen>
             minHeight: EasySubwayTouchTarget.iconOnly,
           ),
           child: Center(
+            widthFactor: 1.0,
+            heightFactor: 1.0,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
@@ -1145,39 +1181,55 @@ class _StationTimetableScreenState extends State<StationTimetableScreen>
   Widget _buildHourPill(int hour, List<int> sortedDepHours) {
     final isSelected = _selectedHour == hour;
     final label = hour == 24 ? '24시' : '$hour시';
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => _scrollToHour(hour, sortedDepHours),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          minHeight: EasySubwayTouchTarget.iconOnly,
-        ),
-        child: Center(
-          child: Container(
-            margin: const EdgeInsets.only(right: 8),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-            decoration: BoxDecoration(
-              color: isSelected
-                  ? EasySubwayAccessibleColors.surfaceBrandChrome
-                  : EasySubwayAccessibleColors.surface,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                color: isSelected
-                    ? EasySubwayAccessibleColors.primary
-                    : EasySubwayAccessibleColors.line,
-                width: isSelected ? 1.2 : 1.0,
-              ),
+    void onTap() => _scrollToHour(hour, sortedDepHours);
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: Semantics(
+        button: true,
+        selected: isSelected,
+        label: label,
+        onTap: onTap,
+        excludeSemantics: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minWidth: EasySubwayTouchTarget.iconOnly,
+              minHeight: EasySubwayTouchTarget.iconOnly,
             ),
-            child: Text(
-              label,
-              style: TextStyle(
-                color: isSelected
-                    ? EasySubwayAccessibleColors.primary
-                    : EasySubwayAccessibleColors.secondaryText,
-                fontSize: 14,
-                fontWeight: isSelected
-                    ? EasySubwayFontWeight.emphasis
-                    : EasySubwayFontWeight.regular,
+            child: Center(
+              widthFactor: 1.0,
+              heightFactor: 1.0,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? EasySubwayAccessibleColors.surfaceBrandChrome
+                      : EasySubwayAccessibleColors.surface,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: isSelected
+                        ? EasySubwayAccessibleColors.primary
+                        : EasySubwayAccessibleColors.line,
+                    width: isSelected ? 1.2 : 1.0,
+                  ),
+                ),
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: isSelected
+                        ? EasySubwayAccessibleColors.primary
+                        : EasySubwayAccessibleColors.secondaryText,
+                    fontSize: 14,
+                    fontWeight: isSelected
+                        ? EasySubwayFontWeight.emphasis
+                        : EasySubwayFontWeight.regular,
+                  ),
+                ),
               ),
             ),
           ),
@@ -1268,15 +1320,21 @@ class _StationTimetableScreenState extends State<StationTimetableScreen>
 
     return ChoiceChip(
       key: Key('stationTimetableDirection-${direction.name}'),
+      materialTapTargetSize: MaterialTapTargetSize.padded,
       label: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 36),
+        constraints: const BoxConstraints(
+          minWidth: EasySubwayTouchTarget.iconOnly,
+          minHeight: EasySubwayTouchTarget.iconOnly,
+        ),
         child: Align(
-          alignment: Alignment.bottomCenter,
+          alignment: Alignment.center,
           widthFactor: 1.0,
           child: Padding(
-            padding: const EdgeInsets.only(bottom: 1),
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
             child: Text(
               displayName,
+              textAlign: TextAlign.center,
+              softWrap: true,
               style: const TextStyle(
                 fontSize: 15,
                 fontWeight: EasySubwayFontWeight.emphasis,
@@ -1326,12 +1384,15 @@ class _StationTimetableScreenState extends State<StationTimetableScreen>
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(
-                current,
-                style: const TextStyle(
-                  color: EasySubwayAccessibleColors.secondaryText,
-                  fontSize: 13,
-                  fontWeight: EasySubwayFontWeight.regular,
+              Flexible(
+                child: Text(
+                  current,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: EasySubwayAccessibleColors.secondaryText,
+                    fontSize: 13,
+                    fontWeight: EasySubwayFontWeight.regular,
+                  ),
                 ),
               ),
               const SizedBox(width: 2),

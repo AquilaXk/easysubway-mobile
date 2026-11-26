@@ -1,4 +1,5 @@
 import 'package:clock/clock.dart';
+import '../../../core/format/station_name_format.dart';
 import 'facility_status.dart';
 import 'station_line.dart';
 
@@ -497,8 +498,10 @@ class StationDetail {
     return lines.map((line) => line.name).join(', ');
   }
 
+  String get displayName => formatKoreanStationName(nameKo);
+
   String get semanticLabel {
-    return '$nameKo역 자세한 안내, $lineLabel, '
+    return '$displayName 자세한 안내, $lineLabel, '
         '마지막 확인 ${stationVerifiedRelativeLabel(lastVerifiedAt)}';
   }
 }

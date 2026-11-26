@@ -402,7 +402,7 @@ class _StationDetailContextChrome extends StatelessWidget {
 
   Widget _nameWithMark(BuildContext context) {
     final name = Text(
-      '${detail.nameKo}역',
+      detail.displayName,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: Theme.of(context).textTheme.titleLarge?.copyWith(
@@ -469,7 +469,7 @@ class _StationDetailContextChrome extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Text(
-                  '${detail.nameKo}역',
+                  detail.displayName,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: EasySubwayFontWeight.emphasis,
                     color: EasySubwayAccessibleColors.text,
@@ -1502,9 +1502,14 @@ class _StationDetailStickyBottomBar extends StatelessWidget {
                   },
                   child: Container(
                     constraints: const BoxConstraints(minHeight: 48),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 6,
+                    ),
                     alignment: Alignment.center,
                     child: const Text(
                       '출발',
+                      textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: EasySubwayFontWeight.emphasis,
@@ -1539,9 +1544,14 @@ class _StationDetailStickyBottomBar extends StatelessWidget {
                   },
                   child: Container(
                     constraints: const BoxConstraints(minHeight: 48),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 6,
+                    ),
                     alignment: Alignment.center,
                     child: const Text(
                       '도착',
+                      textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: EasySubwayFontWeight.emphasis,
@@ -1637,25 +1647,26 @@ class _StationBottomBarOutlinedButton extends StatelessWidget {
         onTap: onTap,
         child: Container(
           constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
           alignment: Alignment.center,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 4,
+            runSpacing: 2,
             children: [
               Icon(
                 icon,
                 size: iconSize,
                 color: EasySubwayAccessibleColors.text,
               ),
-              const SizedBox(width: 4),
-              Flexible(
-                child: Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: EasySubwayFontWeight.regular,
-                    color: EasySubwayAccessibleColors.text,
-                  ),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: EasySubwayFontWeight.regular,
+                  color: EasySubwayAccessibleColors.text,
                 ),
               ),
             ],

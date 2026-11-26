@@ -226,7 +226,7 @@ class _StationDetailAppBarTitle extends StatelessWidget {
 
   Widget _titleWithMarks(BuildContext context, StationDetail detail) {
     final name = Text(
-      '${detail.nameKo}역',
+      detail.displayName,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: Theme.of(context).textTheme.titleLarge?.copyWith(

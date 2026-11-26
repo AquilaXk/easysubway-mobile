@@ -9,19 +9,19 @@ class DemoFavoriteStationRepository implements FavoriteStationRepository {
 
   static const _station = FavoriteStation(
     userId: 'demo-user',
-    stationId: 'station-sangnoksu',
-    nameKo: '상록수',
-    nameEn: 'Sangnoksu',
+    stationId: 'station-seoul',
+    nameKo: '서울역',
+    nameEn: 'Seoul Station',
     region: '수도권',
     dataQualityLevel: 'LEVEL_1',
     dataSourceType: 'OFFICIAL_FILE',
     lastVerifiedAt: '2026-06-13',
     lines: [
       StationSearchLine(
-        id: 'seoul-4',
-        name: '수도권 4호선',
-        color: '#00A5DE',
-        stationCode: '448',
+        id: 'seoul-1',
+        name: '수도권 1호선',
+        color: '#0052A4',
+        stationCode: '133',
       ),
     ],
     addedAt: '2026-06-13T10:00:00',
@@ -52,11 +52,11 @@ class DemoFavoriteFacilityRepository implements FavoriteFacilityRepository {
 
   static const _facility = FavoriteFacility(
     userId: 'demo-user',
-    facilityId: 'facility-sangnoksu-elevator-3',
-    stationId: 'station-sangnoksu',
-    stationNameKo: '상록수',
-    stationNameEn: 'Sangnoksu',
-    exitId: 'exit-sangnoksu-3',
+    facilityId: 'facility-seoul-elevator-3',
+    stationId: 'station-seoul',
+    stationNameKo: '서울역',
+    stationNameEn: 'Seoul Station',
+    exitId: 'exit-seoul-3',
     type: 'ELEVATOR',
     name: '3번 출구 엘리베이터',
     floorFrom: '1F',
@@ -90,14 +90,14 @@ class DemoFavoriteRouteRepository implements FavoriteRouteRepository {
     userId: 'demo-user',
     favoriteRouteId: 'route-1',
     routeSearchId: 'route-1',
-    originStationId: 'station-sangnoksu',
-    originStationName: '상록수',
-    destinationStationId: 'station-sadang',
-    destinationStationName: '사당',
+    originStationId: 'station-seoul',
+    originStationName: '서울역',
+    destinationStationId: 'station-gangnam',
+    destinationStationName: '강남',
     mobilityType: 'SENIOR',
     status: 'FOUND',
-    lineId: 'seoul-4',
-    lineName: '수도권 4호선',
+    lineId: 'seoul-1',
+    lineName: '수도권 1호선',
     score: 92,
     routeCreatedAt: '2026-06-13T09:00:00',
     addedAt: '2026-06-14T10:00:00',
@@ -114,8 +114,8 @@ class DemoFavoriteRouteRepository implements FavoriteRouteRepository {
 
 class DemoSearchHistoryRepository implements SearchHistoryRepository {
   DemoSearchHistoryRepository() {
-    _addStation('사당', region: '수도권');
-    _addStation('상록수', region: '수도권');
+    _addStation('강남', region: '수도권');
+    _addStation('서울역', region: '수도권');
   }
 
   final _stations = <RecentStationSearchEntry>[];

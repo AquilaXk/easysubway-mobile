@@ -28,6 +28,7 @@ import 'network_map_draft_pin.dart';
 import 'network_map_geometry.dart';
 import 'network_map_overlay_inset.dart';
 import 'network_map_unavailable_states.dart';
+import 'route_map_basemap_assets.dart';
 import 'route_map_basemap_view.dart';
 import 'route_map_owner_label_bounds.dart';
 import 'station_popover_menu.dart';
@@ -67,6 +68,7 @@ class NetworkMapCanvas extends StatefulWidget {
     this.waypointStationId,
     this.destinationStationId,
     this.focusedLine,
+    this.basemapAssets,
   });
 
   final NetworkMapData data;
@@ -111,6 +113,9 @@ class NetworkMapCanvas extends StatefulWidget {
   /// 노선 줄·노선 선택 시트에서 고른 노선. 요청이 바뀔 때마다 카메라가 그 노선
   /// 역이 모두 보이게 옮기고, 바탕을 흐린 채 그 노선을 진하게 그린다.
   final NetworkMapLineFocusRequest? focusedLine;
+
+  /// 바탕 .vec 자산 로더. null이면 [RouteMapBasemapAssets.shared]를 사용한다.
+  final RouteMapBasemapAssets? basemapAssets;
 
   @override
   State<NetworkMapCanvas> createState() => _NetworkMapCanvasState();
@@ -202,6 +207,14 @@ class _NetworkMapCanvasState extends State<NetworkMapCanvas>
   Object? _alignedDataOwnerEntries;
   List<NetworkMapStation>? _stationLookupSource;
   NetworkMapStationLookup? _stationLookupCache;
+  String? _basemapFailureMessage;
+
+  void _handleBasemapFailureMessageChanged(String? message) {
+    if (!mounted || _basemapFailureMessage == message) {
+      return;
+    }
+    setState(() => _basemapFailureMessage = message);
+  }
 
   NetworkMapStationLookup _stationLookup(List<NetworkMapStation> stations) {
     final cached = _stationLookupCache;
@@ -368,6 +381,10 @@ class _NetworkMapCanvasState extends State<NetworkMapCanvas>
   @override
   void didUpdateWidget(covariant NetworkMapCanvas oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.data.selectedRegion != oldWidget.data.selectedRegion ||
+        widget.basemapAssets != oldWidget.basemapAssets) {
+      _basemapFailureMessage = null;
+    }
     if (widget.selectionClearRevision != oldWidget.selectionClearRevision) {
       _selectedStation = null;
     }
@@ -436,9 +453,55 @@ class _NetworkMapCanvasState extends State<NetworkMapCanvas>
                   geometry,
                   constraints,
                 ),
+              if (_basemapFailureMessage != null)
+                Positioned(
+                  top: _obscuredTop + 12,
+                  left: 16,
+                  right: 16,
+                  child: _buildBasemapFailureNotice(_basemapFailureMessage!),
+                ),
             ],
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildBasemapFailureNotice(String message) {
+    return IgnorePointer(
+      child: Center(
+        child: Semantics(
+          key: const Key('routeMapBasemapErrorNotice'),
+          liveRegion: true,
+          label: message,
+          child: ExcludeSemantics(
+            child: Material(
+              color: EasySubwayAccessibleColors.surfaceDefault,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(EasySubwayRadius.control),
+                side: const BorderSide(
+                  color: EasySubwayAccessibleColors.statusDangerContent,
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                child: Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: EasySubwayAccessibleColors.statusDangerContent,
+                    fontSize: 13,
+                    fontWeight: EasySubwayFontWeight.emphasis,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -1161,6 +1224,8 @@ class _NetworkMapCanvasState extends State<NetworkMapCanvas>
           sourceOrigin: sourceOrigin,
           attributionText: attribution,
           highlightedLineId: widget.focusedLine?.lineId,
+          assets: widget.basemapAssets,
+          onFailureMessageChanged: _handleBasemapFailureMessageChanged,
         ),
         StructuredRouteMapView(
           map: map,

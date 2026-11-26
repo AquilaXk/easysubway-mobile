@@ -20,7 +20,7 @@ StationExitMapTarget? stationExitMapTarget({
   if (exitLatitude != null && exitLongitude != null) {
     return StationExitMapTarget(
       target: KakaoMapTarget(
-        label: '${station.nameKo}역 ${exit.name}',
+        label: '${station.displayName} ${exit.name}',
         latitude: exitLatitude,
         longitude: exitLongitude,
       ),
@@ -35,7 +35,7 @@ StationExitMapTarget? stationExitMapTarget({
   }
   return StationExitMapTarget(
     target: KakaoMapTarget(
-      label: '${station.nameKo}역',
+      label: station.displayName,
       latitude: stationLatitude,
       longitude: stationLongitude,
     ),

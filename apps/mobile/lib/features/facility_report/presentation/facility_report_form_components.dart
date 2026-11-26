@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../accessible_design.dart';
+import '../../../core/format/station_name_format.dart';
 import '../../../design_tokens.dart';
 import '../application/facility_report_state.dart';
 import '../domain/facility_report_result.dart';
@@ -139,10 +140,11 @@ class FacilityReportHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final stationDisplayName = formatKoreanStationName(target.stationName);
 
     return Semantics(
       label:
-          '${target.stationName}역, ${target.facilityName}, ${target.facilityTypeLabel}, 현재 ${target.facilityStatusLabel}',
+          '$stationDisplayName, ${target.facilityName}, ${target.facilityTypeLabel}, 현재 ${target.facilityStatusLabel}',
       child: ExcludeSemantics(
         child: ColoredBox(
           color: EasySubwayAccessibleColors.surface,
@@ -152,7 +154,7 @@ class FacilityReportHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${target.stationName}역',
+                  stationDisplayName,
                   style: textTheme.bodyLarge?.copyWith(
                     color: EasySubwayAccessibleColors.text,
                     fontWeight: EasySubwayFontWeight.emphasis,

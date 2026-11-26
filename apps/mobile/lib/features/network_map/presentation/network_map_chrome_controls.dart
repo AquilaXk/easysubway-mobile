@@ -118,14 +118,13 @@ class _NetworkMapChromeState extends State<NetworkMapChrome> {
     debugNetworkMapChromeBuildCount++;
     final topPadding = MediaQuery.paddingOf(context).top;
     final inSearchMode = widget.searchMode && widget.searchBody != null;
+    final searchTopBarHeight = _scaledSearchTopBarHeight(context);
     // 지도를 상단바 아래로 약간 겹쳐 그리면, 구분선·짧은 드롭이 흰 배경이 아니라
     // 노선 색 위에 앉아 닿는 부위가 하얗게 끊기지 않는다.
     const mapUnderTopBarPx = 10.0;
     // 검색 모드는 흰 상단바와 옅은 띠 바로 아래에서 결과 목록이 시작한다.
     final mapTop = inSearchMode
-        ? topPadding +
-              easySubwayTopBarContentHeight +
-              easySubwaySearchBarSeparatorHeight
+        ? topPadding + searchTopBarHeight + easySubwaySearchBarSeparatorHeight
         : topPadding + easySubwayTopBarContentHeight - mapUnderTopBarPx;
     // 지도는 mapTop에서 시작하지만 오버레이는 측정 높이만큼 그 위를 덮는다. 그 차이가
     // 지도 본문에서 가려지는 높이다.
@@ -207,6 +206,16 @@ class _NetworkMapChromeState extends State<NetworkMapChrome> {
   }
 }
 
+double _scaledSearchTopBarHeight(BuildContext context) {
+  final scaledFieldHeight = math.max(
+    EasySubwayTouchTarget.general,
+    MediaQuery.textScalerOf(context).scale(EasySubwayTouchTarget.general),
+  );
+  return scaledFieldHeight <= EasySubwayTouchTarget.general
+      ? easySubwayTopBarContentHeight
+      : math.max(easySubwayTopBarContentHeight, scaledFieldHeight + 12);
+}
+
 class NetworkMapTopBar extends StatelessWidget {
   const NetworkMapTopBar({
     required this.regions,
@@ -281,7 +290,7 @@ class NetworkMapTopBar extends StatelessWidget {
               onBack: onSearchBack,
               backButtonKey: const Key('networkMapSearchBackButton'),
             ),
-            contentHeight: easySubwayTopBarContentHeight,
+            contentHeight: _scaledSearchTopBarHeight(context),
             separatorKey: const Key('networkMapTopBarDivider'),
           ),
         ),
@@ -347,103 +356,108 @@ class NetworkMapTopBar extends StatelessWidget {
     final availableRegions = regions.isEmpty
         ? const [NetworkMapRegion(name: '수도권')]
         : regions;
-    return SizedBox(
-      height: easySubwayTopBarContentHeight,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
-        child: Row(
-          children: [
-            Builder(
-              builder: (regionContext) {
-                // 검색 행은 draft가 비었을 때만 렌더되지만, 경로 칸이 생기면
-                // 지역 변경을 막고 ▾도 숨긴다(표시명만 유지).
-                final canChangeRegion = routeDraft().isEmpty;
-                final onRegionTap = canChangeRegion
-                    ? () => _showRegionMenu(regionContext, availableRegions)
-                    : null;
-                return Semantics(
-                  key: const Key('mapRegionTabs'),
-                  container: true,
-                  button: canChangeRegion,
-                  label: canChangeRegion
-                      ? '지역: $currentRegion, 지역 변경'
-                      : '지역: $currentRegion',
-                  onTap: onRegionTap,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minWidth: 48,
-                      minHeight: 48,
-                      maxWidth: 148,
-                    ),
-                    child: ExcludeSemantics(
-                      child: InkWell(
-                        key: const Key('networkMapRegionDropdown'),
-                        onTap: onRegionTap,
-                        borderRadius: BorderRadius.circular(8),
-                        child: Center(
-                          widthFactor: 1.0,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 8,
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    currentRegion,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: EasySubwayAccessibleColors
-                                          .interactionOnPrimary,
-                                      fontSize: 16,
-                                      fontWeight: EasySubwayFontWeight.emphasis,
-                                      letterSpacing: -0.2,
-                                    ),
-                                  ),
-                                ),
-                                if (canChangeRegion) ...[
-                                  const SizedBox(width: 2),
-                                  const Icon(
-                                    Icons.keyboard_arrow_down_rounded,
+    final scaledTopBarHeight = _scaledSearchTopBarHeight(context);
+    final rowContent = Padding(
+      padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+      child: Row(
+        children: [
+          Builder(
+            builder: (regionContext) {
+              // 검색 행은 draft가 비었을 때만 렌더되지만, 경로 칸이 생기면
+              // 지역 변경을 막고 ▾도 숨긴다(표시명만 유지).
+              final canChangeRegion = routeDraft().isEmpty;
+              final onRegionTap = canChangeRegion
+                  ? () => _showRegionMenu(regionContext, availableRegions)
+                  : null;
+              return Semantics(
+                key: const Key('mapRegionTabs'),
+                container: true,
+                button: canChangeRegion,
+                label: canChangeRegion
+                    ? '지역: $currentRegion, 지역 변경'
+                    : '지역: $currentRegion',
+                onTap: onRegionTap,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minWidth: 48,
+                    minHeight: 48,
+                    maxWidth: 148,
+                  ),
+                  child: ExcludeSemantics(
+                    child: InkWell(
+                      key: const Key('networkMapRegionDropdown'),
+                      onTap: onRegionTap,
+                      borderRadius: BorderRadius.circular(8),
+                      child: Center(
+                        widthFactor: 1.0,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 8,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  currentRegion,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
                                     color: EasySubwayAccessibleColors
                                         .interactionOnPrimary,
-                                    size: 20,
+                                    fontSize: 16,
+                                    fontWeight: EasySubwayFontWeight.emphasis,
+                                    letterSpacing: -0.2,
                                   ),
-                                ],
+                                ),
+                              ),
+                              if (canChangeRegion) ...[
+                                const SizedBox(width: 2),
+                                const Icon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                  color: EasySubwayAccessibleColors
+                                      .interactionOnPrimary,
+                                  size: 20,
+                                ),
                               ],
-                            ),
+                            ],
                           ),
                         ),
                       ),
                     ),
                   ),
-                );
-              },
+                ),
+              );
+            },
+          ),
+          const SizedBox(width: 8),
+          Expanded(child: NetworkMapSearchEntryButton(onTap: onSearchTap)),
+          const SizedBox(width: 4),
+          IconButton(
+            key: const Key('networkMapMenuButton'),
+            tooltip: '메뉴',
+            onPressed: onMenuTap,
+            style: IconButton.styleFrom(
+              minimumSize: const Size.square(EasySubwayTouchTarget.general),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              padding: EdgeInsets.zero,
             ),
-            const SizedBox(width: 8),
-            Expanded(child: NetworkMapSearchEntryButton(onTap: onSearchTap)),
-            const SizedBox(width: 4),
-            IconButton(
-              key: const Key('networkMapMenuButton'),
-              tooltip: '메뉴',
-              onPressed: onMenuTap,
-              style: IconButton.styleFrom(
-                minimumSize: const Size.square(EasySubwayTouchTarget.general),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                padding: EdgeInsets.zero,
-              ),
-              icon: const Icon(
-                Icons.menu,
-                size: 26,
-                color: EasySubwayAccessibleColors.interactionOnPrimary,
-              ),
+            icon: const Icon(
+              Icons.menu,
+              size: 26,
+              color: EasySubwayAccessibleColors.interactionOnPrimary,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
+    );
+    if (scaledTopBarHeight <= easySubwayTopBarContentHeight) {
+      return SizedBox(height: easySubwayTopBarContentHeight, child: rowContent);
+    }
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: scaledTopBarHeight),
+      child: rowContent,
     );
   }
 
@@ -738,7 +752,7 @@ class _NetworkMapRouteDraftField extends StatelessWidget {
 
     final valueName = Text(
       valueText,
-      maxLines: 1,
+      maxLines: MediaQuery.textScalerOf(context).scale(17) > 18 ? 2 : 1,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
         color: filled
@@ -1047,12 +1061,24 @@ class NetworkMapSearchEntryButton extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final compact = constraints.maxWidth < 72;
-              return SizedBox(
-                height: EasySubwayTouchTarget.general,
+              final isScaledUp =
+                  MediaQuery.textScalerOf(context).scale(17) > 18;
+              return ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: EasySubwayTouchTarget.general,
+                ),
                 child: Center(
+                  heightFactor: 1.0,
                   child: Container(
                     key: const Key('heroStationSearchButton'),
-                    height: easySubwaySearchFieldVisualHeight,
+                    height: isScaledUp
+                        ? null
+                        : easySubwaySearchFieldVisualHeight,
+                    constraints: isScaledUp
+                        ? const BoxConstraints(
+                            minHeight: easySubwaySearchFieldVisualHeight,
+                          )
+                        : null,
                     decoration: BoxDecoration(
                       color: EasySubwayAccessibleColors.searchFieldSurface,
                       border: Border.all(
@@ -1065,22 +1091,28 @@ class NetworkMapSearchEntryButton extends StatelessWidget {
                       horizontal: compact
                           ? 0
                           : easySubwaySearchFieldHorizontalPadding,
+                      vertical: compact || !isScaledUp ? 0 : 6,
                     ),
                     child: compact
                         ? const SizedBox.shrink()
-                        : const Row(
+                        : Row(
                             children: [
-                              Icon(
+                              const Icon(
                                 Icons.search,
                                 size: easySubwaySearchFieldIconSize,
                                 color: EasySubwayAccessibleColors.iconMuted,
                               ),
-                              SizedBox(width: easySubwaySearchFieldIconGap),
+                              const SizedBox(
+                                width: easySubwaySearchFieldIconGap,
+                              ),
                               Expanded(
                                 child: Text(
                                   '지하철역 검색',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                                  maxLines: isScaledUp ? null : 1,
+                                  softWrap: isScaledUp,
+                                  overflow: isScaledUp
+                                      ? TextOverflow.visible
+                                      : TextOverflow.ellipsis,
                                   style: easySubwaySearchFieldHintStyle,
                                 ),
                               ),

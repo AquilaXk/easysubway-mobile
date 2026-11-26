@@ -130,7 +130,7 @@ class _StationFavoriteButton extends StatelessWidget {
               };
         return Semantics(
           container: true,
-          label: '${detail.nameKo}역 $actionLabel',
+          label: '${detail.displayName} $actionLabel',
           button: true,
           onTap: onPressed,
           child: ExcludeSemantics(

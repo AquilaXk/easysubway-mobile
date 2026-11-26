@@ -258,7 +258,7 @@ class _StationExitMapPreviewState extends State<StationExitMapPreview>
                 button: true,
                 label: selectedTarget.usesStationFallback
                     ? '${selectedExit.name} 카카오맵에서 보기, 출구 좌표가 없어 역 위치 기준으로 새 앱이 열립니다'
-                    : '${widget.station.nameKo}역 ${selectedExit.name} 카카오맵에서 보기, 새 앱이 열립니다',
+                    : '${widget.station.displayName} ${selectedExit.name} 카카오맵에서 보기, 새 앱이 열립니다',
                 onTap: widget.onOpenSelected,
                 child: ExcludeSemantics(
                   child: GestureDetector(

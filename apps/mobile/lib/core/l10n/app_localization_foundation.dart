@@ -16,6 +16,9 @@ enum SupportedAppLocale {
 
 /// 시스템 로케일 목록을 받아 지원 로케일(`ko`, `en`)을 선택하고
 /// 나머지 언어는 제품 정책에 따라 `ko`로 결정론적으로 폴백하는 해석기.
+///
+/// 현재 앱 루트(`MaterialApp`)는 `appLocale` (`ko_KR` 단일 지원)을 고정 사용하며,
+/// 이 정책은 다국어 역명 해석(`OfficialStationDisplayNamePolicy`) 및 향후 EN 확장용 계약을 제공한다.
 abstract final class AppLocalePolicy {
   /// 비정상 대량 로케일 목록을 차단하기 위한 후보 수 상한.
   static const int maxLocaleCandidates = 64;

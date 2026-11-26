@@ -193,6 +193,71 @@ void main() {
       expect(detailRepo.requestedDates, [DateTime.utc(2026, 7, 5)]);
     },
   );
+
+  testWidgets(
+    '평일 공휴일(2026-10-09 금)에 평일 탭을 누르면 다음 평일 기준 referenceDate를 전달해 평일 시간표를 연다',
+    (tester) async {
+      final repo = _WeekdayHolidayProbeRepository();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: StationTimetableScreen(
+            stationId: 'station-gangnam',
+            stationName: '강남',
+            lines: const [
+              StationSearchLine(
+                id: 'seoul-2',
+                name: '2호선',
+                color: '#00A84D',
+                stationCode: '222',
+              ),
+            ],
+            repository: repo,
+            now: DateTime.utc(2026, 10, 9, 0), // 2026-10-09 09:00 KST (금 한글날)
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('10월 9일(금)은 공휴일 시간표로 운행해요'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('stationTimetableDay-weekday')));
+      await tester.pumpAndSettle();
+
+      expect(repo.requestedReferenceDates, [DateTime.utc(2026, 10, 10)]);
+      expect(
+        find.byKey(const Key('station-timetable-service-day-note')),
+        findsNothing,
+      );
+    },
+  );
+}
+
+class _WeekdayHolidayProbeRepository extends _SaturdayHolidayRepository {
+  @override
+  Future<StationTimetable> loadStationTimetableForDate({
+    required String stationId,
+    required String lineId,
+    required DateTime date,
+  }) async {
+    requestedDates.add(date);
+    return _timetable(StationTimetableDayType.sundayHoliday, '2026-10-09');
+  }
+
+  @override
+  Future<StationTimetable> loadStationTimetable({
+    required String stationId,
+    required String lineId,
+    required StationTimetableDayType dayType,
+    required DateTime referenceDate,
+  }) async {
+    requested.add(dayType);
+    requestedReferenceDates.add(referenceDate);
+    if (dayType == StationTimetableDayType.weekday &&
+        referenceDate.isAfter(DateTime.utc(2026, 10, 9))) {
+      return _timetable(StationTimetableDayType.weekday, '2026-10-12');
+    }
+    return _timetable(StationTimetableDayType.sundayHoliday, '2026-10-09');
+  }
 }
 
 void _noop() {}

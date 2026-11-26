@@ -144,6 +144,7 @@ class RouteMapBasemapView extends StatelessWidget {
     this.attributionText,
     this.highlightedLineId,
     this.assets,
+    this.onFailureMessageChanged,
     super.key,
   });
 
@@ -163,6 +164,9 @@ class RouteMapBasemapView extends StatelessWidget {
   /// 바탕 색인과 그림을 읽는 곳. null이면 [RouteMapBasemapAssets.shared]다.
   final RouteMapBasemapAssets? assets;
 
+  /// 바탕·강조 레이어 색인/디코드/무결성 실패 상태 메시지 변경 알림.
+  final ValueChanged<String?>? onFailureMessageChanged;
+
   @override
   Widget build(BuildContext context) {
     final source = assets ?? RouteMapBasemapAssets.shared;
@@ -177,6 +181,7 @@ class RouteMapBasemapView extends StatelessWidget {
       attributionText: attributionText,
       highlightedLineId: highlightedLineId,
       assets: source,
+      onFailureMessageChanged: onFailureMessageChanged,
     );
   }
 }
@@ -193,6 +198,7 @@ class _RouteMapBasemapLayers extends StatefulWidget {
     required this.attributionText,
     required this.highlightedLineId,
     required this.assets,
+    required this.onFailureMessageChanged,
     super.key,
   });
 
@@ -206,6 +212,7 @@ class _RouteMapBasemapLayers extends StatefulWidget {
   final String? attributionText;
   final String? highlightedLineId;
   final RouteMapBasemapAssets assets;
+  final ValueChanged<String?>? onFailureMessageChanged;
 
   @override
   State<_RouteMapBasemapLayers> createState() => _RouteMapBasemapLayersState();
@@ -215,6 +222,10 @@ class _RouteMapBasemapLayersState extends State<_RouteMapBasemapLayers> {
   late final RouteMapBasemapAssets _assets = widget.assets;
   // 색인을 기다리는 중인지. 기다리는 동안 노선을 몇 번 바꿔도 이어 실행은 하나다.
   bool _awaitingFiles = false;
+  bool _filesFailed = false;
+  bool _overlayMissing = false;
+  String? _lastNotifiedFailureMessage;
+  bool _failureNotifyScheduled = false;
   // 지금 그리려는 바탕과 노선 레이어 자산. 그림은 [_assets]에서 꺼내므로 이 자산의 그림만
   // 그려지고, 늦게 끝난 다른 자산의 디코드는 화면을 바꾸지 않는다.
   String? _baseAsset;
@@ -280,6 +291,7 @@ class _RouteMapBasemapLayersState extends State<_RouteMapBasemapLayers> {
     _baseAsset = nextBaseAsset;
     _decodeIfMissing(nextBaseAsset);
 
+    _overlayMissing = false;
     final lineId = widget.highlightedLineId;
     if (lineId != null) {
       try {
@@ -293,6 +305,7 @@ class _RouteMapBasemapLayersState extends State<_RouteMapBasemapLayers> {
         nextOverlayAsset = resolvedOverlayAsset;
         _decodeIfMissing(resolvedOverlayAsset);
       } on RouteMapLineOverlayMissing catch (error, stack) {
+        _overlayMissing = true;
         reportRouteMapBasemapFailure(
           error,
           stack,
@@ -319,8 +332,18 @@ class _RouteMapBasemapLayersState extends State<_RouteMapBasemapLayers> {
     unawaited(
       _assets.loadFiles().then((files) {
         _awaitingFiles = false;
-        if (files != null && mounted) {
-          setState(_syncLayers);
+        if (!mounted) {
+          return;
+        }
+        if (files != null) {
+          setState(() {
+            _filesFailed = false;
+            _syncLayers();
+          });
+        } else {
+          setState(() {
+            _filesFailed = true;
+          });
         }
       }),
     );
@@ -333,10 +356,8 @@ class _RouteMapBasemapLayersState extends State<_RouteMapBasemapLayers> {
       return;
     }
     unawaited(
-      _assets.decode(asset).then((info) {
-        if (info != null &&
-            mounted &&
-            (asset == _baseAsset || asset == _overlayAsset)) {
+      _assets.decode(asset).then((_) {
+        if (mounted && (asset == _baseAsset || asset == _overlayAsset)) {
           setState(() {});
         }
       }),
@@ -540,6 +561,19 @@ class _RouteMapBasemapLayersState extends State<_RouteMapBasemapLayers> {
             ),
     );
     // RepaintBoundary로 바탕 레이어를 형제 오버레이 rebuild와 분리한다.
+    final baseAsset = _baseAsset;
+    final overlayAsset = _overlayAsset;
+    final baseFailed =
+        _filesFailed ||
+        _assets.hasFilesFailed ||
+        (baseAsset != null && _assets.hasAssetFailed(baseAsset));
+    final overlayFailed =
+        _overlayMissing ||
+        (overlayAsset != null && _assets.hasAssetFailed(overlayAsset));
+    final failureMessage = (basemapInfo == null && baseFailed)
+        ? '노선도 배경 이미지를 불러오지 못했어요.'
+        : (overlayFailed ? '선택한 노선 강조 표시를 불러오지 못했어요.' : null);
+    _scheduleFailureNotification(failureMessage);
     if (grid == null) {
       return RepaintBoundary(
         child: _vectorLayers(basemapInfo?.picture, highlight, attributed: true),
@@ -573,6 +607,38 @@ class _RouteMapBasemapLayersState extends State<_RouteMapBasemapLayers> {
         ],
       ),
     );
+  }
+
+  String? _pendingFailureMessage;
+
+  void _scheduleFailureNotification(String? message) {
+    final callback = widget.onFailureMessageChanged;
+    if (callback == null) {
+      _lastNotifiedFailureMessage = message;
+      _pendingFailureMessage = message;
+      return;
+    }
+    if (message == _pendingFailureMessage &&
+        (_failureNotifyScheduled || message == _lastNotifiedFailureMessage)) {
+      return;
+    }
+    _pendingFailureMessage = message;
+    if (_failureNotifyScheduled) {
+      return;
+    }
+    _failureNotifyScheduled = true;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _failureNotifyScheduled = false;
+      if (!mounted) {
+        return;
+      }
+      final nextMessage = _pendingFailureMessage;
+      if (nextMessage == _lastNotifiedFailureMessage) {
+        return;
+      }
+      _lastNotifiedFailureMessage = nextMessage;
+      widget.onFailureMessageChanged?.call(nextMessage);
+    });
   }
 
   /// 바탕을 벡터로 그리는 레이어. 노선을 고르면 바탕 전체를 Opacity 한 겹으로 흐려 겹친

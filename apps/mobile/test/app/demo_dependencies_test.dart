@@ -9,25 +9,25 @@ void main() {
     expect(stations, hasLength(1));
     final station = stations.single;
     expect(station.userId, 'demo-user');
-    expect(station.stationId, 'station-sangnoksu');
-    expect(station.nameKo, '상록수');
-    expect(station.nameEn, 'Sangnoksu');
+    expect(station.stationId, 'station-seoul');
+    expect(station.nameKo, '서울역');
+    expect(station.nameEn, 'Seoul Station');
     expect(station.region, '수도권');
     expect(station.dataQualityLevel, 'LEVEL_1');
     expect(station.dataSourceType, 'OFFICIAL_FILE');
     expect(station.lastVerifiedAt, '2026-06-13');
     expect(station.addedAt, '2026-06-13T10:00:00');
     expect(station.lines, hasLength(1));
-    expect(station.lines.single.id, 'seoul-4');
-    expect(station.lines.single.name, '수도권 4호선');
-    expect(station.lines.single.color, '#00A5DE');
-    expect(station.lines.single.stationCode, '448');
+    expect(station.lines.single.id, 'seoul-1');
+    expect(station.lines.single.name, '수도권 1호선');
+    expect(station.lines.single.color, '#0052A4');
+    expect(station.lines.single.stationCode, '133');
 
     expect(
       (await repository.saveFavoriteStation('ignored')).stationId,
-      'station-sangnoksu',
+      'station-seoul',
     );
-    await repository.removeFavoriteStation('station-sangnoksu');
+    await repository.removeFavoriteStation('station-seoul');
     expect(await repository.listFavoriteStations(), hasLength(1));
   });
 
@@ -38,11 +38,11 @@ void main() {
     expect(facilities, hasLength(1));
     final facility = facilities.single;
     expect(facility.userId, 'demo-user');
-    expect(facility.facilityId, 'facility-sangnoksu-elevator-3');
-    expect(facility.stationId, 'station-sangnoksu');
-    expect(facility.stationNameKo, '상록수');
-    expect(facility.stationNameEn, 'Sangnoksu');
-    expect(facility.exitId, 'exit-sangnoksu-3');
+    expect(facility.facilityId, 'facility-seoul-elevator-3');
+    expect(facility.stationId, 'station-seoul');
+    expect(facility.stationNameKo, '서울역');
+    expect(facility.stationNameEn, 'Seoul Station');
+    expect(facility.exitId, 'exit-seoul-3');
     expect(facility.type, 'ELEVATOR');
     expect(facility.name, '3번 출구 엘리베이터');
     expect(facility.floorFrom, '1F');
@@ -57,9 +57,9 @@ void main() {
 
     expect(
       (await repository.saveFavoriteFacility('ignored')).facilityId,
-      'facility-sangnoksu-elevator-3',
+      'facility-seoul-elevator-3',
     );
-    await repository.removeFavoriteFacility('facility-sangnoksu-elevator-3');
+    await repository.removeFavoriteFacility('facility-seoul-elevator-3');
     expect(await repository.listFavoriteFacilities(), hasLength(1));
   });
 
@@ -72,14 +72,14 @@ void main() {
     expect(route.userId, 'demo-user');
     expect(route.favoriteRouteId, 'route-1');
     expect(route.routeSearchId, 'route-1');
-    expect(route.originStationId, 'station-sangnoksu');
-    expect(route.originStationName, '상록수');
-    expect(route.destinationStationId, 'station-sadang');
-    expect(route.destinationStationName, '사당');
+    expect(route.originStationId, 'station-seoul');
+    expect(route.originStationName, '서울역');
+    expect(route.destinationStationId, 'station-gangnam');
+    expect(route.destinationStationName, '강남');
     expect(route.mobilityType, 'SENIOR');
     expect(route.status, 'FOUND');
-    expect(route.lineId, 'seoul-4');
-    expect(route.lineName, '수도권 4호선');
+    expect(route.lineId, 'seoul-1');
+    expect(route.lineName, '수도권 1호선');
     expect(route.score, 92);
     expect(route.routeCreatedAt, '2026-06-13T09:00:00');
     expect(route.addedAt, '2026-06-14T10:00:00');
@@ -91,15 +91,15 @@ void main() {
   test('demo 검색 기록은 최신순과 중복 제거 및 삭제 계약을 유지한다', () async {
     final repository = DemoSearchHistoryRepository();
 
-    expect(await repository.listRecentQueries(), ['상록수', '사당']);
-    await repository.recordSearch(' 사당 ', region: '수도권');
-    expect(await repository.listRecentQueries(), ['사당', '상록수']);
+    expect(await repository.listRecentQueries(), ['서울역', '강남']);
+    await repository.recordSearch(' 강남 ', region: '수도권');
+    expect(await repository.listRecentQueries(), ['강남', '서울역']);
     await repository.recordSearch('  ');
-    expect(await repository.listRecentQueries(), ['사당', '상록수']);
-    await repository.recordSearch('강남', region: '수도권');
-    expect(await repository.listRecentQueries(), ['강남', '사당', '상록수']);
-    await repository.removeSearch(' 사당 ', region: '수도권');
-    expect(await repository.listRecentQueries(), ['강남', '상록수']);
+    expect(await repository.listRecentQueries(), ['강남', '서울역']);
+    await repository.recordSearch('잠실', region: '수도권');
+    expect(await repository.listRecentQueries(), ['잠실', '강남', '서울역']);
+    await repository.removeSearch(' 강남 ', region: '수도권');
+    expect(await repository.listRecentQueries(), ['잠실', '서울역']);
     await repository.clearSearches();
     expect(await repository.listRecentQueries(), isEmpty);
   });

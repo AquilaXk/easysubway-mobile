@@ -3,11 +3,13 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:easysubway_mobile/features/network_map/domain/map_camera.dart';
+import 'package:easysubway_mobile/features/network_map/domain/network_map_models.dart';
 import 'package:easysubway_mobile/features/network_map/domain/route_map_line_overlay_index.dart';
+import 'package:easysubway_mobile/features/network_map/presentation/network_map_canvas.dart';
 import 'package:easysubway_mobile/features/network_map/presentation/route_map_basemap_assets.dart';
 import 'package:easysubway_mobile/features/network_map/presentation/route_map_basemap_view.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/basemap_index.dart';
@@ -50,6 +52,7 @@ Widget _view(
   String? lineId,
   Key? key,
   MapCameraState camera = _camera,
+  ValueChanged<String?>? onFailureMessageChanged,
 }) => Directionality(
   textDirection: TextDirection.ltr,
   child: RouteMapBasemapView(
@@ -58,6 +61,7 @@ Widget _view(
     camera: camera,
     highlightedLineId: lineId,
     assets: assets,
+    onFailureMessageChanged: onFailureMessageChanged,
   ),
 );
 
@@ -508,6 +512,128 @@ void main() {
           seoul,
           assets.picture(lineA)!.picture,
         ]);
+      });
+
+      testWidgets('.vec 무결성 검증 또는 색인 로드 실패 시 명시적 오류 안내를 노출한다', (tester) async {
+        final daejeonBase = _files(assets).baseAssetFor('daejeon');
+        serveBasemapAssets({
+          daejeonBase: () async =>
+              ByteData.sublistView(Uint8List.fromList([1, 2, 3])),
+        });
+
+        final failureMessages = <String?>[];
+        final errors = await _errorsDuring((reported) async {
+          await tester.pumpWidget(
+            _view(
+              assets,
+              region: '대전',
+              onFailureMessageChanged: failureMessages.add,
+            ),
+          );
+          await pumpUntilReported(
+            tester,
+            assets,
+            reported,
+            isExpected: (error) =>
+                error.context.toString().contains(daejeonBase),
+          );
+          await tester.pump();
+        });
+
+        expect(errors, hasLength(1));
+        expect(failureMessages, contains('노선도 배경 이미지를 불러오지 못했어요.'));
+      });
+
+      testWidgets('NetworkMapCanvas는 .vec 무결성 실패 시 사용자 안내 배너를 표시한다', (
+        tester,
+      ) async {
+        final daejeonBase = _files(assets).baseAssetFor('daejeon');
+        serveBasemapAssets({
+          daejeonBase: () async =>
+              ByteData.sublistView(Uint8List.fromList([1, 2, 3])),
+        });
+        const data = NetworkMapData(
+          regions: [NetworkMapRegion(name: '대전')],
+          selectedRegion: '대전',
+          lines: [
+            NetworkMapLine(
+              id: 'daejeon-1',
+              name: '대전 1호선',
+              color: '#007A33',
+              region: '대전',
+            ),
+          ],
+          stations: [
+            NetworkMapStation(
+              id: 'station-daejeon',
+              nameKo: '대전역',
+              nameEn: 'Daejeon',
+              region: '대전',
+              lineId: 'daejeon-1',
+              stationCode: '104',
+              sequence: 4,
+              position: NetworkMapPosition(
+                x: 200,
+                y: 200,
+                labelDx: 0,
+                labelDy: 0,
+                upPath: '',
+                downPath: '',
+                sourceId: 'test',
+              ),
+            ),
+          ],
+          edges: [],
+          positionSources: [
+            NetworkMapPositionSource(
+              id: 'test',
+              name: 'test',
+              licenseStatus: 'test',
+            ),
+          ],
+        );
+
+        await _errorsDuring((reported) async {
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Scaffold(
+                body: NetworkMapCanvas(
+                  data: data,
+                  initialViewport: null,
+                  focusedStationId: null,
+                  preserveFocusedStationScale: false,
+                  selectedStationId: null,
+                  selectionClearRevision: 0,
+                  onSetOrigin: (_) {},
+                  onSetWaypoint: (_) {},
+                  onSetDestination: (_) {},
+                  onClearOrigin: () {},
+                  onClearWaypoint: () {},
+                  onClearDestination: () {},
+                  onViewportChanged: (_) {},
+                  onSelectionDismissed: () {},
+                  onStationTapped: (_) {},
+                  basemapAssets: assets,
+                ),
+              ),
+            ),
+          );
+          await pumpUntilReported(
+            tester,
+            assets,
+            reported,
+            isExpected: (error) =>
+                error.context.toString().contains(daejeonBase),
+          );
+          await tester.pump();
+          await tester.pump();
+        });
+
+        expect(
+          find.byKey(const Key('routeMapBasemapErrorNotice')),
+          findsOneWidget,
+        );
+        expect(find.text('노선도 배경 이미지를 불러오지 못했어요.'), findsOneWidget);
       });
     });
   });

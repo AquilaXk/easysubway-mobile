@@ -107,6 +107,7 @@ class JourneyCriterionTabBar extends StatelessWidget {
           ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(
+              minWidth: EasySubwayTouchTarget.iconOnly,
               minHeight: EasySubwayTouchTarget.iconOnly,
             ),
             child: Padding(
