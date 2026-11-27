@@ -184,6 +184,11 @@ class EasySubwayApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final baseTextTheme = easySubwayTextTheme(
+      ThemeData(useMaterial3: true).textTheme,
+    );
+    final themeFontFamily = baseTextTheme.bodyMedium?.fontFamily;
+
     return MaterialApp(
       navigatorKey: navigatorKey,
       title: 'EasySubway',
@@ -217,7 +222,7 @@ class EasySubwayApp extends StatelessWidget {
               onErrorContainer: EasySubwayAccessibleColors.statusDangerContent,
             ),
         extensions: const [EasySubwayTokens.light],
-        textTheme: easySubwayTextTheme(ThemeData(useMaterial3: true).textTheme),
+        textTheme: baseTextTheme,
         scaffoldBackgroundColor: EasySubwayAccessibleColors.surfaceScaffold,
         // 기본 대화상자 배경은 보랏빛 톤이라 그 위 primary 글자 버튼이 대비
         // 4.5:1에 못 미친다. 앱의 흰 면으로 맞춘다(#469).
@@ -226,7 +231,7 @@ class EasySubwayApp extends StatelessWidget {
           surfaceTintColor: Colors.transparent,
           shape: RoundedRectangleBorder(borderRadius: mainThemeControlRadius),
         ),
-        appBarTheme: const AppBarTheme(
+        appBarTheme: AppBarTheme(
           centerTitle: false,
           toolbarHeight: 60,
           backgroundColor: EasySubwayAccessibleColors.primary,
@@ -234,11 +239,12 @@ class EasySubwayApp extends StatelessWidget {
           surfaceTintColor: Colors.transparent,
           scrolledUnderElevation: 0,
           elevation: 0,
-          iconTheme: IconThemeData(
+          iconTheme: const IconThemeData(
             color: EasySubwayAccessibleColors.onPrimary,
             size: 26,
           ),
           titleTextStyle: TextStyle(
+            fontFamily: themeFontFamily,
             color: EasySubwayAccessibleColors.onPrimary,
             fontSize: 21,
             fontWeight: EasySubwayFontWeight.emphasis,
@@ -255,7 +261,8 @@ class EasySubwayApp extends StatelessWidget {
                 shape: const RoundedRectangleBorder(
                   borderRadius: mainThemeControlRadius,
                 ),
-                textStyle: const TextStyle(
+                textStyle: TextStyle(
+                  fontFamily: themeFontFamily,
                   fontSize: 18,
                   fontWeight: EasySubwayFontWeight.emphasis,
                 ),
@@ -280,7 +287,8 @@ class EasySubwayApp extends StatelessWidget {
             shape: const RoundedRectangleBorder(
               borderRadius: mainThemeControlRadius,
             ),
-            textStyle: const TextStyle(
+            textStyle: TextStyle(
+              fontFamily: themeFontFamily,
               fontSize: 16,
               fontWeight: EasySubwayFontWeight.regular,
             ),

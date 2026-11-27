@@ -192,7 +192,10 @@ class FacilityDetailScreen extends StatelessWidget {
                         EasySubwayRadius.control,
                       ),
                     ),
-                    textStyle: const TextStyle(
+                    textStyle: TextStyle(
+                      fontFamily: Theme.of(
+                        context,
+                      ).textTheme.bodyMedium?.fontFamily,
                       fontSize: 17,
                       fontWeight: EasySubwayFontWeight.emphasis,
                     ),

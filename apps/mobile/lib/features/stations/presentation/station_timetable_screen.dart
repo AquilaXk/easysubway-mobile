@@ -591,7 +591,7 @@ class _StationTimetableScreenState extends State<StationTimetableScreen>
                   child: Text(
                     _stationDisplayName,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: EasySubwayAccessibleColors.text,
                       fontWeight: EasySubwayFontWeight.emphasis,
                       fontSize: 18,
@@ -604,7 +604,7 @@ class _StationTimetableScreenState extends State<StationTimetableScreen>
                     child: Text(
                       lineDisplayName,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: lineColor,
                         fontWeight: EasySubwayFontWeight.emphasis,
                         fontSize: 18,

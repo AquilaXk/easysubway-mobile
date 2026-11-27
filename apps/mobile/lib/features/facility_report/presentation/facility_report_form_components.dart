@@ -250,6 +250,7 @@ class FacilityReportTypeRow extends StatelessWidget {
     final enabled = onTap != null;
     final stateLabel = !enabled ? '선택 불가' : (selected ? '선택됨' : '선택 가능');
     final semanticsLabel = '${option.label} $stateLabel';
+    final isLargeScale = MediaQuery.textScalerOf(context).scale(16) > 22;
 
     return Semantics(
       label: semanticsLabel,
@@ -264,8 +265,10 @@ class FacilityReportTypeRow extends StatelessWidget {
           enabled: onTap != null,
           minTileHeight: EasySubwayTouchTarget.iconOnly,
           minVerticalPadding: 8,
-          horizontalTitleGap: 12,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+          horizontalTitleGap: isLargeScale ? 8 : 12,
+          contentPadding: EdgeInsets.symmetric(
+            horizontal: isLargeScale ? 12 : 16,
+          ),
           tileColor: selected
               ? EasySubwayAccessibleColors.surfaceBrandChrome
               : EasySubwayAccessibleColors.surface,
