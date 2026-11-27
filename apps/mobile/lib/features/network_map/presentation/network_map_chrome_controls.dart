@@ -450,7 +450,7 @@ class NetworkMapTopBar extends StatelessWidget {
       builder: (context, constraints) {
         final useTwoRows = isScaledUp;
         if (useTwoRows) {
-          // duobaseio/forui (MIT) responsive bar pattern: 큰 글자(2.0x) 또는 좁은 폭에서는
+          // duobaseio/forui (MIT) responsive bar pattern: 큰 글자(2.0x)에서는
           // 지역/메뉴 1행 + 전폭 검색 버튼 2행으로 나눠 '지하철역 검색'이 세로 쪼개지지 않게 한다.
           return Padding(
             padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),

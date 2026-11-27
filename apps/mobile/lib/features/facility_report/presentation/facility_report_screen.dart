@@ -162,14 +162,14 @@ class _FacilityReportScreenState extends State<FacilityReportScreen> {
                   ),
               ],
               const FacilityReportSectionTitle(title: '내용'),
-              const SizedBox(height: 14),
+              const SizedBox(height: 8),
               Padding(
                 padding: _facilityReportContentPadding,
                 child: TextField(
                   key: const Key('facilityReportDescriptionInput'),
                   controller: _descriptionController,
                   enabled: !isLoading && !hasSubmittedReport,
-                  minLines: 3,
+                  minLines: 2,
                   maxLines: 5,
                   textInputAction: TextInputAction.newline,
                   style: const TextStyle(
@@ -185,7 +185,7 @@ class _FacilityReportScreenState extends State<FacilityReportScreen> {
                     ),
                     filled: true,
                     fillColor: EasySubwayAccessibleColors.surface,
-                    contentPadding: EdgeInsets.all(14),
+                    contentPadding: EdgeInsets.all(12),
                     border: OutlineInputBorder(
                       borderRadius: facilityReportCardRadius,
                       borderSide: BorderSide(
@@ -208,7 +208,7 @@ class _FacilityReportScreenState extends State<FacilityReportScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               Padding(
                 padding: _facilityReportContentPadding,
                 child: Align(
@@ -436,7 +436,7 @@ class _FacilityReportScreenState extends State<FacilityReportScreen> {
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: EasySubwaySpacing.xl - EasySubwaySpacing.xs,
-                  vertical: EasySubwaySpacing.md,
+                  vertical: EasySubwaySpacing.sm,
                 ),
                 child: SizedBox(
                   width: double.infinity,

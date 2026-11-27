@@ -86,7 +86,7 @@ class NewNotificationBar extends StatelessWidget {
                           Expanded(
                             child: Text(
                               '새로운 알림이 있어요',
-                              maxLines: isScaledUp ? 2 : 1,
+                              maxLines: isScaledUp ? null : 1,
                               softWrap: isScaledUp,
                               overflow: isScaledUp
                                   ? TextOverflow.visible

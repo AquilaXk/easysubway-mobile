@@ -1285,8 +1285,11 @@ class _StationTimetableScreenState extends State<StationTimetableScreen>
           children: [
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Column(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 4,
                   children: [
                     _buildDirectionTitleChip(left, 0),
                     _buildTerminusFilterDropdown(left),
@@ -1301,8 +1304,11 @@ class _StationTimetableScreenState extends State<StationTimetableScreen>
             ),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Column(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 4,
                   children: [
                     _buildDirectionTitleChip(right, 1),
                     _buildTerminusFilterDropdown(right),
@@ -1409,10 +1415,10 @@ class _StationTimetableScreenState extends State<StationTimetableScreen>
         minHeight: EasySubwayTouchTarget.iconOnly,
       ),
       child: Align(
-        alignment: Alignment.topCenter,
+        alignment: Alignment.center,
         widthFactor: 1.0,
         child: Padding(
-          padding: const EdgeInsets.only(top: 1),
+          padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
@@ -1748,7 +1754,7 @@ class _StationTimetableScreenState extends State<StationTimetableScreen>
         child: Padding(
           padding: EdgeInsets.symmetric(
             horizontal: MediaQuery.textScalerOf(context).scale(13) > 18
-                ? 12
+                ? 10
                 : 16,
             vertical: 11,
           ),

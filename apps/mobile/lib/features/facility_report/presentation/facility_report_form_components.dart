@@ -151,7 +151,7 @@ class FacilityReportHeader extends StatelessWidget {
         child: ColoredBox(
           color: EasySubwayAccessibleColors.surface,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -163,7 +163,7 @@ class FacilityReportHeader extends StatelessWidget {
                     height: 1.25,
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 4),
                 Text(
                   target.facilityName,
                   style: textTheme.bodyLarge?.copyWith(
@@ -171,7 +171,7 @@ class FacilityReportHeader extends StatelessWidget {
                     height: 1.3,
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 4),
                 Text(
                   '${target.facilityTypeLabel} · ${target.facilityStatusLabel}',
                   style: textTheme.bodyMedium?.copyWith(
@@ -206,7 +206,7 @@ class FacilityReportSectionTitle extends StatelessWidget {
             color: EasySubwayAccessibleColors.borderSubtle,
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
             child: Semantics(
               header: true,
               child: Text(
@@ -262,8 +262,10 @@ class FacilityReportTypeRow extends StatelessWidget {
           key: Key('facilityReportType-${option.reportType}'),
           onTap: onTap,
           enabled: onTap != null,
-          minVerticalPadding: 12,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+          minTileHeight: EasySubwayTouchTarget.iconOnly,
+          minVerticalPadding: 8,
+          horizontalTitleGap: 12,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16),
           tileColor: selected
               ? EasySubwayAccessibleColors.surfaceBrandChrome
               : EasySubwayAccessibleColors.surface,

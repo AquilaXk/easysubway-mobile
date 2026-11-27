@@ -26,6 +26,54 @@ class NearbyDataSourceToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isScaledUp = MediaQuery.textScalerOf(context).scale(12) > 16;
+    if (isScaledUp) {
+      return Semantics(
+        key: const Key('networkMapNearbyDataSourceToggle'),
+        child: IntrinsicWidth(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minWidth: 118,
+              minHeight: EasySubwayTouchTarget.iconOnly,
+            ),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Positioned.fill(
+                  child: DecoratedBox(
+                    key: const Key('networkMapNearbyDataSourceToggleTrack'),
+                    decoration: const ShapeDecoration(
+                      color: EasySubwayAccessibleColors.nearbyToggleIdleFill,
+                      shape: RoundedRectangleBorder(borderRadius: _radius),
+                    ),
+                  ),
+                ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _Segment(
+                      label: '실시간',
+                      selected: isRealtime,
+                      enabled: enabled,
+                      isScaledUp: true,
+                      onToggle: onToggle,
+                    ),
+                    _Segment(
+                      label: '시간표',
+                      selected: !isRealtime,
+                      enabled: enabled,
+                      isScaledUp: true,
+                      onToggle: onToggle,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     return SizedBox(
       key: const Key('networkMapNearbyDataSourceToggle'),
       width: 118,
@@ -50,12 +98,14 @@ class NearbyDataSourceToggle extends StatelessWidget {
                 label: '실시간',
                 selected: isRealtime,
                 enabled: enabled,
+                isScaledUp: false,
                 onToggle: onToggle,
               ),
               _Segment(
                 label: '시간표',
                 selected: !isRealtime,
                 enabled: enabled,
+                isScaledUp: false,
                 onToggle: onToggle,
               ),
             ],
@@ -71,12 +121,14 @@ class _Segment extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.enabled,
+    required this.isScaledUp,
     required this.onToggle,
   });
 
   final String label;
   final bool selected;
   final bool enabled;
+  final bool isScaledUp;
   final VoidCallback onToggle;
 
   @override
@@ -110,38 +162,82 @@ class _Segment extends StatelessWidget {
         splashFactory: NoSplash.splashFactory,
         splashColor: Colors.transparent,
         highlightColor: Colors.transparent,
-        child: SizedBox(
-          width: 59,
-          height: 48,
-          child: Center(
-            child: Container(
-              key: ValueKey('networkMapNearbyDataSourceToggleSegment-$label'),
-              width: 59,
-              height: 32,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: showPill
-                    ? EasySubwayAccessibleColors.surfaceDefault
-                    : Colors.transparent,
-                borderRadius: NearbyDataSourceToggle._radius,
-                border: showPill
-                    ? Border.all(
-                        color: EasySubwayAccessibleColors.brandSignature,
-                        width: 2,
-                      )
-                    : null,
-              ),
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: EasySubwayFontWeight.emphasis,
-                  color: textColor,
+        child: isScaledUp
+            ? ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minWidth: 59,
+                  minHeight: EasySubwayTouchTarget.iconOnly,
+                ),
+                child: DecoratedBox(
+                  key: ValueKey(
+                    'networkMapNearbyDataSourceToggleSegment-$label',
+                  ),
+                  decoration: ShapeDecoration(
+                    color: showPill
+                        ? EasySubwayAccessibleColors.surfaceDefault
+                        : Colors.transparent,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: NearbyDataSourceToggle._radius,
+                      side: showPill
+                          ? const BorderSide(
+                              color: EasySubwayAccessibleColors.brandSignature,
+                              width: 2,
+                            )
+                          : BorderSide.none,
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
+                    child: Center(
+                      child: Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: EasySubwayFontWeight.emphasis,
+                          color: textColor,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              )
+            : SizedBox(
+                width: 59,
+                height: 48,
+                child: Center(
+                  child: Container(
+                    key: ValueKey(
+                      'networkMapNearbyDataSourceToggleSegment-$label',
+                    ),
+                    width: 59,
+                    height: 32,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: showPill
+                          ? EasySubwayAccessibleColors.surfaceDefault
+                          : Colors.transparent,
+                      borderRadius: NearbyDataSourceToggle._radius,
+                      border: showPill
+                          ? Border.all(
+                              color: EasySubwayAccessibleColors.brandSignature,
+                              width: 2,
+                            )
+                          : null,
+                    ),
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: EasySubwayFontWeight.emphasis,
+                        color: textColor,
+                      ),
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
-        ),
       ),
     );
   }

@@ -40,6 +40,9 @@ class NetworkMapNearbyPanelContent extends StatelessWidget {
 
   Widget _buildSuccess(BuildContext context) {
     final content = successBuilder(context);
+    final horizontalPadding = MediaQuery.textScalerOf(context).scale(14) > 18
+        ? 16.0
+        : 24.0;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -48,7 +51,12 @@ class NetworkMapNearbyPanelContent extends StatelessWidget {
         content.controlRow,
         const SizedBox(height: EasySubwaySpacing.sm),
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+          padding: EdgeInsets.fromLTRB(
+            horizontalPadding,
+            0,
+            horizontalPadding,
+            12,
+          ),
           child: content.dataPanel,
         ),
       ],

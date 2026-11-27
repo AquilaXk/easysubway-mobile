@@ -46,7 +46,34 @@ class JourneyCriterionTabBar extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final isScaledUp = MediaQuery.textScalerOf(context).scale(17) > 22;
-          final innerSpacing = (!isScaledUp && constraints.maxWidth >= 340)
+          final lastTrainTab = _tab(
+            key: const Key('journey-last-train-tab'),
+            label: '막차',
+            icon: Icons.schedule,
+            selected: lastTrainSelected,
+            onTap: onLastTrain,
+          );
+          if (isScaledUp || constraints.maxWidth < 300) {
+            return Wrap(
+              spacing: EasySubwaySpacing.md,
+              runSpacing: EasySubwaySpacing.xs,
+              crossAxisAlignment: WrapCrossAlignment.end,
+              children: [
+                for (final tab in tabs)
+                  _tab(
+                    key: Key('journey-criterion-${tab.criterion.name}'),
+                    label: tab.label,
+                    selected: tab.criterion == selected,
+                    onTap: switch (onSelect) {
+                      final select? => () => select(tab),
+                      null => null,
+                    },
+                  ),
+                lastTrainTab,
+              ],
+            );
+          }
+          final innerSpacing = constraints.maxWidth >= 340
               ? EasySubwaySpacing.sm
               : EasySubwaySpacing.lg;
           return Row(
@@ -70,13 +97,7 @@ class JourneyCriterionTabBar extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: EasySubwaySpacing.sm),
-              _tab(
-                key: const Key('journey-last-train-tab'),
-                label: '막차',
-                icon: Icons.schedule,
-                selected: lastTrainSelected,
-                onTap: onLastTrain,
-              ),
+              lastTrainTab,
             ],
           );
         },

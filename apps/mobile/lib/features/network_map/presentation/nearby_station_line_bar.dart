@@ -249,18 +249,21 @@ class _StationNameLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.center,
-      child: Text(
-        stationName,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          color: EasySubwayAccessibleColors.contentPrimary,
-          fontSize: fontSize,
-          fontWeight: EasySubwayFontWeight.emphasis,
-          height: 1.1,
+    final text = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.center,
+        child: Text(
+          stationName,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: EasySubwayAccessibleColors.contentPrimary,
+            fontSize: fontSize,
+            fontWeight: EasySubwayFontWeight.emphasis,
+            height: 1.1,
+          ),
         ),
       ),
     );

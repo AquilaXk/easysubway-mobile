@@ -883,71 +883,94 @@ class _JourneySearchScreenState extends State<JourneySearchScreen>
       WalkingPace.standard: '표준 걸음',
       WalkingPace.fast: '빠른 걸음',
     };
+    final isCompact = compact;
+    final isScaledUp = MediaQuery.textScalerOf(context).scale(13) > 18;
+    Widget buildChip(WalkingPace pace, {required bool expandedWidth}) {
+      final selected = _walkingPace == pace;
+      final labelText = Text(
+        labels[pace]!,
+        textAlign: TextAlign.center,
+        softWrap: true,
+        style: TextStyle(
+          fontSize: 13,
+          fontWeight: selected
+              ? EasySubwayFontWeight.emphasis
+              : EasySubwayFontWeight.regular,
+          color: selected
+              ? EasySubwayAccessibleColors.interactionOnBrand
+              : EasySubwayAccessibleColors.secondaryText,
+        ),
+      );
+      return ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: isCompact ? EasySubwayTouchTarget.iconOnly : 60,
+          minWidth: expandedWidth ? 0 : 108,
+        ),
+        child: ChoiceChip(
+          key: Key('walking-pace-${pace.name}'),
+          showCheckmark: false,
+          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          padding: isScaledUp
+              ? const EdgeInsets.symmetric(horizontal: 10, vertical: 6)
+              : null,
+          labelPadding: isScaledUp
+              ? const EdgeInsets.symmetric(horizontal: 4)
+              : (isCompact ? const EdgeInsets.symmetric(horizontal: 4) : null),
+          selectedColor: EasySubwayAccessibleColors.surfaceBrand,
+          backgroundColor: EasySubwayAccessibleColors.surfaceSubtle,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(EasySubwayRadius.control),
+            side: BorderSide(
+              color: selected
+                  ? EasySubwayAccessibleColors.primary
+                  : EasySubwayAccessibleColors.line,
+              width: selected ? 1.5 : 1.0,
+            ),
+          ),
+          label: expandedWidth
+              ? SizedBox(width: double.infinity, child: labelText)
+              : labelText,
+          selected: selected,
+          onSelected: !enabled
+              ? null
+              : (isSelected) {
+                  if (!isSelected || pace == _walkingPace) return;
+                  unawaited(_selectWalkingPace(pace));
+                },
+        ),
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           '걷는 속도',
           style: TextStyle(
-            fontSize: compact ? 13 : 14,
+            fontSize: isCompact ? 12 : 14,
             fontWeight: EasySubwayFontWeight.emphasis,
             color: EasySubwayAccessibleColors.text,
           ),
         ),
-        SizedBox(height: compact ? 4 : 8),
-        Row(
-          children: [
-            for (final pace in WalkingPace.values) ...[
-              if (pace != WalkingPace.slow) const SizedBox(width: 8),
-              Expanded(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 60),
-                  child: ChoiceChip(
-                    key: Key('walking-pace-${pace.name}'),
-                    showCheckmark: false,
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    selectedColor: EasySubwayAccessibleColors.surfaceBrand,
-                    backgroundColor: EasySubwayAccessibleColors.surfaceSubtle,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(
-                        EasySubwayRadius.control,
-                      ),
-                      side: BorderSide(
-                        color: _walkingPace == pace
-                            ? EasySubwayAccessibleColors.primary
-                            : EasySubwayAccessibleColors.line,
-                        width: _walkingPace == pace ? 1.5 : 1.0,
-                      ),
-                    ),
-                    label: SizedBox(
-                      width: double.infinity,
-                      child: Text(
-                        labels[pace]!,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: _walkingPace == pace
-                              ? EasySubwayFontWeight.emphasis
-                              : EasySubwayFontWeight.regular,
-                          color: _walkingPace == pace
-                              ? EasySubwayAccessibleColors.interactionOnBrand
-                              : EasySubwayAccessibleColors.secondaryText,
-                        ),
-                      ),
-                    ),
-                    selected: _walkingPace == pace,
-                    onSelected: !enabled
-                        ? null
-                        : (selected) {
-                            if (!selected || pace == _walkingPace) return;
-                            unawaited(_selectWalkingPace(pace));
-                          },
-                  ),
-                ),
-              ),
+        SizedBox(height: isCompact ? 2 : 8),
+        if (isScaledUp)
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final pace in WalkingPace.values)
+                buildChip(pace, expandedWidth: false),
             ],
-          ],
-        ),
+          )
+        else
+          Row(
+            children: [
+              for (final pace in WalkingPace.values) ...[
+                if (pace != WalkingPace.slow) const SizedBox(width: 8),
+                Expanded(child: buildChip(pace, expandedWidth: true)),
+              ],
+            ],
+          ),
       ],
     );
   }
@@ -1029,6 +1052,54 @@ class _JourneySearchScreenState extends State<JourneySearchScreen>
     final label = journeyDepartureBarLabel(_departure, _now());
     final buttonStyle = compact ? _compactBarButtonStyle : _barButtonStyle;
     final labelFontSize = compact ? 15.0 : 17.0;
+    final isScaledUp =
+        MediaQuery.textScalerOf(context).scale(labelFontSize) > 22;
+    final timeButton = Semantics(
+      button: true,
+      label: '출발 시각 설정, $label',
+      excludeSemantics: true,
+      onTap: enabled ? _openDepartureSheet : null,
+      child: TextButton(
+        key: const Key('journey-departure-bar-time'),
+        onPressed: enabled ? _openDepartureSheet : null,
+        style: buttonStyle,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Flexible(
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: labelFontSize,
+                  fontWeight: EasySubwayFontWeight.emphasis,
+                  color: EasySubwayAccessibleColors.primary,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+            const Icon(
+              Icons.expand_more,
+              color: EasySubwayAccessibleColors.primary,
+            ),
+          ],
+        ),
+      ),
+    );
+    final nextButton = TextButton(
+      key: const Key('journey-departure-bar-next'),
+      onPressed: switch (snapshot) {
+        final selected? when canNext => () => unawaited(_nextTrain(selected)),
+        _ => null,
+      },
+      style: buttonStyle,
+      child: Text(
+        '다음열차',
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: labelFontSize),
+      ),
+    );
     return DecoratedBox(
       decoration: ShapeDecoration(
         color: EasySubwayAccessibleColors.surface,
@@ -1037,68 +1108,32 @@ class _JourneySearchScreenState extends State<JourneySearchScreen>
           borderRadius: BorderRadius.circular(EasySubwayRadius.control),
         ),
       ),
-      child: IntrinsicHeight(
-        child: Row(
-          children: [
-            Expanded(
-              flex: 2,
-              child: Semantics(
-                button: true,
-                label: '출발 시각 설정, $label',
-                excludeSemantics: true,
-                onTap: enabled ? _openDepartureSheet : null,
-                child: TextButton(
-                  key: const Key('journey-departure-bar-time'),
-                  onPressed: enabled ? _openDepartureSheet : null,
-                  style: buttonStyle,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          label,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: labelFontSize,
-                            fontWeight: EasySubwayFontWeight.emphasis,
-                            color: EasySubwayAccessibleColors.primary,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                      ),
-                      const Icon(
-                        Icons.expand_more,
-                        color: EasySubwayAccessibleColors.primary,
-                      ),
-                    ],
-                  ),
+      child: isScaledUp
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                timeButton,
+                const Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: EasySubwayAccessibleColors.line,
                 ),
+                nextButton,
+              ],
+            )
+          : IntrinsicHeight(
+              child: Row(
+                children: [
+                  Expanded(flex: 3, child: timeButton),
+                  const VerticalDivider(
+                    width: 1,
+                    color: EasySubwayAccessibleColors.line,
+                  ),
+                  Expanded(flex: 2, child: nextButton),
+                ],
               ),
             ),
-            const VerticalDivider(
-              width: 1,
-              color: EasySubwayAccessibleColors.line,
-            ),
-            Expanded(
-              child: TextButton(
-                key: const Key('journey-departure-bar-next'),
-                onPressed: switch (snapshot) {
-                  final selected? when canNext => () => unawaited(
-                    _nextTrain(selected),
-                  ),
-                  _ => null,
-                },
-                style: buttonStyle,
-                child: Text(
-                  '다음열차',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: labelFontSize),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -1111,7 +1146,7 @@ class _JourneySearchScreenState extends State<JourneySearchScreen>
 
   static final _compactBarButtonStyle = TextButton.styleFrom(
     minimumSize: const Size.fromHeight(EasySubwayTouchTarget.iconOnly),
-    padding: const EdgeInsets.symmetric(horizontal: 6),
+    padding: const EdgeInsets.symmetric(horizontal: 8),
     foregroundColor: EasySubwayAccessibleColors.text,
     disabledForegroundColor: EasySubwayAccessibleColors.mutedText,
     shape: const RoundedRectangleBorder(),
@@ -1436,7 +1471,7 @@ class _JourneySearchScreenState extends State<JourneySearchScreen>
                 valid,
                 waypoint,
                 controlsEnabled: controlsEnabled,
-                compact: hasResult && !isScaledUp,
+                compact: hasResult,
               ),
               SizedBox(height: gap),
               // 결과 표시 상태(기본 글자 크기)에서는 출발 시각 바와 다시 찾기 버튼을 한 줄에 두고
@@ -1445,7 +1480,7 @@ class _JourneySearchScreenState extends State<JourneySearchScreen>
               LayoutBuilder(
                 builder: (context, constraints) {
                   final inlineAction =
-                      hasResult && !isScaledUp && constraints.maxWidth >= 320;
+                      hasResult && !isScaledUp && constraints.maxWidth >= 340;
                   if (inlineAction) {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1464,11 +1499,11 @@ class _JourneySearchScreenState extends State<JourneySearchScreen>
                               key: const Key('journey-search-submit-button'),
                               style: FilledButton.styleFrom(
                                 minimumSize: const Size(
-                                  96,
+                                  84,
                                   EasySubwayTouchTarget.iconOnly,
                                 ),
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
+                                  horizontal: 12,
                                 ),
                                 backgroundColor:
                                     EasySubwayAccessibleColors.primary,
@@ -1500,9 +1535,10 @@ class _JourneySearchScreenState extends State<JourneySearchScreen>
                       _departureBar(
                         enabled: controlsEnabled,
                         snapshot: hasResult ? state.selectedSnapshot : null,
+                        compact: hasResult,
                       ),
                       SizedBox(height: gap),
-                      _walkingPaceControl(controlsEnabled),
+                      _walkingPaceControl(controlsEnabled, compact: hasResult),
                       SizedBox(height: gap),
                       FilledButton.icon(
                         key: const Key('journey-search-submit-button'),
