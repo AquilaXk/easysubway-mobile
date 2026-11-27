@@ -5,8 +5,6 @@
 /// #1703에서 확정된 표시명·부가설명만 사용한다(창작 금지).
 library;
 
-import 'package:flutter/material.dart';
-
 import '../../generated/journey_v3/journey_v3_enums.dart';
 import 'mobility_profile_policy.dart';
 
@@ -127,17 +125,17 @@ MobilityPreset? mobilityPresetFromLegacyProfileId(String profileId) {
   return null;
 }
 
-/// 프리셋 행 아이콘(4개 시각 구분).
-IconData mobilityPresetIcon(MobilityPreset preset) {
+/// 프리셋 행 Tabler SVG 아이콘 이름(4개 시각 구분).
+String mobilityPresetSvgIcon(MobilityPreset preset) {
   switch (preset) {
     case MobilityPreset.standard:
-      return Icons.directions_walk_rounded;
+      return 'walk';
     case MobilityPreset.slow:
-      return Icons.nordic_walking_rounded;
+      return 'accessible';
     case MobilityPreset.noStairs:
-      return Icons.elevator_rounded;
+      return 'elevator';
     case MobilityPreset.stepFree:
-      return Icons.accessible_forward_rounded;
+      return 'wheelchair';
   }
 }
 
@@ -208,15 +206,15 @@ String walkingPaceSpeedLabel(WalkingPace pace) {
   }
 }
 
-/// 보행 속도 아이콘.
-IconData walkingPaceIcon(WalkingPace pace) {
+/// 보행 속도 Tabler SVG 아이콘 이름.
+String walkingPaceSvgIcon(WalkingPace pace) {
   switch (pace) {
     case WalkingPace.slow:
-      return Icons.nordic_walking_rounded;
+      return 'accessible';
     case WalkingPace.standard:
-      return Icons.directions_walk_rounded;
+      return 'walk';
     case WalkingPace.fast:
-      return Icons.directions_run_rounded;
+      return 'run';
   }
 }
 
@@ -244,14 +242,14 @@ String facilityConstraintDescription(FacilityConstraint constraint) {
   }
 }
 
-/// 시설 제약 아이콘.
-IconData facilityConstraintIcon(FacilityConstraint constraint) {
+/// 시설 제약 Tabler SVG 아이콘 이름.
+String facilityConstraintSvgIcon(FacilityConstraint constraint) {
   switch (constraint) {
     case FacilityConstraint.none:
-      return Icons.directions_walk_rounded;
+      return 'walk';
     case FacilityConstraint.noStairs:
-      return Icons.elevator_rounded;
+      return 'elevator';
     case FacilityConstraint.elevatorOnly:
-      return Icons.accessible_forward_rounded;
+      return 'wheelchair';
   }
 }

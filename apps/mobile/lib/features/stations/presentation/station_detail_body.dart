@@ -8,8 +8,10 @@ import '../../../accessible_design.dart';
 import '../../../adaptive_layout.dart';
 import '../../../core/external/kakao_map_launcher.dart';
 import '../../../core/format/date_time_labels.dart';
+import '../../../core/ui/app_svg_icon.dart';
 import '../../../core/ui/line_mark.dart';
 import '../../../core/ui/name_with_marks.dart';
+import '../../../core/ui/route_role_dot.dart';
 import '../../../design_tokens.dart';
 import '../../../mobile_error_reporter.dart';
 import '../../facility_report/domain/facility_report_target.dart';
@@ -446,9 +448,9 @@ class _StationDetailContextChrome extends StatelessWidget {
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   padding: EdgeInsets.zero,
                 ),
-                icon: Icon(
-                  Icons.close,
-                  size: 26,
+                icon: const AppSvgIcon.tabler(
+                  'x',
+                  size: 24,
                   color: EasySubwayAccessibleColors.contentPrimary,
                 ),
               ),
@@ -671,28 +673,28 @@ class _StationInfoSection extends StatelessWidget {
   };
   static const _amenityKinds = [
     _FacilityKind(
-      icon: Icons.directions_bike,
+      svgIconName: 'bike',
       label: '자전거보관소',
       types: ['BICYCLE', 'BICYCLE_RACK'],
       keywords: ['자전거'],
       matchesDescription: true,
     ),
     _FacilityKind(
-      icon: Icons.local_parking,
+      svgIconName: 'parking',
       label: '환승주차장',
       types: ['PARKING'],
       keywords: ['주차장'],
       matchesDescription: true,
     ),
     _FacilityKind(
-      icon: Icons.find_in_page_outlined,
+      svgIconName: 'search',
       label: '유실물센터',
       types: ['LOST_ITEM', 'LOST_AND_FOUND'],
       keywords: ['유실물'],
       matchesDescription: true,
     ),
     _FacilityKind(
-      icon: Icons.inventory_2_outlined,
+      svgIconName: 'archive',
       label: '물품보관소',
       types: ['LOCKER', 'STORAGE'],
       keywords: ['물품보관', '보관함'],
@@ -701,27 +703,27 @@ class _StationInfoSection extends StatelessWidget {
   ];
   static const _accessibleKinds = [
     _FacilityKind(
-      icon: Icons.accessible,
+      svgIconName: 'wheelchair',
       label: '장애인화장실',
       types: ['ACCESSIBLE_TOILET'],
       fallbackTypes: ['TOILET'],
       keywords: ['장애인화장실', '장애인 화장실'],
     ),
     _FacilityKind(
-      icon: Icons.elevator_outlined,
+      svgIconName: 'elevator',
       label: '엘리베이터',
       types: ['ELEVATOR'],
       keywords: ['엘리베이터'],
       absenceType: 'ELEVATOR',
     ),
     _FacilityKind(
-      icon: Icons.baby_changing_station,
+      svgIconName: 'baby-carriage',
       label: '수유실',
       types: ['NURSING_ROOM'],
       keywords: ['수유실'],
     ),
     _FacilityKind(
-      icon: Icons.accessible_forward,
+      svgIconName: 'accessible',
       label: '휠체어 리프트',
       types: ['WHEELCHAIR_LIFT'],
       keywords: ['리프트'],
@@ -753,7 +755,7 @@ class _StationInfoSection extends StatelessWidget {
             key: installed == null
                 ? null
                 : Key('stationFacilityReportButton-${installed.id}'),
-            icon: kind.icon,
+            svgIconName: kind.svgIconName,
             label: kind.label,
             isAvailable: isAvailable,
             onTap: installed == null
@@ -771,7 +773,7 @@ class _StationInfoSection extends StatelessWidget {
           firstByType,
           absentTypes,
           (kind, _, isAvailable) => _AmenityGridItem(
-            icon: kind.icon,
+            svgIconName: kind.svgIconName,
             label: kind.label,
             isAvailable: isAvailable,
           ),
@@ -874,16 +876,17 @@ class _StationInfoSection extends StatelessWidget {
     };
 
     final tags = [
-      (Icons.train_outlined, '플랫폼', platformTag),
-      (Icons.wc_outlined, '화장실', toiletTag),
-      (Icons.meeting_room_outlined, '내리는문', doorTag),
-      (Icons.swap_horiz, '반대편', crossPlatformTag),
+      ('train', '플랫폼', platformTag),
+      ('toilet-paper', '화장실', toiletTag),
+      ('door-exit', '내리는문', doorTag),
+      ('arrows-left-right', '반대편', crossPlatformTag),
     ];
     return _StationInfoGroup(
       title: '시설정보',
       items: [
-        for (final (icon, label, tag) in tags)
-          if (tag != null) _FacilityTagItem(icon: icon, label: label, tag: tag),
+        for (final (iconName, label, tag) in tags)
+          if (tag != null)
+            _FacilityTagItem(svgIconName: iconName, label: label, tag: tag),
       ],
     );
   }
@@ -949,7 +952,7 @@ enum _FacilityKnowledge { exists, confirmedAbsent, unknown }
 /// 원천 시설 목록에서 한 유형을 찾는 규칙과 그 칸의 표시 정보.
 class _FacilityKind {
   const _FacilityKind({
-    required this.icon,
+    required this.svgIconName,
     required this.label,
     required this.types,
     required this.keywords,
@@ -958,7 +961,7 @@ class _FacilityKind {
     this.absenceType,
   });
 
-  final IconData icon;
+  final String svgIconName;
   final String label;
   final List<String> types;
   final List<String> keywords;
@@ -1018,12 +1021,12 @@ class _TagRule {
 
 class _FacilityTagItem extends StatelessWidget {
   const _FacilityTagItem({
-    required this.icon,
+    required this.svgIconName,
     required this.label,
     required this.tag,
   });
 
-  final IconData icon;
+  final String svgIconName;
   final String label;
   final String tag;
 
@@ -1036,7 +1039,11 @@ class _FacilityTagItem extends StatelessWidget {
       excludeSemantics: true,
       child: Row(
         children: [
-          Icon(icon, size: 20, color: EasySubwayAccessibleColors.secondaryText),
+          AppSvgIcon.tabler(
+            svgIconName,
+            size: 19,
+            color: EasySubwayAccessibleColors.secondaryText,
+          ),
           const SizedBox(width: EasySubwaySpacing.sm),
           Flexible(
             child: Text(
@@ -1056,12 +1063,12 @@ class _FacilityTagItem extends StatelessWidget {
 
 class _AmenityGridItem extends StatelessWidget {
   const _AmenityGridItem({
-    required this.icon,
+    required this.svgIconName,
     required this.label,
     required this.isAvailable,
   });
 
-  final IconData icon;
+  final String svgIconName;
   final String label;
   final bool isAvailable;
 
@@ -1072,7 +1079,7 @@ class _AmenityGridItem extends StatelessWidget {
       label: '$label ${isAvailable ? '있음' : '없음'}',
       excludeSemantics: true,
       child: _FacilityAvailabilityLabel(
-        icon: icon,
+        svgIconName: svgIconName,
         label: label,
         isAvailable: isAvailable,
       ),
@@ -1083,13 +1090,13 @@ class _AmenityGridItem extends StatelessWidget {
 class _AccessibleFacilityItem extends StatelessWidget {
   const _AccessibleFacilityItem({
     super.key,
-    required this.icon,
+    required this.svgIconName,
     required this.label,
     required this.isAvailable,
     this.onTap,
   });
 
-  final IconData icon;
+  final String svgIconName;
   final String label;
   final bool isAvailable;
   final VoidCallback? onTap;
@@ -1097,7 +1104,7 @@ class _AccessibleFacilityItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final content = _FacilityAvailabilityLabel(
-      icon: icon,
+      svgIconName: svgIconName,
       label: label,
       isAvailable: isAvailable,
       activeIconColor: EasySubwayAccessibleColors.primary,
@@ -1177,13 +1184,13 @@ class _StationInfoGroup extends StatelessWidget {
 
 class _FacilityAvailabilityLabel extends StatelessWidget {
   const _FacilityAvailabilityLabel({
-    required this.icon,
+    required this.svgIconName,
     required this.label,
     required this.isAvailable,
     this.activeIconColor = EasySubwayAccessibleColors.text,
   });
 
-  final IconData icon;
+  final String svgIconName;
   final String label;
   final bool isAvailable;
   final Color activeIconColor;
@@ -1194,12 +1201,12 @@ class _FacilityAvailabilityLabel extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (isAvailable)
-          Icon(icon, size: 20, color: activeIconColor)
+          AppSvgIcon.tabler(svgIconName, size: 19, color: activeIconColor)
         else
           _DisabledIconWithSlash(
-            child: Icon(
-              icon,
-              size: 20,
+            child: AppSvgIcon.tabler(
+              svgIconName,
+              size: 19,
               color: EasySubwayAccessibleColors.mutedText,
             ),
           ),
@@ -1472,8 +1479,8 @@ class _StationDetailStickyBottomBar extends StatelessWidget {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(EasySubwayRadius.control),
         side: const BorderSide(
-          color: EasySubwayAccessibleColors.primary,
-          width: 1.5,
+          color: EasySubwayAccessibleColors.interactionSecondaryBorder,
+          width: 1,
         ),
       ),
       child: InkWell(
@@ -1493,22 +1500,35 @@ class _StationDetailStickyBottomBar extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 48),
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
           alignment: Alignment.center,
-          child: const Text(
-            '출발',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: EasySubwayFontWeight.emphasis,
-              color: EasySubwayAccessibleColors.primary,
-            ),
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              RouteRoleDot(color: EasySubwayRouteDotColors.origin),
+              SizedBox(width: 5),
+              Text(
+                '출발',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: EasySubwayFontWeight.emphasis,
+                  color: EasySubwayAccessibleColors.contentPrimary,
+                ),
+              ),
+            ],
           ),
         ),
       ),
     );
 
     final destinationButton = Material(
-      color: EasySubwayAccessibleColors.primary,
-      borderRadius: BorderRadius.circular(EasySubwayRadius.control),
+      color: EasySubwayAccessibleColors.surfaceBrandChrome,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(EasySubwayRadius.control),
+        side: const BorderSide(
+          color: EasySubwayAccessibleColors.interactionSecondaryBorder,
+          width: 1,
+        ),
+      ),
       child: InkWell(
         key: const Key('stationDetailSetDestinationButton'),
         borderRadius: BorderRadius.circular(EasySubwayRadius.control),
@@ -1526,14 +1546,21 @@ class _StationDetailStickyBottomBar extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 48),
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
           alignment: Alignment.center,
-          child: const Text(
-            '도착',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: EasySubwayFontWeight.emphasis,
-              color: EasySubwayAccessibleColors.onPrimary,
-            ),
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              RouteRoleDot(color: EasySubwayRouteDotColors.destination),
+              SizedBox(width: 5),
+              Text(
+                '도착',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: EasySubwayFontWeight.emphasis,
+                  color: EasySubwayAccessibleColors.contentPrimary,
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -1541,15 +1568,15 @@ class _StationDetailStickyBottomBar extends StatelessWidget {
 
     final timetableButton = _StationBottomBarOutlinedButton(
       buttonKey: const Key('stationTimetableButton'),
-      icon: Icons.calendar_today,
-      iconSize: 14,
+      svgIconName: 'calendar',
+      iconSize: 15,
       label: '전체 시간표',
       onTap: () => _openTimetable(context),
     );
 
     final firstLastButton = _StationBottomBarOutlinedButton(
       buttonKey: const Key('stationDetailBottomFirstLastButton'),
-      icon: Icons.train_outlined,
+      svgIconName: 'train',
       iconSize: 15,
       label: '첫차·막차',
       onTap: () => _openTimetable(context, initialFilterFirstLast: true),
@@ -1644,14 +1671,14 @@ class _StationDetailStickyBottomBar extends StatelessWidget {
 class _StationBottomBarOutlinedButton extends StatelessWidget {
   const _StationBottomBarOutlinedButton({
     required this.buttonKey,
-    required this.icon,
+    required this.svgIconName,
     required this.iconSize,
     required this.label,
     required this.onTap,
   });
 
   final Key buttonKey;
-  final IconData icon;
+  final String svgIconName;
   final double iconSize;
   final String label;
   final VoidCallback onTap;
@@ -1678,8 +1705,8 @@ class _StationBottomBarOutlinedButton extends StatelessWidget {
             spacing: 4,
             runSpacing: 2,
             children: [
-              Icon(
-                icon,
+              AppSvgIcon.tabler(
+                svgIconName,
                 size: iconSize,
                 color: EasySubwayAccessibleColors.text,
               ),

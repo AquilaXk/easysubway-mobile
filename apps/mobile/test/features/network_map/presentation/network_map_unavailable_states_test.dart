@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:easysubway_mobile/accessible_design.dart';
+import 'package:easysubway_mobile/core/ui/app_svg_icon.dart';
 import 'package:easysubway_mobile/features/network_map/presentation/network_map_unavailable_states.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,7 +20,7 @@ void main() {
     final stateCard = tester.widget<AccessibleStateCard>(
       find.byType(AccessibleStateCard),
     );
-    expect(stateCard.icon, Icons.map_outlined);
+    expect(stateCard.svgIconName, 'map');
     expect(stateCard.title, '노선도를 불러오지 못했어요');
     expect(stateCard.subtitle, '네트워크 상태를 확인한 뒤 다시 시도하거나 역명으로 검색해 주세요.');
     expect(stateCard.actions, hasLength(1));
@@ -33,7 +34,13 @@ void main() {
     expect(padding.padding, const EdgeInsets.all(24));
     final retry = find.byKey(const Key('networkMapRetryButton'));
     expect(retry, findsOneWidget);
-    expect(find.byIcon(Icons.refresh), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is AppSvgIcon && w.assetPath == 'assets/icons/tabler/refresh.svg',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('다시 시도'), findsOneWidget);
     await tester.tap(retry);
     expect(retryCount, 1);

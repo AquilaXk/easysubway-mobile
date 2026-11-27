@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:easysubway_mobile/accessible_design.dart';
 import 'package:easysubway_mobile/features/network_map/presentation/nearby_timetable_panel.dart';
 import 'package:flutter/material.dart';
@@ -646,5 +647,60 @@ void main() {
     );
     expect(find.text('운행종료'), findsOneWidget);
     expect(find.text('5분'), findsNothing);
+  });
+
+  testWidgets('now가 null이면 package:clock의 clock.now()를 사용한다', (tester) async {
+    const data = NearbyTimetablePanelData(
+      directions: [
+        NearbyTimetableDirectionData(
+          name: '성수방면',
+          departures: [
+            NearbyTimetableDepartureData(
+              directionName: '성수',
+              seconds: 9 * 3600 + 5 * 60,
+              timeLabel: '09:05',
+              semanticLabel: '오전 9시 5분 성수행',
+              isExpress: false,
+            ),
+          ],
+        ),
+      ],
+    );
+
+    await withClock(Clock.fixed(_kst(2026, 8, 12, 9, 0)), () async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: NearbyTimetablePanel(
+              data: data,
+              leftName: '건대입구',
+              rightName: '한양대',
+              expressBadgeBuilder: () => const SizedBox.shrink(),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('5분'), findsOneWidget);
+      expect(find.text('운행종료'), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    await withClock(Clock.fixed(_kst(2026, 8, 12, 3, 30)), () async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: NearbyTimetablePanel(
+              data: data,
+              leftName: '건대입구',
+              rightName: '한양대',
+              expressBadgeBuilder: () => const SizedBox.shrink(),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('운행종료'), findsOneWidget);
+      expect(find.text('5분'), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
   });
 }

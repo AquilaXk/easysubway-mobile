@@ -46,9 +46,11 @@ Future<MobilityPreset?> showMobilityPresetSheet(
                   width: 36,
                   height: 4,
                   margin: const EdgeInsets.only(bottom: EasySubwaySpacing.sm),
-                  decoration: BoxDecoration(
+                  decoration: const ShapeDecoration(
                     color: EasySubwayAccessibleColors.line,
-                    borderRadius: BorderRadius.circular(2),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.all(Radius.circular(2)),
+                    ),
                   ),
                 ),
               ),
@@ -140,7 +142,7 @@ class MobilityPresetRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return AccessibleSelectableOptionRow(
       controlKey: Key('mobilityPresetRow-${preset.name}'),
-      icon: mobilityPresetIcon(preset),
+      svgIconName: mobilityPresetSvgIcon(preset),
       title: mobilityPresetDisplayName(preset),
       description: mobilityPresetDescription(preset),
       selected: selected,

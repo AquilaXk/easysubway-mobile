@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 
 import '../domain/facility_status.dart';
 import '../../../mobile_error_reporter.dart';
@@ -12,9 +12,12 @@ const _favoriteStationStatusErrorMessage = '즐겨찾기를 확인하지 못했�
 const _favoriteStationChangeErrorMessage = '즐겨찾기를 바꾸지 못했어요.';
 
 class StationLayoutSummaryItem {
-  const StationLayoutSummaryItem({required this.icon, required this.text});
+  const StationLayoutSummaryItem({
+    required this.svgIconName,
+    required this.text,
+  });
 
-  final IconData icon;
+  final String svgIconName;
   final String text;
 }
 
@@ -32,15 +35,15 @@ extension StationFacilityLayoutPresentation on StationFacilityInfo {
     };
   }
 
-  IconData get layoutSummaryIcon {
+  String get layoutSummarySvgIconName {
     return switch (type) {
-      'ELEVATOR' => Icons.elevator,
-      'WHEELCHAIR_LIFT' => Icons.accessible_forward,
-      'RAMP' => Icons.accessible,
-      'ACCESSIBLE_TOILET' => Icons.wc,
-      'NURSING_ROOM' => Icons.child_care,
-      'CUSTOMER_CENTER' || 'STATION_OFFICE' => Icons.support_agent,
-      _ => Icons.place,
+      'ELEVATOR' => 'elevator',
+      'WHEELCHAIR_LIFT' => 'accessible',
+      'RAMP' => 'wheelchair',
+      'ACCESSIBLE_TOILET' => 'toilet-paper',
+      'NURSING_ROOM' => 'baby-carriage',
+      'CUSTOMER_CENTER' || 'STATION_OFFICE' => 'headset',
+      _ => 'map-pin',
     };
   }
 
@@ -131,21 +134,23 @@ class StationDetailState {
     final exit = accessibleExit ?? firstExit;
     if (exit != null) {
       items.add(
-        StationLayoutSummaryItem(icon: Icons.exit_to_app, text: exit.name),
+        StationLayoutSummaryItem(svgIconName: 'door-exit', text: exit.name),
       );
     }
 
     for (final facility in _layoutSummaryFacilities()) {
       items.add(
         StationLayoutSummaryItem(
-          icon: facility.layoutSummaryIcon,
+          svgIconName: facility.layoutSummarySvgIconName,
           text: facility.typeLabel,
         ),
       );
     }
 
     if (items.isNotEmpty) {
-      items.add(const StationLayoutSummaryItem(icon: Icons.train, text: '승강장'));
+      items.add(
+        const StationLayoutSummaryItem(svgIconName: 'train', text: '승강장'),
+      );
     }
     return List.unmodifiable(items);
   }

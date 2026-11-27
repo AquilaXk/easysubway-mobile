@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:easysubway_mobile/features/ads/ad_slot.dart';
 import 'package:easysubway_mobile/core/network/api_client.dart';
+import 'package:easysubway_mobile/core/ui/app_svg_icon.dart';
 import 'package:easysubway_mobile/features/ads/active_ad_banner.dart';
 import 'package:easysubway_mobile/features/ads/ad_repository.dart';
 import 'package:flutter/material.dart';
@@ -264,7 +265,14 @@ void main() {
     expect(find.text('광고'), findsOneWidget);
     expect(find.text('이지상점'), findsOneWidget);
     expect(find.text('여름 할인 배너'), findsOneWidget);
-    expect(find.byIcon(Icons.open_in_new), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is AppSvgIcon &&
+            w.assetPath == 'assets/icons/tabler/external-link.svg',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('광고 미리보기 (개발용)'), findsNothing);
   });
 

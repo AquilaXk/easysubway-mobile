@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'ad_slot.dart';
 import 'ad_repository.dart';
 import '../../accessible_design.dart';
+import '../../core/ui/app_svg_icon.dart';
 
 typedef AdImageLoader =
     Future<ImageProvider<Object>> Function(Uri uri, BuildContext context);
@@ -324,7 +325,13 @@ class _ActiveAdBannerState extends State<ActiveAdBanner>
                     key: Key('activeAdBannerExternalCta'),
                     width: 48,
                     height: 48,
-                    child: Icon(Icons.open_in_new),
+                    child: Center(
+                      child: AppSvgIcon.tabler(
+                        'external-link',
+                        size: 20,
+                        color: EasySubwayAccessibleColors.contentSecondary,
+                      ),
+                    ),
                   ),
                 ],
               ),

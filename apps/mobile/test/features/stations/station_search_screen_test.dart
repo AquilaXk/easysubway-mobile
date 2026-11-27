@@ -1,4 +1,5 @@
 import 'package:easysubway_mobile/accessible_design.dart';
+import 'package:easysubway_mobile/core/ui/app_svg_icon.dart';
 import 'package:easysubway_mobile/features/facility_report/domain/facility_report_repository.dart';
 import 'package:easysubway_mobile/features/mobility_profile/mobility_profile_policy.dart';
 import 'package:easysubway_mobile/features/route_draft/application/route_draft_controller.dart';
@@ -128,11 +129,21 @@ void main() {
     );
     expect(fieldRect.contains(backRect.center), isTrue);
 
-    expect(find.byIcon(Icons.cancel), findsNothing);
+    final circleClearIcon = find.byWidgetPredicate(
+      (widget) =>
+          widget is AppSvgIcon &&
+          widget.assetPath == 'assets/icons/tabler/circle-x.svg',
+    );
+    final plainCloseIcon = find.byWidgetPredicate(
+      (widget) =>
+          widget is AppSvgIcon &&
+          widget.assetPath == 'assets/icons/tabler/x.svg',
+    );
+    expect(circleClearIcon, findsNothing);
     await tester.enterText(find.byKey(const Key('stationSearchInput')), '노');
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.cancel), findsOneWidget);
-    expect(find.byIcon(Icons.close), findsNothing);
+    expect(circleClearIcon, findsOneWidget);
+    expect(plainCloseIcon, findsNothing);
   });
 
   testWidgets('역 검색 뒤로가기를 누르면 검색 화면이 닫힌다', (tester) async {

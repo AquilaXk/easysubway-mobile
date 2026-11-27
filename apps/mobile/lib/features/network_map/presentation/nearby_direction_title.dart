@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../accessible_design.dart';
+import '../../../core/ui/app_svg_icon.dart';
 
 /// 방면 카드 제목("○○ 방면"). 상용 지하철 서비스처럼 노선색이 아닌 검정 강조
 /// 글자로 쓴다. 노선색 글자는 3·4·9호선 등에서 흰 바탕 대비가 3:1에 못 미쳤다
@@ -35,8 +36,9 @@ class NearbyDirectionTitle extends StatelessWidget {
           ),
         ),
         if (showChevron)
-          const Icon(
-            Icons.chevron_right,
+          const AppSvgIcon.tabler(
+            'chevron-right',
+            size: 18,
             color: EasySubwayAccessibleColors.contentPrimary,
           ),
       ],
@@ -50,6 +52,7 @@ class NearbyArrivalRow extends StatelessWidget {
   const NearbyArrivalRow({
     required this.destination,
     required this.eta,
+    this.isUrgent = true,
     super.key,
   });
 
@@ -66,9 +69,17 @@ class NearbyArrivalRow extends StatelessWidget {
     height: 1.4,
     fontFeatures: [FontFeature.tabularFigures()],
   );
+  static const calmEtaStyle = TextStyle(
+    color: EasySubwayAccessibleColors.contentPrimary,
+    fontSize: 14,
+    fontWeight: EasySubwayFontWeight.emphasis,
+    height: 1.4,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
 
   final String destination;
   final String eta;
+  final bool isUrgent;
 
   @override
   Widget build(BuildContext context) {
@@ -76,7 +87,7 @@ class NearbyArrivalRow extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 4),
       child: NearbyDirectionRowLayout(
         leading: Text(destination, style: destinationStyle),
-        trailing: Text(eta, style: etaStyle),
+        trailing: Text(eta, style: isUrgent ? etaStyle : calmEtaStyle),
       ),
     );
   }

@@ -56,6 +56,28 @@ class NetworkMapObscuredTop extends InheritedWidget {
       oldWidget.inset != inset;
 }
 
+/// 지도 본문 아래쪽이 하단 패널(주변 역·역 빠른 정보 시트)에 가려지는 높이를 전달한다.
+class NetworkMapObscuredBottom extends InheritedWidget {
+  const NetworkMapObscuredBottom({
+    required this.height,
+    required super.child,
+    super.key,
+  });
+
+  final double height;
+
+  /// 가장 가까운 하단 오버레이 높이. 오버레이가 없으면 0이다.
+  static double of(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<NetworkMapObscuredBottom>()
+          ?.height ??
+      0;
+
+  @override
+  bool updateShouldNotify(NetworkMapObscuredBottom oldWidget) =>
+      oldWidget.height != height;
+}
+
 /// 자식의 레이아웃 높이를 측정해, 바뀔 때마다 그 프레임이 끝난 뒤 [onHeight]로
 /// 알린다. 상단바는 안쪽 위젯이 줄 수를 바꾸므로 build가 아니라 레이아웃 결과를
 /// 읽어야 실제 높이를 놓치지 않는다.

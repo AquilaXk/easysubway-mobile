@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../accessible_design.dart';
+import '../../../core/ui/app_svg_icon.dart';
 import '../../../design_tokens.dart';
 import '../../route_draft/domain/route_draft.dart';
 import '../application/station_detail_controller.dart';
@@ -32,7 +33,7 @@ class StationDetailRouteActions extends StatelessWidget {
       if (draftController != null) ...[
         _StationPointButton(
           key: const Key('stationDetailSetOriginButton'),
-          icon: Icons.trip_origin,
+          svgIconName: 'circle-dot',
           label: '출발',
           backgroundColor: EasySubwayAccessibleColors.surfaceBrandChrome,
           foregroundColor: EasySubwayAccessibleColors.interactionPrimary,
@@ -47,7 +48,7 @@ class StationDetailRouteActions extends StatelessWidget {
         ),
         _StationPointButton(
           key: const Key('stationDetailSetDestinationButton'),
-          icon: Icons.flag_outlined,
+          svgIconName: 'flag',
           label: '도착',
           backgroundColor: EasySubwayAccessibleColors.statusDangerSurface,
           foregroundColor: EasySubwayAccessibleColors.statusDangerContent,
@@ -136,7 +137,7 @@ class _StationFavoriteButton extends StatelessWidget {
           child: ExcludeSemantics(
             child: _StationPointButton(
               key: const Key('stationFavoriteToggleButton'),
-              icon: isFavorite ? Icons.star : Icons.star_border,
+              svgIconName: isFavorite ? 'star-filled' : 'star',
               label: label,
               backgroundColor: isFavorite
                   ? EasySubwayAccessibleColors.statusWarningSurface
@@ -161,7 +162,7 @@ class _StationFavoriteButton extends StatelessWidget {
 
 class _StationPointButton extends StatelessWidget {
   const _StationPointButton({
-    required this.icon,
+    required this.svgIconName,
     required this.label,
     required this.onPressed,
     this.backgroundColor,
@@ -171,7 +172,7 @@ class _StationPointButton extends StatelessWidget {
     super.key,
   });
 
-  final IconData icon;
+  final String svgIconName;
   final String label;
   final VoidCallback? onPressed;
   final Color? backgroundColor;
@@ -202,7 +203,7 @@ class _StationPointButton extends StatelessWidget {
           fontWeight: EasySubwayFontWeight.emphasis,
         ),
       ),
-      icon: Icon(icon, size: 20, color: iconColor ?? fg),
+      icon: AppSvgIcon.tabler(svgIconName, size: 19, color: iconColor ?? fg),
       label: Text(label),
     );
   }

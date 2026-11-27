@@ -146,6 +146,7 @@ class NearbyArrivalPanel extends StatelessWidget {
           NearbyArrivalRow(
             destination: nearbyDestinationName(row.destination),
             eta: row.eta,
+            isUrgent: true,
           ),
       ],
       rowsLabel: [

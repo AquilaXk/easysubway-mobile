@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../accessible_design.dart';
+import '../../../core/ui/app_svg_icon.dart';
+import '../../../core/ui/subway_tile_group.dart';
+import '../../../design_tokens.dart';
 import '../../../mobile_error_reporter.dart';
 import '../support_access.dart';
 
@@ -89,8 +92,8 @@ class _InquiryScreenState extends State<InquiryScreen> {
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             padding: EdgeInsets.zero,
           ),
-          icon: const Icon(
-            Icons.arrow_back,
+          icon: const AppSvgIcon.tabler(
+            'arrow-left',
             size: 26,
             color: EasySubwayAccessibleColors.onPrimary,
           ),
@@ -111,149 +114,169 @@ class _InquiryScreenState extends State<InquiryScreen> {
         ),
       ),
       body: SafeArea(
-        child: ListView(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.only(bottom: 32),
-          children: [
-            _InquirySection(
-              title: '문의 유형',
-              children: [
-                _InquiryKindTile(
-                  key: const Key('inquiryKindGeneral'),
-                  title: '일반 문의',
-                  subtitle: '이용 방법, 오류, 건의',
-                  selected: _kind == InquiryKind.general,
-                  onTap: () => setState(() => _kind = InquiryKind.general),
-                ),
-                const Divider(
-                  height: 1,
-                  thickness: 1,
-                  indent: 20,
-                  endIndent: 20,
-                  color: EasySubwayAccessibleColors.line,
-                ),
-                _InquiryKindTile(
-                  key: const Key('inquiryKindSecurity'),
-                  title: '보안 문의',
-                  subtitle: '보안·개인정보 관련',
-                  selected: _kind == InquiryKind.security,
-                  onTap: () => setState(() => _kind = InquiryKind.security),
-                ),
-              ],
-            ),
-            if (_kind == InquiryKind.security) const _InquirySecurityNotice(),
-            _InquirySection(
-              title: '제목',
-              children: [
-                ColoredBox(
-                  color: EasySubwayAccessibleColors.surface,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-                    child: TextField(
-                      key: const Key('inquirySubjectField'),
-                      controller: _subjectController,
-                      textInputAction: TextInputAction.next,
-                      style: textTheme.bodyLarge?.copyWith(
-                        color: EasySubwayAccessibleColors.text,
-                        height: 1.35,
-                      ),
-                      decoration: InputDecoration(
-                        hintText: _defaultSubject,
-                        hintStyle: textTheme.bodyLarge?.copyWith(
-                          color: EasySubwayAccessibleColors.mutedText,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _InquirySection(
+                title: '문의 유형',
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: EasySubwaySpacing.lg,
+                      vertical: EasySubwaySpacing.sm,
+                    ),
+                    child: SubwayTileGroup(
+                      children: [
+                        _InquiryKindTile(
+                          key: const Key('inquiryKindGeneral'),
+                          title: '일반 문의',
+                          subtitle: '이용 방법, 오류, 건의',
+                          selected: _kind == InquiryKind.general,
+                          onTap: () =>
+                              setState(() => _kind = InquiryKind.general),
+                        ),
+                        _InquiryKindTile(
+                          key: const Key('inquiryKindSecurity'),
+                          title: '보안 문의',
+                          subtitle: '보안·개인정보 관련',
+                          selected: _kind == InquiryKind.security,
+                          onTap: () =>
+                              setState(() => _kind = InquiryKind.security),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (_kind == InquiryKind.security) const _InquirySecurityNotice(),
+              _InquirySection(
+                title: '제목',
+                children: [
+                  ColoredBox(
+                    color: EasySubwayAccessibleColors.surface,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                      child: TextField(
+                        key: const Key('inquirySubjectField'),
+                        controller: _subjectController,
+                        textInputAction: TextInputAction.next,
+                        style: textTheme.bodyLarge?.copyWith(
+                          color: EasySubwayAccessibleColors.text,
                           height: 1.35,
                         ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(
-                            color: EasySubwayAccessibleColors.line,
+                        decoration: InputDecoration(
+                          hintText: _defaultSubject,
+                          hintStyle: textTheme.bodyLarge?.copyWith(
+                            color: EasySubwayAccessibleColors.mutedText,
+                            height: 1.35,
                           ),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(
-                            color: EasySubwayAccessibleColors.line,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(
+                              EasySubwayRadius.control,
+                            ),
+                            borderSide: const BorderSide(
+                              color: EasySubwayAccessibleColors.line,
+                            ),
                           ),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(
-                            color: EasySubwayAccessibleColors.primary,
-                            width: 1.5,
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(
+                              EasySubwayRadius.control,
+                            ),
+                            borderSide: const BorderSide(
+                              color: EasySubwayAccessibleColors.line,
+                            ),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(
+                              EasySubwayRadius.control,
+                            ),
+                            borderSide: const BorderSide(
+                              color: EasySubwayAccessibleColors.primary,
+                              width: 1.5,
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              ],
-            ),
-            _InquirySection(
-              title: '내용 *',
-              children: [
-                ColoredBox(
-                  color: EasySubwayAccessibleColors.surface,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-                    child: TextField(
-                      key: const Key('inquiryBodyField'),
-                      controller: _bodyController,
-                      minLines: 6,
-                      maxLines: 12,
-                      onChanged: (_) => setState(() {}),
-                      style: textTheme.bodyLarge?.copyWith(
-                        color: EasySubwayAccessibleColors.text,
-                        height: 1.35,
-                      ),
-                      decoration: InputDecoration(
-                        hintText: '어떤 도움이 필요한지 적어 주세요.',
-                        hintStyle: textTheme.bodyLarge?.copyWith(
-                          color: EasySubwayAccessibleColors.mutedText,
+                ],
+              ),
+              _InquirySection(
+                title: '내용 *',
+                children: [
+                  ColoredBox(
+                    color: EasySubwayAccessibleColors.surface,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                      child: TextField(
+                        key: const Key('inquiryBodyField'),
+                        controller: _bodyController,
+                        minLines: 6,
+                        maxLines: 12,
+                        onChanged: (_) => setState(() {}),
+                        style: textTheme.bodyLarge?.copyWith(
+                          color: EasySubwayAccessibleColors.text,
                           height: 1.35,
                         ),
-                        alignLabelWithHint: true,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(
-                            color: EasySubwayAccessibleColors.line,
+                        decoration: InputDecoration(
+                          hintText: '어떤 도움이 필요한지 적어 주세요.',
+                          hintStyle: textTheme.bodyLarge?.copyWith(
+                            color: EasySubwayAccessibleColors.mutedText,
+                            height: 1.35,
                           ),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(
-                            color: EasySubwayAccessibleColors.line,
+                          alignLabelWithHint: true,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(
+                              EasySubwayRadius.control,
+                            ),
+                            borderSide: const BorderSide(
+                              color: EasySubwayAccessibleColors.line,
+                            ),
                           ),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(
-                            color: EasySubwayAccessibleColors.primary,
-                            width: 1.5,
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(
+                              EasySubwayRadius.control,
+                            ),
+                            borderSide: const BorderSide(
+                              color: EasySubwayAccessibleColors.line,
+                            ),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(
+                              EasySubwayRadius.control,
+                            ),
+                            borderSide: const BorderSide(
+                              color: EasySubwayAccessibleColors.primary,
+                              width: 1.5,
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-              child: Text(
-                targetEmailMissing
-                    ? '지금은 문의 메일을 보낼 주소를 확인할 수 없어요. 잠시 후 다시 시도해 주세요.'
-                    : '보내기를 누르면 메일 앱이 열립니다.',
-                key: Key(
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                child: Text(
                   targetEmailMissing
-                      ? 'inquiryEmailMissingNotice'
-                      : 'inquiryMailtoHint',
-                ),
-                style: textTheme.bodyMedium?.copyWith(
-                  color: EasySubwayAccessibleColors.mutedText,
-                  height: 1.35,
+                      ? '지금은 문의 메일을 보낼 주소를 확인할 수 없어요. 잠시 후 다시 시도해 주세요.'
+                      : '보내기를 누르면 메일 앱이 열립니다.',
+                  key: Key(
+                    targetEmailMissing
+                        ? 'inquiryEmailMissingNotice'
+                        : 'inquiryMailtoHint',
+                  ),
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: EasySubwayAccessibleColors.mutedText,
+                    height: 1.35,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -379,8 +402,9 @@ class _InquiryKindTile extends StatelessWidget {
               height: 1.3,
             ),
           ),
-          trailing: Icon(
-            selected ? Icons.radio_button_checked : Icons.radio_button_off,
+          trailing: AppSvgIcon.tabler(
+            selected ? 'circle-dot' : 'circle',
+            size: 22,
             color: selected
                 ? EasySubwayAccessibleColors.brand
                 : EasySubwayAccessibleColors.disclosure,
@@ -465,9 +489,9 @@ class _InquiryNoticeBullet extends StatelessWidget {
           child: Container(
             width: 5,
             height: 5,
-            decoration: const BoxDecoration(
+            decoration: const ShapeDecoration(
               color: EasySubwayAccessibleColors.secondaryText,
-              shape: BoxShape.circle,
+              shape: CircleBorder(),
             ),
           ),
         ),

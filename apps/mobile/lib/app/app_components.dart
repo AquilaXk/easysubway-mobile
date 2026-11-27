@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import '../accessible_design.dart';
+import '../core/ui/app_svg_icon.dart';
 import '../features/favorites/favorite_facility.dart';
 
 const mainPagePadding = EdgeInsets.fromLTRB(20, 20, 20, 32);
@@ -38,16 +39,18 @@ bool isFacilityAlert(FavoriteFacility facility) {
 
 class HomeStateCard extends StatelessWidget {
   const HomeStateCard({
-    required this.icon,
+    this.icon,
+    this.svgIconName,
     required this.title,
     required this.subtitle,
     this.actionLabel,
     this.actionSemanticsLabel,
     this.onAction,
     super.key,
-  });
+  }) : assert(icon != null || svgIconName != null);
 
-  final IconData icon;
+  final IconData? icon;
+  final String? svgIconName;
   final String title;
   final String subtitle;
   final String? actionLabel;
@@ -64,13 +67,14 @@ class HomeStateCard extends StatelessWidget {
       showBorder: true,
       child: AccessibleStateCard(
         icon: icon,
+        svgIconName: svgIconName,
         title: title,
         subtitle: subtitle,
         actions: [
           if (actionLabel != null && onAction != null)
             OutlinedButton.icon(
               onPressed: onAction,
-              icon: const Icon(Icons.refresh),
+              icon: const AppSvgIcon.tabler('refresh', size: 18),
               label: actionSemanticsLabel == null
                   ? Text(actionLabel)
                   : Semantics(
@@ -120,13 +124,15 @@ class AppCard extends StatelessWidget {
 class AppInfoRow extends StatelessWidget {
   // ignore: use_key_in_widget_constructors
   const AppInfoRow({
-    required this.icon,
+    this.icon,
+    this.svgIconName,
     required this.iconColor,
     required this.title,
     this.subtitle,
-  });
+  }) : assert(icon != null || svgIconName != null);
 
-  final IconData icon;
+  final IconData? icon;
+  final String? svgIconName;
   final Color iconColor;
   final String title;
   final String? subtitle;
@@ -137,7 +143,11 @@ class AppInfoRow extends StatelessWidget {
     final leading = SizedBox(
       width: 32,
       height: 32,
-      child: Center(child: Icon(icon, color: iconColor, size: 22)),
+      child: Center(
+        child: svgIconName != null
+            ? AppSvgIcon.tabler(svgIconName!, color: iconColor, size: 22)
+            : Icon(icon, color: iconColor, size: 22),
+      ),
     );
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,

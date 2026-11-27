@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../accessible_design.dart';
+import '../../../core/ui/app_svg_icon.dart';
+import '../../../core/ui/subway_tile_group.dart';
+import '../../../design_tokens.dart';
 import '../../../mobile_error_reporter.dart';
 import '../../support/support_access.dart';
 import 'open_source_licenses_screen.dart';
@@ -32,26 +35,31 @@ class ServiceInfoScreen extends StatelessWidget {
     final rows = [
       _ServiceInfoActionTile(
         key: const Key('termsOfServiceItem'),
+        svgIconName: 'receipt',
         title: '서비스 이용약관',
         onTap: () => _openDocument(context, accessInfo.termsOfServiceUrl),
       ),
       _ServiceInfoActionTile(
         key: const Key('privacyPolicyItem'),
+        svgIconName: 'shield-check',
         title: '개인정보 처리방침',
         onTap: () => _openDocument(context, accessInfo.privacyPolicyUrl),
       ),
       _ServiceInfoActionTile(
         key: const Key('locationTermsItem'),
+        svgIconName: 'map-pin',
         title: '위치정보 이용약관',
         onTap: () => _openDocument(context, accessInfo.locationTermsUrl),
       ),
       _ServiceInfoActionTile(
         key: const Key('dataSourceAttributionItem'),
+        svgIconName: 'info-circle',
         title: '정보제공처',
         onTap: onOpenDataSourceAttribution,
       ),
       _ServiceInfoActionTile(
         key: const Key('openSourceLicensesItem'),
+        svgIconName: 'checklist',
         title: '오픈 소스 라이선스',
         onTap: () {
           unawaited(
@@ -69,7 +77,7 @@ class ServiceInfoScreen extends StatelessWidget {
 
     return Scaffold(
       key: const Key('serviceInfoScreen'),
-      backgroundColor: EasySubwayAccessibleColors.surface,
+      backgroundColor: EasySubwayAccessibleColors.surfaceScaffold,
       appBar: AppBar(
         key: const Key('serviceInfoAppBar'),
         title: const Text(
@@ -96,8 +104,8 @@ class ServiceInfoScreen extends StatelessWidget {
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             padding: EdgeInsets.zero,
           ),
-          icon: const Icon(
-            Icons.arrow_back,
+          icon: const AppSvgIcon.tabler(
+            'arrow-left',
             size: 26,
             color: EasySubwayAccessibleColors.onPrimary,
           ),
@@ -176,7 +184,7 @@ class _ServiceInfoSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ColoredBox(
           key: Key('serviceInfoSectionHeader-$sectionTitle'),
@@ -184,7 +192,7 @@ class _ServiceInfoSection extends StatelessWidget {
           child: SizedBox(
             width: double.infinity,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 10),
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
               child: Semantics(
                 header: true,
                 child: Text(
@@ -199,17 +207,10 @@ class _ServiceInfoSection extends StatelessWidget {
             ),
           ),
         ),
-        for (var index = 0; index < children.length; index++) ...[
-          children[index],
-          if (index < children.length - 1)
-            const Divider(
-              height: 1,
-              thickness: 1,
-              indent: 20,
-              endIndent: 20,
-              color: EasySubwayAccessibleColors.line,
-            ),
-        ],
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: EasySubwaySpacing.lg),
+          child: SubwayTileGroup(children: children),
+        ),
       ],
     );
   }
@@ -217,11 +218,13 @@ class _ServiceInfoSection extends StatelessWidget {
 
 class _ServiceInfoActionTile extends StatelessWidget {
   const _ServiceInfoActionTile({
+    required this.svgIconName,
     required this.title,
     required this.onTap,
     super.key,
   });
 
+  final String svgIconName;
   final String title;
   final VoidCallback onTap;
 
@@ -233,22 +236,11 @@ class _ServiceInfoActionTile extends StatelessWidget {
       label: title,
       onTap: onTap,
       child: ExcludeSemantics(
-        child: ListTile(
+        child: SubwayTile(
+          leadingIconName: svgIconName,
+          leadingColor: EasySubwayAccessibleColors.contentSecondary,
+          title: title,
           onTap: onTap,
-          minVerticalPadding: 12,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-          tileColor: EasySubwayAccessibleColors.surface,
-          title: Text(
-            title,
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-              color: EasySubwayAccessibleColors.text,
-              height: 1.25,
-            ),
-          ),
-          trailing: const Icon(
-            Icons.chevron_right,
-            color: EasySubwayAccessibleColors.disclosure,
-          ),
         ),
       ),
     );

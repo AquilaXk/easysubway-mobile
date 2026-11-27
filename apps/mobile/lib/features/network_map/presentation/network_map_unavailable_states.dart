@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../accessible_design.dart';
+import '../../../core/ui/app_svg_icon.dart';
 
 class NetworkMapLoadFailure extends StatelessWidget {
   const NetworkMapLoadFailure({required this.onRetry, super.key});
@@ -13,14 +14,18 @@ class NetworkMapLoadFailure extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: AccessibleStateCard(
-          icon: Icons.map_outlined,
+          svgIconName: 'map',
           title: '노선도를 불러오지 못했어요',
           subtitle: '네트워크 상태를 확인한 뒤 다시 시도하거나 역명으로 검색해 주세요.',
           actions: [
             FilledButton.icon(
               key: const Key('networkMapRetryButton'),
               onPressed: onRetry,
-              icon: const Icon(Icons.refresh),
+              icon: const AppSvgIcon.tabler(
+                'refresh',
+                size: 18,
+                color: EasySubwayAccessibleColors.interactionOnPrimary,
+              ),
               label: const Text('다시 시도'),
             ),
           ],

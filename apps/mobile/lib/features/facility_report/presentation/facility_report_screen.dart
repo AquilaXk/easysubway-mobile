@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../accessible_design.dart';
 import '../../../app/easy_subway_family_app_bar.dart';
+import '../../../core/ui/app_svg_icon.dart';
+import '../../../core/ui/subway_tile_group.dart';
 import '../../../design_tokens.dart';
 import '../../../mobile_error_reporter.dart';
 import '../application/facility_report_controller.dart';
@@ -28,8 +30,8 @@ const _facilityReportUploadDisclosureTitle = '사진·위치 확인';
 const _facilityReportUploadDisclosurePurpose = '사진과 제보 위치는 시설 제보 확인에만 사용됩니다.';
 const _facilityReportUploadDisclosureScope =
     '제보 내용은 접수 담당자에게 전달되며 앱 사용자에게 공개되지 않습니다.';
-const _facilityReportPagePadding = EdgeInsets.only(bottom: 24);
-const _facilityReportContentPadding = EdgeInsets.symmetric(horizontal: 20);
+const _facilityReportPagePadding = EdgeInsets.fromLTRB(16, 16, 16, 32);
+const _facilityReportContentPadding = EdgeInsets.zero;
 
 class FacilityReportScreen extends StatefulWidget {
   const FacilityReportScreen({
@@ -128,7 +130,7 @@ class _FacilityReportScreenState extends State<FacilityReportScreen> {
 
     return Scaffold(
       key: const Key('facilityReportScreen'),
-      backgroundColor: EasySubwayAccessibleColors.surface,
+      backgroundColor: EasySubwayAccessibleColors.surfaceScaffold,
       appBar: const EasySubwayFamilyAppBar(
         key: Key('facilityReportAppBar'),
         title: Text('시설 제보'),
@@ -143,262 +145,270 @@ class _FacilityReportScreenState extends State<FacilityReportScreen> {
             children: [
               const FacilityReportSectionTitle(title: '대상'),
               FacilityReportHeader(target: widget.target),
-              const FacilityReportSectionTitle(title: '어떤 일인가요?'),
-              for (final option in _reportTypeOptions) ...[
-                FacilityReportTypeRow(
-                  option: option,
-                  selected: option == _selectedType,
-                  onTap: isLoading || hasSubmittedReport
-                      ? null
-                      : () => setState(() => _selectedType = option),
-                ),
-                if (option != _reportTypeOptions.last)
-                  const Divider(
-                    height: 1,
-                    thickness: 1,
-                    indent: 20,
-                    endIndent: 20,
-                    color: EasySubwayAccessibleColors.line,
-                  ),
-              ],
+              const SizedBox(height: EasySubwaySpacing.lg),
+              SubwayTileGroup(
+                header: '어떤 일인가요?',
+                children: [
+                  for (final option in _reportTypeOptions)
+                    FacilityReportTypeRow(
+                      option: option,
+                      selected: option == _selectedType,
+                      onTap: isLoading || hasSubmittedReport
+                          ? null
+                          : () => setState(() => _selectedType = option),
+                    ),
+                ],
+              ),
+              const SizedBox(height: EasySubwaySpacing.lg),
               const FacilityReportSectionTitle(title: '내용'),
-              const SizedBox(height: 8),
-              Padding(
-                padding: _facilityReportContentPadding,
-                child: TextField(
-                  key: const Key('facilityReportDescriptionInput'),
-                  controller: _descriptionController,
-                  enabled: !isLoading && !hasSubmittedReport,
-                  minLines: 2,
-                  maxLines: 5,
-                  textInputAction: TextInputAction.newline,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    color: EasySubwayAccessibleColors.text,
-                    height: 1.4,
-                  ),
-                  decoration: const InputDecoration(
-                    hintText: '상황을 짧게 적어 주세요 (선택)',
-                    hintStyle: TextStyle(
-                      color: EasySubwayAccessibleColors.mutedText,
-                      fontSize: 16,
+              DecoratedBox(
+                decoration: const ShapeDecoration(
+                  color: EasySubwayAccessibleColors.surfaceDefault,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.all(
+                      Radius.circular(EasySubwayRadius.card),
                     ),
-                    filled: true,
-                    fillColor: EasySubwayAccessibleColors.surface,
-                    contentPadding: EdgeInsets.all(12),
-                    border: OutlineInputBorder(
-                      borderRadius: facilityReportCardRadius,
-                      borderSide: BorderSide(
-                        color: EasySubwayAccessibleColors.line,
-                      ),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: facilityReportCardRadius,
-                      borderSide: BorderSide(
-                        color: EasySubwayAccessibleColors.line,
-                      ),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: facilityReportCardRadius,
-                      borderSide: BorderSide(
-                        color: EasySubwayAccessibleColors.primary,
-                        width: 1.5,
-                      ),
+                    side: BorderSide(
+                      color: EasySubwayAccessibleColors.borderSubtle,
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 10),
-              Padding(
-                padding: _facilityReportContentPadding,
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: OutlinedButton.icon(
-                    key: const Key('facilityReportAddPhotoButton'),
-                    onPressed:
-                        isLoading ||
-                            hasSubmittedReport ||
-                            _isConfirmingPhotoUse ||
-                            _isPickingPhoto
-                        ? null
-                        : _pickPhoto,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: EasySubwayAccessibleColors.text,
-                      side: const BorderSide(
-                        color: EasySubwayAccessibleColors.line,
-                      ),
-                      minimumSize: const Size(0, 48),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
-                      shape: const RoundedRectangleBorder(
-                        borderRadius: facilityReportCardRadius,
-                      ),
-                    ),
-                    icon: _isPickingPhoto
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2.5),
-                          )
-                        : const Icon(
-                            Icons.add_a_photo_outlined,
-                            size: 20,
-                            color: EasySubwayAccessibleColors.secondaryText,
+                child: Padding(
+                  padding: const EdgeInsets.all(EasySubwaySpacing.lg),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextField(
+                        key: const Key('facilityReportDescriptionInput'),
+                        controller: _descriptionController,
+                        enabled: !isLoading && !hasSubmittedReport,
+                        minLines: 2,
+                        maxLines: 5,
+                        textInputAction: TextInputAction.newline,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          color: EasySubwayAccessibleColors.text,
+                          height: 1.4,
+                        ),
+                        decoration: const InputDecoration(
+                          hintText: '상황을 짧게 적어 주세요 (선택)',
+                          hintStyle: TextStyle(
+                            color: EasySubwayAccessibleColors.mutedText,
+                            fontSize: 16,
                           ),
-                    label: Text(
-                      _photoAttachment == null ? '사진 추가' : '사진 바꾸기',
-                      style: const TextStyle(
-                        fontWeight: EasySubwayFontWeight.regular,
-                        fontSize: 15,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              if (_photoMessage.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                Padding(
-                  padding: _facilityReportContentPadding,
-                  child: FacilityReportLocationMessage(
-                    message: _photoMessage,
-                    isFailure: _isPhotoFailure,
-                  ),
-                ),
-              ],
-              if (widget.locationLoader != null) ...[
-                const SizedBox(height: 12),
-                Padding(
-                  padding: _facilityReportContentPadding,
-                  child: _attachedLocation != null
-                      ? Row(
-                          children: [
-                            const Icon(
-                              Icons.location_on_outlined,
-                              color: EasySubwayAccessibleColors.primary,
-                              size: 24,
+                          filled: true,
+                          fillColor: EasySubwayAccessibleColors.surfaceScaffold,
+                          contentPadding: EdgeInsets.all(12),
+                          border: OutlineInputBorder(
+                            borderRadius: facilityReportCardRadius,
+                            borderSide: BorderSide(
+                              color: EasySubwayAccessibleColors.borderSubtle,
                             ),
-                            const SizedBox(width: 8),
-                            const Expanded(
-                              child: Text(
-                                '현재 위치를 첨부했어요',
-                                style: TextStyle(
-                                  color: EasySubwayAccessibleColors.text,
-                                  fontWeight: EasySubwayFontWeight.regular,
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: facilityReportCardRadius,
+                            borderSide: BorderSide(
+                              color: EasySubwayAccessibleColors.borderSubtle,
+                            ),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: facilityReportCardRadius,
+                            borderSide: BorderSide(
+                              color: EasySubwayAccessibleColors.primary,
+                              width: 1.5,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: OutlinedButton.icon(
+                          key: const Key('facilityReportAddPhotoButton'),
+                          onPressed:
+                              isLoading ||
+                                  hasSubmittedReport ||
+                                  _isConfirmingPhotoUse ||
+                                  _isPickingPhoto
+                              ? null
+                              : _pickPhoto,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: EasySubwayAccessibleColors.text,
+                            side: const BorderSide(
+                              color: EasySubwayAccessibleColors.line,
+                            ),
+                            minimumSize: const Size(0, 48),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 12,
+                            ),
+                            shape: const RoundedRectangleBorder(
+                              borderRadius: facilityReportCardRadius,
+                            ),
+                          ),
+                          icon: _isPickingPhoto
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.5,
+                                  ),
+                                )
+                              : const AppSvgIcon.tabler(
+                                  'camera',
+                                  size: 19,
+                                  color:
+                                      EasySubwayAccessibleColors.secondaryText,
+                                ),
+                          label: Text(
+                            _photoAttachment == null ? '사진 추가' : '사진 바꾸기',
+                            style: const TextStyle(
+                              fontWeight: EasySubwayFontWeight.regular,
+                              fontSize: 15,
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (_photoMessage.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        FacilityReportLocationMessage(
+                          message: _photoMessage,
+                          isFailure: _isPhotoFailure,
+                        ),
+                      ],
+                      if (widget.locationLoader != null) ...[
+                        const SizedBox(height: 12),
+                        _attachedLocation != null
+                            ? Row(
+                                children: [
+                                  const AppSvgIcon.tabler(
+                                    'map-pin',
+                                    color: EasySubwayAccessibleColors.primary,
+                                    size: 22,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  const Expanded(
+                                    child: Text(
+                                      '현재 위치를 첨부했어요',
+                                      style: TextStyle(
+                                        color: EasySubwayAccessibleColors.text,
+                                        fontWeight:
+                                            EasySubwayFontWeight.regular,
+                                      ),
+                                    ),
+                                  ),
+                                  TextButton(
+                                    key: const Key(
+                                      'facilityReportRemoveLocationButton',
+                                    ),
+                                    onPressed: isLoading || hasSubmittedReport
+                                        ? null
+                                        : () {
+                                            setState(() {
+                                              _attachedLocation = null;
+                                              _locationMessage = '';
+                                              _isLocationFailure = false;
+                                            });
+                                          },
+                                    child: const Text('지우기'),
+                                  ),
+                                ],
+                              )
+                            : Align(
+                                alignment: Alignment.centerLeft,
+                                child: OutlinedButton.icon(
+                                  key: const Key(
+                                    'facilityReportAttachLocationButton',
+                                  ),
+                                  onPressed:
+                                      isLoading ||
+                                          hasSubmittedReport ||
+                                          isLocationBusy ||
+                                          _isOpeningLocationSettings
+                                      ? null
+                                      : _requestCurrentLocation,
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor:
+                                        EasySubwayAccessibleColors.text,
+                                    side: const BorderSide(
+                                      color: EasySubwayAccessibleColors.line,
+                                    ),
+                                    minimumSize: const Size(0, 48),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 12,
+                                    ),
+                                    shape: const RoundedRectangleBorder(
+                                      borderRadius: facilityReportCardRadius,
+                                    ),
+                                  ),
+                                  icon: _isLoadingLocation
+                                      ? const SizedBox(
+                                          width: 20,
+                                          height: 20,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2.5,
+                                          ),
+                                        )
+                                      : const AppSvgIcon.tabler(
+                                          'compass',
+                                          size: 19,
+                                          color: EasySubwayAccessibleColors
+                                              .secondaryText,
+                                        ),
+                                  label: Text(
+                                    _isLocationFailure
+                                        ? '위치 다시 찾기'
+                                        : '현재 위치 첨부 (선택)',
+                                    style: const TextStyle(
+                                      fontWeight: EasySubwayFontWeight.regular,
+                                      fontSize: 15,
+                                    ),
+                                  ),
                                 ),
                               ),
-                            ),
-                            TextButton(
-                              key: const Key(
-                                'facilityReportRemoveLocationButton',
-                              ),
-                              onPressed: isLoading || hasSubmittedReport
-                                  ? null
-                                  : () {
-                                      setState(() {
-                                        _attachedLocation = null;
-                                        _locationMessage = '';
-                                        _isLocationFailure = false;
-                                      });
-                                    },
-                              child: const Text('지우기'),
-                            ),
-                          ],
-                        )
-                      : Align(
-                          alignment: Alignment.centerLeft,
-                          child: OutlinedButton.icon(
+                        if (_locationMessage.isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          FacilityReportLocationMessage(
+                            message: _locationMessage,
+                            isFailure: _isLocationFailure,
+                          ),
+                        ],
+                        if (_isLocationFailure &&
+                            !hasSubmittedReport &&
+                            _canOpenLocationSettings) ...[
+                          const SizedBox(height: 10),
+                          OutlinedButton.icon(
                             key: const Key(
-                              'facilityReportAttachLocationButton',
+                              'facilityReportOpenLocationSettingsButton',
                             ),
                             onPressed:
                                 isLoading ||
-                                    hasSubmittedReport ||
-                                    isLocationBusy ||
-                                    _isOpeningLocationSettings
+                                    _isOpeningLocationSettings ||
+                                    isLocationBusy
                                 ? null
-                                : _requestCurrentLocation,
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: EasySubwayAccessibleColors.text,
-                              side: const BorderSide(
-                                color: EasySubwayAccessibleColors.line,
-                              ),
-                              minimumSize: const Size(0, 48),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 12,
-                              ),
-                              shape: const RoundedRectangleBorder(
-                                borderRadius: facilityReportCardRadius,
-                              ),
-                            ),
-                            icon: _isLoadingLocation
+                                : _openLocationSettings,
+                            icon: _isOpeningLocationSettings
                                 ? const SizedBox(
-                                    width: 20,
-                                    height: 20,
+                                    width: 22,
+                                    height: 22,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2.5,
                                     ),
                                   )
-                                : const Icon(
-                                    Icons.my_location,
-                                    size: 20,
-                                    color: EasySubwayAccessibleColors
-                                        .secondaryText,
+                                : const AppSvgIcon.tabler(
+                                    'settings',
+                                    size: 19,
+                                    color: EasySubwayAccessibleColors.primary,
                                   ),
-                            label: Text(
-                              _isLocationFailure ? '위치 다시 찾기' : '현재 위치 첨부 (선택)',
-                              style: const TextStyle(
-                                fontWeight: EasySubwayFontWeight.regular,
-                                fontSize: 15,
-                              ),
-                            ),
+                            label: const Text('위치 설정 열기'),
                           ),
-                        ),
+                        ],
+                      ],
+                    ],
+                  ),
                 ),
-                if (_locationMessage.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  Padding(
-                    padding: _facilityReportContentPadding,
-                    child: FacilityReportLocationMessage(
-                      message: _locationMessage,
-                      isFailure: _isLocationFailure,
-                    ),
-                  ),
-                ],
-                // 실패 시 행동은 1개만: GPS가 꺼져 있으면 설정 열기, 아니면 위 버튼으로
-                // 다시 시도. 위치 없이도 제보를 보낼 수 있어 "위치 없이 제보" 버튼은 없앤다.
-                if (_isLocationFailure &&
-                    !hasSubmittedReport &&
-                    _canOpenLocationSettings) ...[
-                  const SizedBox(height: 10),
-                  Padding(
-                    padding: _facilityReportContentPadding,
-                    child: OutlinedButton.icon(
-                      key: const Key(
-                        'facilityReportOpenLocationSettingsButton',
-                      ),
-                      onPressed:
-                          isLoading ||
-                              _isOpeningLocationSettings ||
-                              isLocationBusy
-                          ? null
-                          : _openLocationSettings,
-                      icon: _isOpeningLocationSettings
-                          ? const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.5,
-                              ),
-                            )
-                          : const Icon(Icons.settings),
-                      label: const Text('위치 설정 열기'),
-                    ),
-                  ),
-                ],
-              ],
+              ),
               if (state.message.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 Padding(
@@ -463,7 +473,14 @@ class _FacilityReportScreenState extends State<FacilityReportScreen> {
                             height: 22,
                             child: CircularProgressIndicator(strokeWidth: 2.5),
                           )
-                        : const Icon(Icons.send_rounded, size: 20),
+                        : const Padding(
+                            padding: EdgeInsets.only(right: 4),
+                            child: AppSvgIcon.tabler(
+                              'send',
+                              size: 19,
+                              color: EasySubwayAccessibleColors.onPrimary,
+                            ),
+                          ),
                     label: Text(hasSubmittedReport ? '제보 완료' : '보내기'),
                   ),
                 ),
@@ -822,12 +839,20 @@ class _FacilityReportScreenState extends State<FacilityReportScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.photo_camera),
+              leading: const AppSvgIcon.tabler(
+                'camera',
+                size: 20,
+                color: EasySubwayAccessibleColors.contentSecondary,
+              ),
               title: const Text('사진 찍기'),
               onTap: () => Navigator.of(context).pop(takePhoto),
             ),
             ListTile(
-              leading: const Icon(Icons.photo_library),
+              leading: const AppSvgIcon.tabler(
+                'photo',
+                size: 20,
+                color: EasySubwayAccessibleColors.contentSecondary,
+              ),
               title: const Text('앨범에서 선택'),
               onTap: () => Navigator.of(context).pop(pickFromGallery),
             ),

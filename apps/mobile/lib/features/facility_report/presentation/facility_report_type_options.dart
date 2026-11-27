@@ -1,5 +1,3 @@
-import 'package:flutter/material.dart';
-
 import '../domain/facility_report_type.dart';
 
 extension FacilityReportTypeOptionLabel on FacilityReportTypeOption {
@@ -19,20 +17,19 @@ extension FacilityReportTypeOptionLabel on FacilityReportTypeOption {
     };
   }
 
-  IconData get icon {
+  String get svgIconName {
     return switch (this) {
-      FacilityReportTypeOption.broken => Icons.warning_amber_rounded,
-      FacilityReportTypeOption.underConstruction => Icons.construction,
-      FacilityReportTypeOption.closed => Icons.block,
-      FacilityReportTypeOption.routeBlocked => Icons.route,
-      FacilityReportTypeOption.elevatorUnavailable => Icons.elevator,
-      FacilityReportTypeOption.stairsPresent => Icons.stairs,
-      FacilityReportTypeOption.etaInaccurate => Icons.schedule,
-      FacilityReportTypeOption.transferImpossible =>
-        Icons.transfer_within_a_station,
-      FacilityReportTypeOption.locationWrong => Icons.wrong_location_outlined,
-      FacilityReportTypeOption.informationWrong => Icons.edit_note,
-      FacilityReportTypeOption.recovered => Icons.check_circle_outline,
+      FacilityReportTypeOption.broken => 'alert-triangle',
+      FacilityReportTypeOption.underConstruction => 'tool',
+      FacilityReportTypeOption.closed => 'ban',
+      FacilityReportTypeOption.routeBlocked => 'route',
+      FacilityReportTypeOption.elevatorUnavailable => 'elevator',
+      FacilityReportTypeOption.stairsPresent => 'stairs',
+      FacilityReportTypeOption.etaInaccurate => 'clock',
+      FacilityReportTypeOption.transferImpossible => 'arrows-exchange',
+      FacilityReportTypeOption.locationWrong => 'map-pin-off',
+      FacilityReportTypeOption.informationWrong => 'edit',
+      FacilityReportTypeOption.recovered => 'circle-check',
     };
   }
 }

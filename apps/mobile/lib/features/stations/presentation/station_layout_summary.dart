@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../accessible_design.dart';
+import '../../../core/ui/app_svg_icon.dart';
 import '../../../design_tokens.dart';
 import '../application/station_detail_controller.dart';
 
@@ -69,7 +70,11 @@ class _StationLayoutStep extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(item.icon, color: EasySubwayAccessibleColors.primary, size: 22),
+          AppSvgIcon.tabler(
+            item.svgIconName,
+            color: EasySubwayAccessibleColors.primary,
+            size: 22,
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/ui/app_svg_icon.dart';
+
 /// 주변역 패널의 공용 chrome과 collapsed/expanded layout을 소유한다.
 ///
 /// 역·노선·실시간·상세 구현은 app composition에서 [lineTabs], [body],
@@ -72,10 +74,10 @@ class NetworkMapNearbyPanelShell extends StatelessWidget {
                         height: 48,
                       ),
                       padding: EdgeInsets.zero,
-                      icon: Icon(
-                        Icons.close,
+                      icon: AppSvgIcon.tabler(
+                        'x',
                         color: contentPrimaryColor,
-                        size: 27,
+                        size: 24,
                       ),
                     ),
                   ),

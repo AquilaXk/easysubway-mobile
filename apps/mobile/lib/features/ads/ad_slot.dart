@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../accessible_design.dart';
+import '../../core/ui/app_svg_icon.dart';
 import '../../design_tokens.dart';
 
 /// 표준 배너 규격(아이콘 + 제목/부제 + CTA) 기준 슬롯 높이 (#1931).
@@ -77,13 +78,18 @@ class _AdBannerSlotDevPlaceholder extends StatelessWidget {
           Container(
             width: 64,
             height: 64,
-            decoration: BoxDecoration(
+            decoration: const ShapeDecoration(
               color: EasySubwayAccessibleColors.line,
-              borderRadius: BorderRadius.circular(EasySubwayRadius.control),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(
+                  Radius.circular(EasySubwayRadius.control),
+                ),
+              ),
             ),
             alignment: Alignment.center,
-            child: const Icon(
-              Icons.image_outlined,
+            child: const AppSvgIcon.tabler(
+              'photo',
+              size: 24,
               color: EasySubwayAccessibleColors.mutedText,
             ),
           ),

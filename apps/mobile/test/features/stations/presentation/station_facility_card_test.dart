@@ -49,7 +49,7 @@ void main() {
     );
 
     // 엘리베이터 아이콘 컨테이너
-    expect(find.byType(SvgPicture), findsOneWidget);
+    expect(find.byKey(const Key('facilityCardIcon')), findsOneWidget);
     expect(find.text('1번 출구 엘리베이터'), findsOneWidget);
     expect(find.text('1번 출구 앞'), findsOneWidget);
 
@@ -105,7 +105,7 @@ void main() {
     );
 
     // 에스컬레이터 전용 아이콘
-    expect(find.byType(SvgPicture), findsOneWidget);
+    expect(find.byKey(const Key('facilityCardIcon')), findsOneWidget);
     expect(find.text('2번 출구 에스컬레이터'), findsOneWidget);
 
     // 주의 상태 뱃지 노출
@@ -203,7 +203,7 @@ void main() {
       );
 
       expect(tester.takeException(), isNull);
-      expect(find.byType(SvgPicture), findsOneWidget);
+      expect(find.byKey(const Key('facilityCardIcon')), findsOneWidget);
       expect(find.text('10번 출구 환승통로 방면 내부 에스컬레이터 (상행/하행 전용)'), findsOneWidget);
       expect(find.text('가기 전에 확인해 주세요'), findsOneWidget);
       expect(find.text('지하 3층 승강장에서 2층 대합실 및 환승 이동 통로 방면'), findsOneWidget);
@@ -214,16 +214,16 @@ void main() {
     'StationFacilityCard은 경사로·화장실·수유실·고객센터 등 다양한 시설 유형 아이콘을 정확히 매핑한다',
     (tester) async {
       const types = [
-        ('RAMP', false, true, null),
-        ('ACCESSIBLE_TOILET', true, false, null),
-        ('TOILET', true, false, null),
-        ('NURSING_ROOM', true, false, null),
-        ('CUSTOMER_CENTER', false, false, Icons.support_agent),
-        ('STATION_OFFICE', false, false, Icons.support_agent),
-        ('UNKNOWN_TYPE', false, false, Icons.info_outline),
+        ('RAMP', false, true),
+        ('ACCESSIBLE_TOILET', true, false),
+        ('TOILET', true, false),
+        ('NURSING_ROOM', true, false),
+        ('CUSTOMER_CENTER', true, false),
+        ('STATION_OFFICE', true, false),
+        ('UNKNOWN_TYPE', true, false),
       ];
 
-      for (final (type, isSvg, isPng, expectedIcon) in types) {
+      for (final (type, isSvg, isPng) in types) {
         final facility = StationFacilityInfo(
           id: 'facility-$type',
           stationId: 'station-sangnoksu',
@@ -250,12 +250,12 @@ void main() {
           ),
         );
 
+        final iconFinder = find.byKey(const Key('facilityCardIcon'));
+        expect(iconFinder, findsOneWidget);
         if (isSvg) {
-          expect(find.byType(SvgPicture), findsOneWidget);
+          expect(tester.widget<SvgPicture>(iconFinder), isA<SvgPicture>());
         } else if (isPng) {
-          expect(find.byType(Image), findsOneWidget);
-        } else {
-          expect(find.byIcon(expectedIcon!), findsOneWidget);
+          expect(tester.widget<Image>(iconFinder), isA<Image>());
         }
       }
     },

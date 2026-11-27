@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:clock/clock.dart';
+import 'package:easysubway_mobile/core/ui/app_svg_icon.dart';
 import 'package:easysubway_mobile/core/ui/route_role_dot.dart';
 import 'package:easysubway_mobile/accessible_design.dart';
 import 'package:easysubway_mobile/app/app_dependencies.dart';
@@ -2171,7 +2172,14 @@ void main() {
     expect(tester.getSize(inputTapTarget).height, greaterThanOrEqualTo(48.0));
 
     final clearButtonSize = tester.getSize(
-      find.widgetWithIcon(IconButton, Icons.cancel),
+      find.ancestor(
+        of: find.byWidgetPredicate(
+          (w) =>
+              w is AppSvgIcon &&
+              w.assetPath == 'assets/icons/tabler/circle-x.svg',
+        ),
+        matching: find.byType(IconButton),
+      ),
     );
     expect(clearButtonSize.width, greaterThanOrEqualTo(48.0));
     expect(clearButtonSize.height, greaterThanOrEqualTo(48.0));
@@ -2260,19 +2268,27 @@ void main() {
     expect(hintText.style?.fontSize, 17);
 
     // idle 검색바의 검색 아이콘 크기는 22여야 한다.
-    final idleSearchIcon = tester.widget<Icon>(
+    final idleSearchIcon = tester.widget<AppSvgIcon>(
       find.descendant(
         of: find.byKey(const Key('heroStationSearchButton')),
-        matching: find.byIcon(Icons.search),
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is AppSvgIcon &&
+              w.assetPath == 'assets/icons/tabler/search.svg',
+        ),
       ),
     );
     expect(idleSearchIcon.size, 22.0);
 
     // 상단바 햄버거 메뉴 아이콘 크기는 26이어야 한다.
-    final menuIcon = tester.widget<Icon>(
+    final menuIcon = tester.widget<AppSvgIcon>(
       find.descendant(
         of: find.byKey(const Key('networkMapMenuButton')),
-        matching: find.byIcon(Icons.menu),
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is AppSvgIcon &&
+              w.assetPath == 'assets/icons/tabler/menu-2.svg',
+        ),
       ),
     );
     expect(menuIcon.size, 26.0);
@@ -2297,10 +2313,14 @@ void main() {
     expect(activeField.style?.fontWeight, EasySubwayFontWeight.regular);
 
     // 검색 모드의 뒤로가기는 흰 상단바 검색 필드 안에서 22 크기 셰브런이다.
-    final backIcon = tester.widget<Icon>(
+    final backIcon = tester.widget<AppSvgIcon>(
       find.descendant(
         of: find.byKey(const Key('networkMapSearchBackButton')),
-        matching: find.byIcon(Icons.arrow_back_ios_new),
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is AppSvgIcon &&
+              w.assetPath == 'assets/icons/tabler/chevron-left.svg',
+        ),
       ),
     );
     expect(backIcon.size, easySubwaySearchFieldIconSize);
@@ -2444,10 +2464,14 @@ void main() {
     );
     expect(
       tester
-          .widget<Icon>(
+          .widget<AppSvgIcon>(
             find.descendant(
               of: notificationRow,
-              matching: find.byIcon(Icons.elevator_outlined),
+              matching: find.byWidgetPredicate(
+                (w) =>
+                    w is AppSvgIcon &&
+                    w.assetPath == 'assets/icons/tabler/elevator.svg',
+              ),
             ),
           )
           .color,
@@ -15131,67 +15155,67 @@ void main() {
           option: FacilityReportTypeOption.broken,
           reportType: 'BROKEN',
           label: '고장',
-          icon: Icons.warning_amber_rounded,
+          svgIconName: 'alert-triangle',
         ),
         (
           option: FacilityReportTypeOption.underConstruction,
           reportType: 'UNDER_CONSTRUCTION',
           label: '공사 중',
-          icon: Icons.construction,
+          svgIconName: 'tool',
         ),
         (
           option: FacilityReportTypeOption.closed,
           reportType: 'CLOSED',
           label: '폐쇄',
-          icon: Icons.block,
+          svgIconName: 'ban',
         ),
         (
           option: FacilityReportTypeOption.routeBlocked,
           reportType: 'ROUTE_BLOCKED',
           label: '경로가 막혔어요',
-          icon: Icons.route,
+          svgIconName: 'route',
         ),
         (
           option: FacilityReportTypeOption.elevatorUnavailable,
           reportType: 'ELEVATOR_UNAVAILABLE',
           label: '엘리베이터 이용 불가',
-          icon: Icons.elevator,
+          svgIconName: 'elevator',
         ),
         (
           option: FacilityReportTypeOption.stairsPresent,
           reportType: 'STAIRS_PRESENT',
           label: '계단이 있어요',
-          icon: Icons.stairs,
+          svgIconName: 'stairs',
         ),
         (
           option: FacilityReportTypeOption.etaInaccurate,
           reportType: 'ETA_INACCURATE',
           label: '도착 시간이 달라요',
-          icon: Icons.schedule,
+          svgIconName: 'clock',
         ),
         (
           option: FacilityReportTypeOption.transferImpossible,
           reportType: 'TRANSFER_IMPOSSIBLE',
           label: '환승이 어려워요',
-          icon: Icons.transfer_within_a_station,
+          svgIconName: 'arrows-exchange',
         ),
         (
           option: FacilityReportTypeOption.locationWrong,
           reportType: 'LOCATION_WRONG',
           label: '위치가 달라요',
-          icon: Icons.wrong_location_outlined,
+          svgIconName: 'map-pin-off',
         ),
         (
           option: FacilityReportTypeOption.informationWrong,
           reportType: 'INFORMATION_WRONG',
           label: '정보가 달라요',
-          icon: Icons.edit_note,
+          svgIconName: 'edit',
         ),
         (
           option: FacilityReportTypeOption.recovered,
           reportType: 'RECOVERED',
           label: '다시 정상',
-          icon: Icons.check_circle_outline,
+          svgIconName: 'circle-check',
         ),
       ];
 
@@ -15202,7 +15226,7 @@ void main() {
       for (final expectation in expectations) {
         expect(expectation.option.reportType, expectation.reportType);
         expect(expectation.option.label, expectation.label);
-        expect(expectation.option.icon, expectation.icon);
+        expect(expectation.option.svgIconName, expectation.svgIconName);
       }
     });
 

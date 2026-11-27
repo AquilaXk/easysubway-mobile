@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../accessible_design.dart';
 import '../../../app/app_components.dart';
+import '../../../core/ui/app_svg_icon.dart';
 import '../../stations/domain/facility_status.dart';
 import '../../favorites/favorite_facility.dart';
 import '../../../mobile_error_reporter.dart';
@@ -79,7 +80,7 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
             IconButton(
               tooltip: '알림 설정',
               onPressed: _openSettings,
-              icon: const Icon(Icons.settings_outlined),
+              icon: const AppSvgIcon.tabler('settings', size: 22),
             ),
         ],
       ),
@@ -95,7 +96,7 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
               if (states.every((state) => state is _SectionFailed))
                 HomeStateCard(
                   key: const Key('notificationInboxErrorState'),
-                  icon: Icons.error_outline,
+                  svgIconName: 'alert-circle',
                   title: '알림을 불러오지 못했어요',
                   subtitle: '잠시 후 다시 시도해 주세요.',
                   actionLabel: '다시 시도',
@@ -144,7 +145,7 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
       _SectionFailed() => [
         HomeStateCard(
           key: errorKey,
-          icon: Icons.error_outline,
+          svgIconName: 'alert-circle',
           title: errorTitle,
           subtitle: '잠시 후 다시 시도해 주세요.',
           actionLabel: '다시 시도',
@@ -273,8 +274,8 @@ class _NotificationInboxEmptyState extends StatelessWidget {
       padding: const EdgeInsets.only(top: 80),
       child: Column(
         children: [
-          const Icon(
-            Icons.notifications_none,
+          const AppSvgIcon.tabler(
+            'bell',
             size: 44,
             color: EasySubwayAccessibleColors.mutedText,
           ),
@@ -307,7 +308,7 @@ class _NotificationInboxEmptyState extends StatelessWidget {
 
 class _NotificationInboxItem {
   const _NotificationInboxItem({
-    required this.icon,
+    required this.svgIconName,
     required this.title,
     required this.subtitle,
     required this.semanticLabel,
@@ -332,7 +333,7 @@ class _NotificationInboxItem {
       facility.nextActionLabel,
     ].where((part) => part.trim().isNotEmpty);
     return _NotificationInboxItem(
-      icon: _facilityIcon(facility.type),
+      svgIconName: _facilitySvgIcon(facility.type),
       title: '${facility.stationLabel} $name',
       subtitle:
           '${facility.severityLabel} · ${facility.typeLabel} ${facility.statusLabel}',
@@ -350,7 +351,7 @@ class _NotificationInboxItem {
     final statusLabel = _reportStatusLabel(report.status);
     final receiptCode = _reportReceiptCode(report.publicReceiptCode);
     return _NotificationInboxItem(
-      icon: Icons.report_outlined,
+      svgIconName: 'alert-triangle',
       title: '제보 $statusLabel',
       subtitle: '제보 번호 $receiptCode',
       // 제보 번호가 아직 없는 제보끼리 구분되도록 접수 시각을 스크린리더 라벨에만 더한다.
@@ -364,7 +365,7 @@ class _NotificationInboxItem {
     );
   }
 
-  final IconData icon;
+  final String svgIconName;
   final String title;
   final String subtitle;
   final String semanticLabel;
@@ -430,7 +431,11 @@ class _NotificationInboxRow extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 1),
-            child: Icon(item.icon, color: accent.iconColor, size: 22),
+            child: AppSvgIcon.tabler(
+              item.svgIconName,
+              color: accent.iconColor,
+              size: 22,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -569,13 +574,13 @@ _FacilitySeverityAccent _facilitySeverityAccent(
   };
 }
 
-IconData _facilityIcon(String type) {
+String _facilitySvgIcon(String type) {
   return switch (type) {
-    'ELEVATOR' => Icons.elevator_outlined,
-    'ESCALATOR' => Icons.escalator_warning_outlined,
-    'WHEELCHAIR_LIFT' => Icons.accessible_forward,
-    'RAMP' => Icons.accessible,
-    'ACCESSIBLE_TOILET' || 'TOILET' => Icons.wc_outlined,
-    _ => Icons.warning_amber_outlined,
+    'ELEVATOR' => 'elevator',
+    'ESCALATOR' => 'escalator',
+    'WHEELCHAIR_LIFT' => 'accessible',
+    'RAMP' => 'wheelchair',
+    'ACCESSIBLE_TOILET' || 'TOILET' => 'toilet-paper',
+    _ => 'alert-triangle',
   };
 }

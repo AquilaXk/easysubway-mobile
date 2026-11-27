@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../accessible_design.dart';
+import '../../core/ui/app_svg_icon.dart';
 import 'next_train_widget_repository.dart';
 
 typedef LoadWidgetSelections = Future<List<WidgetStationSelection>> Function();
@@ -64,7 +65,11 @@ class _NextTrainWidgetConfigurationScreenState
                   enabled: !_submitting,
                   title: Text(selection.stationName),
                   subtitle: Text(selection.lineName),
-                  trailing: const Icon(Icons.chevron_right),
+                  trailing: const AppSvgIcon.tabler(
+                    'chevron-right',
+                    size: 20,
+                    color: EasySubwayAccessibleColors.disclosure,
+                  ),
                   onTap: () => _configure(selection),
                 ),
               if (_error != null)

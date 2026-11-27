@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../accessible_design.dart';
+import '../core/ui/app_svg_icon.dart';
 
 /// 설정·내 제보와 동일한 패밀리룩 AppBar chrome.
 ///
@@ -59,8 +60,8 @@ class EasySubwayFamilyAppBar extends StatelessWidget
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               padding: EdgeInsets.zero,
             ),
-            icon: const Icon(
-              Icons.arrow_back,
+            icon: const AppSvgIcon.tabler(
+              'arrow-left',
               size: 26,
               color: EasySubwayAccessibleColors.onPrimary,
             ),

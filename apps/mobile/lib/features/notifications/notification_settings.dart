@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../../accessible_design.dart';
 import '../../auth_headers.dart';
+import '../../core/ui/app_svg_icon.dart';
 import '../get_off_alarm/get_off_alarm_port.dart'
     show NotificationPermissionProvider, NotificationPermissionStatus;
 import '../../mobile_error_reporter.dart';
@@ -927,10 +928,7 @@ class _NotificationSettingsContent extends StatelessWidget {
                             height: 20,
                             child: CircularProgressIndicator(strokeWidth: 2.5),
                           )
-                        : const Icon(
-                            Icons.notifications_active_outlined,
-                            size: 20,
-                          ),
+                        : const AppSvgIcon.tabler('bell-ringing', size: 20),
                     label: Text(
                       isRequestingNotificationPermission ? '확인 중' : '알림 켜기',
                     ),
@@ -1047,8 +1045,8 @@ class _NotificationSettingsContent extends StatelessWidget {
                         ),
                       ),
                     ] else ...[
-                      const Icon(
-                        Icons.check_circle_outline,
+                      const AppSvgIcon.tabler(
+                        'circle-check',
                         size: 16,
                         color: EasySubwayAccessibleColors.mutedText,
                       ),
@@ -1292,7 +1290,7 @@ class _NotificationSettingsFailure extends StatelessWidget {
         FilledButton.icon(
           key: const Key('notificationSettingsRetryButton'),
           onPressed: onRetry,
-          icon: const Icon(Icons.refresh),
+          icon: const AppSvgIcon.tabler('refresh', size: 20),
           label: const Text('다시 시도'),
         ),
       ],

@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import '../../accessible_design.dart';
+import '../../core/ui/app_svg_icon.dart';
 import '../../core/ui/selectable_option_row.dart';
 import '../../design_tokens.dart';
 import '../mobility_profile/mobility_preset_labels.dart';
@@ -466,7 +467,7 @@ class _PermissionInfoList extends StatelessWidget {
     return Column(
       children: [
         _PermissionInfoRow(
-          icon: Icons.location_on_outlined,
+          svgIconName: 'map-pin',
           title: '현재 위치',
           value: locationSelected,
           onChanged: onLocationChanged,
@@ -478,7 +479,7 @@ class _PermissionInfoList extends StatelessWidget {
             color: EasySubwayAccessibleColors.line,
           ),
           _PermissionInfoRow(
-            icon: Icons.notifications_none,
+            svgIconName: 'bell',
             title: '알림',
             value: notificationSelected,
             onChanged: onNotificationChanged,
@@ -492,13 +493,13 @@ class _PermissionInfoList extends StatelessWidget {
 /// 권한 행 — 무채색 라인 아이콘 + 라벨 + 우측 스위치.
 class _PermissionInfoRow extends StatelessWidget {
   const _PermissionInfoRow({
-    required this.icon,
+    required this.svgIconName,
     required this.title,
     required this.value,
     required this.onChanged,
   });
 
-  final IconData icon;
+  final String svgIconName;
   final String title;
   final bool value;
   final ValueChanged<bool> onChanged;
@@ -515,7 +516,11 @@ class _PermissionInfoRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 10),
           child: Row(
             children: [
-              Icon(icon, color: EasySubwayAccessibleColors.mutedText, size: 24),
+              AppSvgIcon.tabler(
+                svgIconName,
+                color: EasySubwayAccessibleColors.mutedText,
+                size: 24,
+              ),
               const SizedBox(width: EasySubwaySpacing.lg),
               Expanded(
                 child: Text(
@@ -674,7 +679,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           controlKey: Key(
                             'mobilityPresetRow-${mobilityPresetDisplayOrder[i].name}',
                           ),
-                          icon: mobilityPresetIcon(
+                          svgIconName: mobilityPresetSvgIcon(
                             mobilityPresetDisplayOrder[i],
                           ),
                           title: mobilityPresetDisplayName(
@@ -852,7 +857,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       EasySubwayTouchTarget.general,
                     ),
                   ),
-                  icon: const Icon(Icons.arrow_back),
+                  icon: const AppSvgIcon.tabler(
+                    'arrow-left',
+                    size: 24,
+                    color: EasySubwayAccessibleColors.text,
+                  ),
                 ),
               ),
           ],

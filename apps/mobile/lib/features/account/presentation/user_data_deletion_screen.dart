@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../accessible_design.dart';
+import '../../../core/ui/app_svg_icon.dart';
 import '../../../mobile_error_reporter.dart';
 import '../user_data_deletion.dart';
 
@@ -60,8 +61,9 @@ class UserDataDeletionAccessItem extends StatelessWidget {
               height: 1.3,
             ),
           ),
-          trailing: const Icon(
-            Icons.chevron_right,
+          trailing: const AppSvgIcon.tabler(
+            'chevron-right',
+            size: 20,
             color: EasySubwayAccessibleColors.disclosure,
           ),
         ),
@@ -205,8 +207,8 @@ class _UserDataDeletionScreenState extends State<UserDataDeletionScreen> {
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             padding: EdgeInsets.zero,
           ),
-          icon: const Icon(
-            Icons.arrow_back,
+          icon: const AppSvgIcon.tabler(
+            'arrow-left',
             size: 26,
             color: EasySubwayAccessibleColors.onPrimary,
           ),
@@ -229,7 +231,11 @@ class _UserDataDeletionScreenState extends State<UserDataDeletionScreen> {
                   height: 22,
                   child: CircularProgressIndicator(strokeWidth: 2.5),
                 )
-              : const Icon(Icons.delete_forever_outlined),
+              : const AppSvgIcon.tabler(
+                  'trash',
+                  size: 20,
+                  color: EasySubwayAccessibleColors.surface,
+                ),
           label: Text(_isDeleting ? '삭제 중' : copy.title),
           style: FilledButton.styleFrom(
             backgroundColor: EasySubwayAccessibleColors.red,
@@ -395,7 +401,11 @@ class UserDataDeletionResultScreen extends StatelessWidget {
         child: FilledButton.icon(
           key: const Key('dataDeletionResultStartButton'),
           onPressed: onRestart,
-          icon: const Icon(Icons.restart_alt),
+          icon: const AppSvgIcon.tabler(
+            'refresh',
+            size: 20,
+            color: EasySubwayAccessibleColors.onPrimary,
+          ),
           label: const Text('처음부터 시작'),
         ),
       ),
@@ -409,8 +419,8 @@ class UserDataDeletionResultScreen extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(20, 28, 20, 18),
                 child: Column(
                   children: [
-                    const Icon(
-                      Icons.check_circle,
+                    const AppSvgIcon.tabler(
+                      'circle-check',
                       color: EasySubwayAccessibleColors.mintDark,
                       size: 56,
                     ),
@@ -464,8 +474,8 @@ class UserDataDeletionResultScreen extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(
-                      Icons.map_outlined,
+                    const AppSvgIcon.tabler(
+                      'map',
                       color: EasySubwayAccessibleColors.primary,
                       size: 24,
                     ),
@@ -516,11 +526,11 @@ class _UserDataNoticeBullet extends StatelessWidget {
           child: Container(
             width: 5,
             height: 5,
-            decoration: BoxDecoration(
+            decoration: ShapeDecoration(
               color: emphasis
                   ? EasySubwayAccessibleColors.red
                   : EasySubwayAccessibleColors.secondaryText,
-              shape: BoxShape.circle,
+              shape: const CircleBorder(),
             ),
           ),
         ),

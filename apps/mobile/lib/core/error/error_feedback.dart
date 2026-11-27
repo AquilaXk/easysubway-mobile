@@ -6,6 +6,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
 import '../../accessible_design.dart';
+import '../ui/app_svg_icon.dart';
 
 /// 에러 문구를 스크린리더에 즉시 공지한다.
 Future<void> announceErrorMessage(
@@ -106,7 +107,7 @@ Future<void> showErrorReferenceSheet(
                           const SnackBar(content: Text('참조 번호를 복사했어요.')),
                         );
                       },
-                      icon: const Icon(Icons.copy),
+                      icon: const AppSvgIcon.tabler('copy'),
                     ),
                   ),
                 ],

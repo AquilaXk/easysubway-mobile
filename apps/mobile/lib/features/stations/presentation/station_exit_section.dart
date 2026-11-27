@@ -2,9 +2,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../accessible_design.dart';
-import '../../../design_tokens.dart';
 import '../../../core/external/kakao_map_launcher.dart';
+import '../../../core/ui/app_svg_icon.dart';
 import '../../../core/ui/line_mark.dart';
+import '../../../design_tokens.dart';
 import '../domain/station_models.dart';
 import 'station_exit_card.dart';
 import 'station_exit_map_preview.dart';
@@ -117,8 +118,8 @@ class _StationExitSectionState extends State<StationExitSection> {
                     onTap: () => _openSelectedExit(context),
                     child: const Padding(
                       padding: EdgeInsets.all(8),
-                      child: Icon(
-                        Icons.open_in_full,
+                      child: AppSvgIcon.tabler(
+                        'arrows-maximize',
                         size: 16,
                         color: EasySubwayAccessibleColors.text,
                       ),
@@ -205,7 +206,7 @@ class _ExitSelector extends StatelessWidget {
             IconButton(
               tooltip: '이전 출구',
               onPressed: hasPrevious ? () => onSelect(selectedIndex - 1) : null,
-              icon: const Icon(Icons.chevron_left),
+              icon: const AppSvgIcon.tabler('chevron-left', size: 20),
             ),
             const VerticalDivider(
               width: 1,
@@ -244,8 +245,9 @@ class _ExitSelector extends StatelessWidget {
                         children: [
                           _ExitNumberBadge(number: exit.exitNumber),
                           const Text('번 출구', style: _labelStyle),
-                          const Icon(
-                            Icons.arrow_drop_down,
+                          const AppSvgIcon.tabler(
+                            'chevron-down',
+                            size: 18,
                             color: EasySubwayAccessibleColors.secondaryText,
                           ),
                         ],
@@ -262,7 +264,7 @@ class _ExitSelector extends StatelessWidget {
             IconButton(
               tooltip: '다음 출구',
               onPressed: hasNext ? () => onSelect(selectedIndex + 1) : null,
-              icon: const Icon(Icons.chevron_right),
+              icon: const AppSvgIcon.tabler('chevron-right', size: 20),
             ),
           ],
         ),

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../accessible_design.dart';
+import '../../../core/ui/app_svg_icon.dart';
 import '../../../design_tokens.dart';
 import '../domain/facility_report_exception.dart';
 import '../domain/facility_report_repository.dart';
@@ -66,8 +67,8 @@ class _MyFacilityReportListScreenState
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             padding: EdgeInsets.zero,
           ),
-          icon: const Icon(
-            Icons.arrow_back,
+          icon: const AppSvgIcon.tabler(
+            'arrow-left',
             size: 26,
             color: EasySubwayAccessibleColors.onPrimary,
           ),
@@ -175,8 +176,8 @@ class _MyReportEmpty extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.receipt_long_outlined,
+            const AppSvgIcon.tabler(
+              'receipt',
               size: _iconSize,
               color: _emptyTone,
             ),
@@ -223,7 +224,7 @@ class _MyReportError extends StatelessWidget {
             OutlinedButton.icon(
               key: const Key('myReportsRetryButton'),
               onPressed: onRetry,
-              icon: const Icon(Icons.refresh),
+              icon: const AppSvgIcon.tabler('refresh', size: 18),
               label: const Text('다시 시도'),
             ),
           ],
@@ -314,8 +315,9 @@ class _MyReportListItem extends StatelessWidget {
                 label: report.statusLabel,
               ),
               const SizedBox(width: 4),
-              const Icon(
-                Icons.chevron_right,
+              const AppSvgIcon.tabler(
+                'chevron-right',
+                size: 18,
                 color: EasySubwayAccessibleColors.disclosure,
               ),
             ],
@@ -373,8 +375,8 @@ class MyFacilityReportDetailScreen extends StatelessWidget {
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             padding: EdgeInsets.zero,
           ),
-          icon: const Icon(
-            Icons.arrow_back,
+          icon: const AppSvgIcon.tabler(
+            'arrow-left',
             size: 26,
             color: EasySubwayAccessibleColors.onPrimary,
           ),

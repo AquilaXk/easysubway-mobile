@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 
 import '../../../accessible_design.dart';
 import '../../../core/format/date_time_labels.dart';
+import '../../../core/ui/app_svg_icon.dart';
 import '../../../core/ui/line_mark.dart';
+import '../../../core/ui/subway_badge.dart';
 import '../../../design_tokens.dart';
 import '../../../mobile_error_reporter.dart';
 import '../data/server_station_timetable_repository.dart';
@@ -619,10 +621,11 @@ class _StationTimetableScreenState extends State<StationTimetableScreen>
         ),
         actions: [
           IconButton(
+            key: const Key('stationTimetableCloseButton'),
             tooltip: '닫기',
-            icon: const Icon(
-              Icons.close,
-              size: 24,
+            icon: const AppSvgIcon.tabler(
+              'x',
+              size: 22,
               color: EasySubwayAccessibleColors.secondaryText,
             ),
             onPressed: () => unawaited(Navigator.maybePop(context)),
@@ -676,9 +679,16 @@ class _StationTimetableScreenState extends State<StationTimetableScreen>
                             ),
                             backgroundColor:
                                 EasySubwayAccessibleColors.surfaceSubtle,
-                            side: BorderSide.none,
+                            side: _lineId == line.id
+                                ? BorderSide.none
+                                : const BorderSide(
+                                    color:
+                                        EasySubwayAccessibleColors.borderSubtle,
+                                  ),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: BorderRadius.circular(
+                                EasySubwayRadius.sheet,
+                              ),
                             ),
                             onSelected: (_) {
                               setState(() {
@@ -791,8 +801,8 @@ class _StationTimetableScreenState extends State<StationTimetableScreen>
         color: EasySubwayAccessibleColors.statusWarningSurface,
         child: const Row(
           children: [
-            Icon(
-              Icons.warning_amber_rounded,
+            AppSvgIcon.tabler(
+              'alert-triangle',
               size: 16,
               color: EasySubwayAccessibleColors.statusWarningContent,
             ),
@@ -864,7 +874,11 @@ class _StationTimetableScreenState extends State<StationTimetableScreen>
                       unawaited(_loadInitialAvailableLine(_effectiveNow));
                     }
                   },
-            icon: const Icon(Icons.refresh_rounded, size: 18),
+            icon: const AppSvgIcon.tabler(
+              'refresh',
+              size: 18,
+              color: EasySubwayAccessibleColors.primary,
+            ),
             label: const Text(
               '다시 시도',
               style: TextStyle(fontWeight: EasySubwayFontWeight.regular),
@@ -899,10 +913,12 @@ class _StationTimetableScreenState extends State<StationTimetableScreen>
               color: EasySubwayAccessibleColors.surfaceSubtle,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
-              Icons.wifi_off_rounded,
-              size: 28,
-              color: EasySubwayAccessibleColors.secondaryText,
+            child: const Center(
+              child: AppSvgIcon.tabler(
+                'wifi-off',
+                size: 26,
+                color: EasySubwayAccessibleColors.secondaryText,
+              ),
             ),
           ),
           const SizedBox(height: 16),
@@ -937,7 +953,11 @@ class _StationTimetableScreenState extends State<StationTimetableScreen>
                       unawaited(_loadInitialAvailableLine(_effectiveNow));
                     }
                   },
-            icon: const Icon(Icons.refresh_rounded, size: 18),
+            icon: const AppSvgIcon.tabler(
+              'refresh',
+              size: 18,
+              color: EasySubwayAccessibleColors.primary,
+            ),
             label: const Text(
               '다시 시도',
               style: TextStyle(fontWeight: EasySubwayFontWeight.regular),
@@ -1070,32 +1090,37 @@ class _StationTimetableScreenState extends State<StationTimetableScreen>
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 14, bottom: 8),
-                  child: Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: isSelected ? 16 : 15,
-                      fontWeight: isSelected
-                          ? EasySubwayFontWeight.emphasis
-                          : EasySubwayFontWeight.regular,
-                      color: isSelected
-                          ? EasySubwayAccessibleColors.text
-                          : EasySubwayAccessibleColors.secondaryText,
+            child: IntrinsicWidth(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 14, bottom: 8),
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: isSelected ? 16 : 15,
+                        fontWeight: isSelected
+                            ? EasySubwayFontWeight.emphasis
+                            : EasySubwayFontWeight.regular,
+                        color: isSelected
+                            ? EasySubwayAccessibleColors.primary
+                            : EasySubwayAccessibleColors.secondaryText,
+                      ),
                     ),
                   ),
-                ),
-                Container(
-                  height: 2.5,
-                  width: isSelected ? 32 : 0,
-                  color: isSelected
-                      ? EasySubwayAccessibleColors.text
-                      : Colors.transparent,
-                ),
-              ],
+                  SizedBox(
+                    height: 2.5,
+                    child: ColoredBox(
+                      color: isSelected
+                          ? EasySubwayAccessibleColors.primary
+                          : Colors.transparent,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -1440,8 +1465,8 @@ class _StationTimetableScreenState extends State<StationTimetableScreen>
                 ),
               ),
               const SizedBox(width: 2),
-              const Icon(
-                Icons.keyboard_arrow_down,
+              const AppSvgIcon.tabler(
+                'chevron-down',
                 size: 16,
                 color: EasySubwayAccessibleColors.secondaryText,
               ),
@@ -1756,155 +1781,124 @@ class _StationTimetableScreenState extends State<StationTimetableScreen>
     return Semantics(
       label: departure.semanticLabel,
       child: ExcludeSemantics(
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: MediaQuery.textScalerOf(context).scale(13) > 18
-                ? 10
-                : 16,
-            vertical: 11,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Wrap(
-                spacing: 5,
-                runSpacing: 2,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(
-                    departure.timeLabel,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: EasySubwayFontWeight.regular,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                      color: isPast
-                          ? EasySubwayAccessibleColors.mutedText
-                          : EasySubwayAccessibleColors.text,
-                    ),
-                  ),
-                  if (isFirst)
-                    DecoratedBox(
-                      decoration: ShapeDecoration(
-                        color: EasySubwayAccessibleColors.surfaceBrandChrome,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(
-                            EasySubwayRadius.control,
-                          ),
-                          side: const BorderSide(
-                            color: EasySubwayAccessibleColors.primary,
-                            width: 0.8,
-                          ),
-                        ),
+        child: ColoredBox(
+          color: isNext
+              ? EasySubwayAccessibleColors.surfaceBrandChrome
+              : EasySubwayAccessibleColors.surface,
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: MediaQuery.textScalerOf(context).scale(13) > 18
+                  ? 10
+                  : 16,
+              vertical: 11,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 5,
+                  runSpacing: 2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      departure.timeLabel,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: isNext
+                            ? EasySubwayFontWeight.emphasis
+                            : EasySubwayFontWeight.regular,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                        color: isNext
+                            ? EasySubwayAccessibleColors.primary
+                            : isPast
+                            ? EasySubwayAccessibleColors.mutedText
+                            : EasySubwayAccessibleColors.text,
                       ),
-                      child: const Padding(
+                    ),
+                    if (isFirst)
+                      const SubwayBadge.primary(
+                        label: '첫차',
+                        fontSize: 10,
                         padding: EdgeInsets.symmetric(
-                          horizontal: 5,
-                          vertical: 1.5,
-                        ),
-                        child: Text(
-                          '첫차',
-                          style: TextStyle(
-                            color: EasySubwayAccessibleColors.primary,
-                            fontSize: 10,
-                            fontWeight: EasySubwayFontWeight.emphasis,
-                            height: 1.1,
-                          ),
+                          horizontal: 6,
+                          vertical: 2,
                         ),
                       ),
-                    ),
-                  if (isLast)
-                    DecoratedBox(
-                      decoration: ShapeDecoration(
-                        color: EasySubwayAccessibleColors.surfaceSubtle,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(
-                            EasySubwayRadius.control,
-                          ),
-                          side: const BorderSide(
-                            color: EasySubwayAccessibleColors.red,
-                            width: 0.8,
-                          ),
-                        ),
-                      ),
-                      child: const Padding(
+                    if (isLast)
+                      const SubwayBadge.danger(
+                        label: '막차',
+                        fontSize: 10,
                         padding: EdgeInsets.symmetric(
-                          horizontal: 5,
-                          vertical: 1.5,
-                        ),
-                        child: Text(
-                          '막차',
-                          style: TextStyle(
-                            color: EasySubwayAccessibleColors.red,
-                            fontSize: 10,
-                            fontWeight: EasySubwayFontWeight.emphasis,
-                            height: 1.1,
-                          ),
+                          horizontal: 6,
+                          vertical: 2,
                         ),
                       ),
-                    ),
-                  if (departure.isExpress)
-                    ServicePatternBadge(departure: departure),
-                ],
-              ),
-              if (isNext)
-                Builder(
-                  builder: (context) {
-                    final countdown = _formatStationDepartureCountdown(
-                      departure.seconds,
-                      effectiveNow,
-                    );
-                    final isImminent = countdown == '곧 도착' || countdown == '진입';
-                    final isWarning =
-                        !isImminent &&
-                        (countdown == '1분 뒤 도착' ||
-                            countdown == '2분 뒤 도착' ||
-                            countdown == '3분 뒤 도착' ||
-                            countdown.startsWith('1분') ||
-                            countdown.startsWith('2분') ||
-                            countdown.startsWith('3분'));
-                    final Color countdownColor = isImminent
-                        ? EasySubwayColorPrimitives.statusDanger
-                        : (isWarning
-                              ? EasySubwayAccessibleColors.amber
-                              : EasySubwayAccessibleColors.secondaryText);
-                    final FontWeight countdownWeight = (isImminent || isWarning)
-                        ? EasySubwayFontWeight.emphasis
-                        : EasySubwayFontWeight.regular;
-                    return Padding(
-                      padding: const EdgeInsets.only(top: 3),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
+                    if (departure.isExpress)
+                      ServicePatternBadge(departure: departure),
+                  ],
+                ),
+                if (isNext)
+                  Builder(
+                    builder: (context) {
+                      final countdown = _formatStationDepartureCountdown(
+                        departure.seconds,
+                        effectiveNow,
+                      );
+                      final isImminent =
+                          countdown == '곧 도착' || countdown == '진입';
+                      final isWarning =
+                          !isImminent &&
+                          (countdown == '1분 뒤 도착' ||
+                              countdown == '2분 뒤 도착' ||
+                              countdown == '3분 뒤 도착' ||
+                              countdown.startsWith('1분') ||
+                              countdown.startsWith('2분') ||
+                              countdown.startsWith('3분'));
+                      final Color countdownColor = isImminent
+                          ? EasySubwayColorPrimitives.statusDanger
+                          : (isWarning
+                                ? EasySubwayAccessibleColors.amber
+                                : EasySubwayAccessibleColors.primary);
+                      final FontWeight countdownWeight =
+                          (isImminent || isWarning)
+                          ? EasySubwayFontWeight.emphasis
+                          : EasySubwayFontWeight.emphasis;
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 3),
+                        child: Align(
                           alignment: Alignment.centerLeft,
-                          child: Text(
-                            countdown,
-                            maxLines: 1,
-                            style: TextStyle(
-                              color: countdownColor,
-                              fontSize: 13,
-                              fontWeight: countdownWeight,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              countdown,
+                              maxLines: 1,
+                              style: TextStyle(
+                                color: countdownColor,
+                                fontSize: 13,
+                                fontWeight: countdownWeight,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
+                const SizedBox(height: 3),
+                Text(
+                  dest,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: isPast
+                        ? EasySubwayAccessibleColors.mutedText
+                        : EasySubwayAccessibleColors.secondaryText,
+                  ),
                 ),
-              const SizedBox(height: 3),
-              Text(
-                dest,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: isPast
-                      ? EasySubwayAccessibleColors.mutedText
-                      : EasySubwayAccessibleColors.secondaryText,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

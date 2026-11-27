@@ -5,6 +5,7 @@ import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart';
 
 import '../../../accessible_design.dart';
+import '../../../core/ui/app_svg_icon.dart';
 import '../../../search_field.dart';
 import '../../route_draft/domain/route_draft.dart';
 import '../domain/network_map_models.dart';
@@ -68,10 +69,17 @@ class _NetworkMapChromeState extends State<NetworkMapChrome> {
   /// 지정한 직후(또는 오버레이가 커진 직후)의 한두 프레임뿐이라 이 지연은 받아들인다.
   /// 첫 측정 전에는 지도가 초기 카메라를 정하지 않고 기다린다(측정 전 상태를 그대로 전달).
   double? _overlayHeight;
+  double? _bottomPanelHeight;
 
   void _onOverlayHeight(double height) {
     if (mounted && height != _overlayHeight) {
       setState(() => _overlayHeight = height);
+    }
+  }
+
+  void _onBottomPanelHeight(double height) {
+    if (mounted && height != _bottomPanelHeight) {
+      setState(() => _bottomPanelHeight = height);
     }
   }
 
@@ -82,6 +90,11 @@ class _NetworkMapChromeState extends State<NetworkMapChrome> {
     super.didUpdateWidget(oldWidget);
     if ((oldWidget.lineStrip == null) != (widget.lineStrip == null)) {
       _overlayHeight = null;
+    }
+    if (!widget.nearbyPanelVisible ||
+        widget.nearbyPanelExpanded ||
+        widget.searchMode) {
+      _bottomPanelHeight = null;
     }
   }
 
@@ -132,6 +145,12 @@ class _NetworkMapChromeState extends State<NetworkMapChrome> {
     final mapInset = overlayHeight == null
         ? const NetworkMapTopInsetUnmeasured()
         : NetworkMapTopInsetMeasured(math.max(0.0, overlayHeight - mapTop));
+    final bottomInset =
+        (widget.nearbyPanelVisible &&
+            !inSearchMode &&
+            !widget.nearbyPanelExpanded)
+        ? (_bottomPanelHeight ?? 0.0)
+        : 0.0;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -140,7 +159,13 @@ class _NetworkMapChromeState extends State<NetworkMapChrome> {
           // ClipRect를 쓰면 가장자리 draft 핀의 soft drop·✕가 잘린다.
           child: inSearchMode
               ? widget.searchBody!
-              : NetworkMapObscuredTop(inset: mapInset, child: widget.child),
+              : NetworkMapObscuredTop(
+                  inset: mapInset,
+                  child: NetworkMapObscuredBottom(
+                    height: bottomInset,
+                    child: widget.child,
+                  ),
+                ),
         ),
         // 상단바는 경로 입력 칸 수에 따라 1~3줄로 높이가 달라진다. 알림 바는 고정
         // 오프셋 대신 같은 열에서 상단바 실제 높이 바로 아래에 놓아 입력 칸을 가리지 않는다.
@@ -180,7 +205,10 @@ class _NetworkMapChromeState extends State<NetworkMapChrome> {
                     children: [
                       ..._floatingControls(),
                       const SizedBox(height: _floatingControlGap),
-                      widget.nearbyPanel,
+                      NetworkMapMeasuredHeight(
+                        onHeight: _onBottomPanelHeight,
+                        child: widget.nearbyPanel,
+                      ),
                     ],
                   ),
           ),
@@ -412,8 +440,8 @@ class NetworkMapTopBar extends StatelessWidget {
                         ),
                         if (canChangeRegion) ...[
                           const SizedBox(width: 2),
-                          const Icon(
-                            Icons.keyboard_arrow_down_rounded,
+                          const AppSvgIcon.tabler(
+                            'chevron-down',
                             color:
                                 EasySubwayAccessibleColors.interactionOnPrimary,
                             size: 20,
@@ -439,8 +467,8 @@ class NetworkMapTopBar extends StatelessWidget {
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         padding: EdgeInsets.zero,
       ),
-      icon: const Icon(
-        Icons.menu,
+      icon: const AppSvgIcon.tabler(
+        'menu-2',
         size: 26,
         color: EasySubwayAccessibleColors.interactionOnPrimary,
       ),
@@ -593,7 +621,7 @@ class NetworkMapTopBarRouteDraft extends StatelessWidget {
         leading: _draftIconButton(
           key: const Key('networkMapRouteDraftBackButton'),
           tooltip: '경로 입력 지우기',
-          icon: Icons.arrow_back,
+          svgIconName: 'arrow-left',
           onPressed: onClearDraft,
         ),
         field: originField,
@@ -618,7 +646,7 @@ class NetworkMapTopBarRouteDraft extends StatelessWidget {
             ? _draftIconButton(
                 key: const Key('networkMapRouteDraftAddWaypoint'),
                 tooltip: '경유역 칸 추가',
-                icon: Icons.add,
+                svgIconName: 'plus',
                 onPressed: onOpenWaypointSlot,
               )
             : const SizedBox(width: _leadingWidth),
@@ -655,7 +683,7 @@ class NetworkMapTopBarRouteDraft extends StatelessWidget {
   static Widget _draftIconButton({
     required Key key,
     required String tooltip,
-    required IconData icon,
+    required String svgIconName,
     required VoidCallback? onPressed,
   }) {
     return SizedBox(
@@ -670,9 +698,9 @@ class NetworkMapTopBarRouteDraft extends StatelessWidget {
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           padding: EdgeInsets.zero,
         ),
-        icon: Icon(
-          icon,
-          size: 26,
+        icon: AppSvgIcon.tabler(
+          svgIconName,
+          size: 24,
           color: EasySubwayAccessibleColors.interactionOnPrimary,
         ),
       ),
@@ -897,8 +925,8 @@ class _NetworkMapRouteDraftField extends StatelessWidget {
                           color: EasySubwayAccessibleColors.disclosure,
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(
-                          Icons.close,
+                        child: const AppSvgIcon.tabler(
+                          'x',
                           size: 14,
                           color:
                               EasySubwayAccessibleColors.interactionOnPrimary,
@@ -1063,10 +1091,12 @@ class NetworkMapCurrentLocationButton extends StatelessWidget {
             child: const SizedBox(
               width: 56,
               height: 56,
-              child: Icon(
-                Icons.my_location,
-                size: 27,
-                color: EasySubwayAccessibleColors.contentSecondary,
+              child: Center(
+                child: AppSvgIcon.tabler(
+                  'current-location',
+                  size: 24,
+                  color: EasySubwayAccessibleColors.contentSecondary,
+                ),
               ),
             ),
           ),
@@ -1134,8 +1164,8 @@ class NetworkMapSearchEntryButton extends StatelessWidget {
                         ? const SizedBox.shrink()
                         : Row(
                             children: [
-                              const Icon(
-                                Icons.search,
+                              const AppSvgIcon.tabler(
+                                'search',
                                 size: easySubwaySearchFieldIconSize,
                                 color: EasySubwayAccessibleColors.iconMuted,
                               ),

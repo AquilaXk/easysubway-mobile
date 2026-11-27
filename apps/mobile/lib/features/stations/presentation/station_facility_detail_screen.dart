@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../accessible_design.dart';
 import '../../../app/easy_subway_family_app_bar.dart';
+import '../../../core/ui/app_svg_icon.dart';
 import '../../../design_tokens.dart';
 import '../domain/facility_status.dart';
 import '../domain/station_models.dart';
@@ -134,22 +135,22 @@ class FacilityDetailScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   StationDetailInfoRow(
-                    icon: Icons.train_outlined,
+                    svgIconName: 'train',
                     text: station.displayName,
                   ),
                   const SizedBox(height: 10),
                   StationDetailInfoRow(
-                    icon: Icons.stairs_outlined,
+                    svgIconName: 'stairs',
                     text: _facilityFloorLabel(facility),
                   ),
                   const SizedBox(height: 10),
                   StationDetailInfoRow(
-                    icon: Icons.place_outlined,
+                    svgIconName: 'map-pin',
                     text: facility.locationLabel,
                   ),
                   const SizedBox(height: 10),
                   StationDetailInfoRow(
-                    icon: Icons.event_available,
+                    svgIconName: 'clock',
                     text: facility.updatedLabel,
                   ),
                 ],
@@ -197,7 +198,11 @@ class FacilityDetailScreen extends StatelessWidget {
                       fontWeight: EasySubwayFontWeight.emphasis,
                     ),
                   ),
-                  icon: const Icon(Icons.report_outlined),
+                  icon: const AppSvgIcon.tabler(
+                    'alert-circle',
+                    size: 18,
+                    color: EasySubwayAccessibleColors.interactionOnPrimary,
+                  ),
                   label: const Text('시설 제보'),
                 ),
               ),

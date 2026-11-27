@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../accessible_design.dart';
+import '../../../core/ui/app_svg_icon.dart';
 import '../../../design_tokens.dart';
 import '../../realtime/realtime_repository.dart';
 
@@ -78,10 +79,10 @@ class StationRealtimeSummary extends StatelessWidget {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      const Icon(
-                        Icons.schedule,
+                      const AppSvgIcon.tabler(
+                        'clock',
                         color: EasySubwayAccessibleColors.primary,
-                        size: 22,
+                        size: 21,
                       ),
                       const SizedBox(width: EasySubwaySpacing.sm),
                       Expanded(
@@ -163,7 +164,11 @@ class StationRealtimeSummary extends StatelessWidget {
                 child: OutlinedButton.icon(
                   key: const Key('stationRealtimeRetryButton'),
                   onPressed: onRetry,
-                  icon: const Icon(Icons.refresh, size: 20),
+                  icon: const AppSvgIcon.tabler(
+                    'refresh',
+                    size: 19,
+                    color: EasySubwayAccessibleColors.primary,
+                  ),
                   label: const Text('다시 시도'),
                 ),
               ),
@@ -341,8 +346,8 @@ class _StationRealtimeRow extends StatelessWidget {
     final destinationBlock = Row(
       mainAxisSize: isScaledUp ? MainAxisSize.min : MainAxisSize.max,
       children: [
-        Icon(
-          Icons.subway_rounded,
+        AppSvgIcon.tabler(
+          'train',
           size: 18,
           color: isSoon
               ? EasySubwayColorPrimitives.statusDanger

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'accessible_design.dart';
+import 'core/ui/app_svg_icon.dart';
 
 /// #2083 홈 노선도 편집 모드와 역 검색 화면의 입력 필드가 같은 시각 규격을
 /// 공유하도록 추출한 공용 검색 입력 위젯. 두 화면이 같은 시각 껍데기(박스·아이콘
@@ -194,15 +195,15 @@ class EasySubwaySearchField extends StatelessWidget {
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         padding: EdgeInsets.zero,
                       ),
-                      icon: const Icon(
-                        Icons.arrow_back_ios_new,
+                      icon: const AppSvgIcon.tabler(
+                        'chevron-left',
                         size: easySubwaySearchFieldIconSize,
                         color: EasySubwayAccessibleColors.text,
                       ),
                     )
                   else
-                    const Icon(
-                      Icons.search,
+                    const AppSvgIcon.tabler(
+                      'search',
                       size: easySubwaySearchFieldIconSize,
                       color: EasySubwayAccessibleColors.iconMuted,
                     ),
@@ -306,8 +307,8 @@ class EasySubwaySearchField extends StatelessWidget {
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                             padding: EdgeInsets.zero,
                           ),
-                          icon: Icon(
-                            isPageField ? Icons.cancel : Icons.close,
+                          icon: AppSvgIcon.tabler(
+                            isPageField ? 'circle-x' : 'x',
                             size: easySubwaySearchFieldIconSize,
                             color: EasySubwayAccessibleColors.iconMuted,
                           ),

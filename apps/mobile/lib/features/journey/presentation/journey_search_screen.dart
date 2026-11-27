@@ -8,7 +8,11 @@ import '../../get_off_alarm/get_off_alarm_port.dart';
 import '../../route_draft/domain/route_draft.dart';
 import '../../mobility_profile/mobility_preset_labels.dart';
 import '../../mobility_profile/mobility_profile_policy.dart';
+import '../../../app/easy_subway_family_app_bar.dart';
+import '../../../core/ui/app_svg_icon.dart';
 import '../../../core/ui/route_role_dot.dart';
+import '../../../core/ui/subway_segmented_tabs.dart';
+import '../../../core/ui/subway_tile_group.dart';
 import '../application/journey_search_controller.dart';
 import '../domain/journey_repository.dart';
 import '../domain/transfer_guide.dart';
@@ -356,41 +360,85 @@ class _JourneySearchScreenState extends State<JourneySearchScreen>
       key: const Key('selected-journey-detail'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        JourneyResultSummaryView(
-          key: Key('selected-journey-${journey.journeyId}'),
-          summary: viewModel.summary,
-          showStairStatus: journeyShowsStairStatus(snapshot.requestPolicy),
-        ),
-        const SizedBox(height: EasySubwaySpacing.lg),
-        JourneySegmentBar(
-          segments: viewModel.segments,
-          semanticsLabel: viewModel.segmentsSemanticsLabel,
-        ),
-        const SizedBox(height: EasySubwaySpacing.lg),
-        if (viewModel.basisLabel case final basis?)
-          JourneyBasisRow(label: basis),
-        JourneyTimeline(
-          nodes: viewModel.timeline,
-          isRideExpanded: (legIndex) =>
-              _expandedRideKeys.contains('${journey.journeyId}:$legIndex'),
-          onToggleRide: (legIndex) => setState(() {
-            final key = '${journey.journeyId}:$legIndex';
-            if (!_expandedRideKeys.remove(key)) _expandedRideKeys.add(key);
-          }),
-          boardingExtras: (node) => _buildPlatformGapGuidance(
-            isBoarding: true,
-            gaps: node.boardingPlatformGaps,
-            stationName: node.boardingStationName,
+        DecoratedBox(
+          decoration: const ShapeDecoration(
+            color: EasySubwayAccessibleColors.surfaceDefault,
+            shape: RoundedRectangleBorder(
+              side: BorderSide(color: EasySubwayAccessibleColors.borderSubtle),
+              borderRadius: BorderRadius.all(
+                Radius.circular(EasySubwayRadius.card),
+              ),
+            ),
           ),
-          alightingExtras: (node) => _buildPlatformGapGuidance(
-            isBoarding: false,
-            gaps: node.alightingPlatformGaps,
-            stationName: node.alightingStationName,
+          child: Padding(
+            padding: const EdgeInsets.all(EasySubwaySpacing.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                JourneyResultSummaryView(
+                  key: Key('selected-journey-${journey.journeyId}'),
+                  summary: viewModel.summary,
+                  showStairStatus: journeyShowsStairStatus(
+                    snapshot.requestPolicy,
+                  ),
+                ),
+                const SizedBox(height: EasySubwaySpacing.lg),
+                JourneySegmentBar(
+                  segments: viewModel.segments,
+                  semanticsLabel: viewModel.segmentsSemanticsLabel,
+                ),
+                if (viewModel.basisLabel case final basis?) ...[
+                  const SizedBox(height: EasySubwaySpacing.md),
+                  JourneyBasisRow(label: basis),
+                ],
+              ],
+            ),
           ),
-          transferExtras: (node) =>
-              _transferExtras(node, transferGuideKeyAt(journey, node.legIndex)),
-          onOpenStation: widget.onOpenStation,
-          onOpenStationTimetable: widget.onOpenStationTimetable,
+        ),
+        const SizedBox(height: EasySubwaySpacing.md),
+        DecoratedBox(
+          decoration: const ShapeDecoration(
+            color: EasySubwayAccessibleColors.surfaceDefault,
+            shape: RoundedRectangleBorder(
+              side: BorderSide(color: EasySubwayAccessibleColors.borderSubtle),
+              borderRadius: BorderRadius.all(
+                Radius.circular(EasySubwayRadius.card),
+              ),
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: EasySubwaySpacing.md,
+              vertical: EasySubwaySpacing.md,
+            ),
+            child: JourneyTimeline(
+              nodes: viewModel.timeline,
+              isRideExpanded: (legIndex) =>
+                  _expandedRideKeys.contains('${journey.journeyId}:$legIndex'),
+              onToggleRide: (legIndex) => setState(() {
+                final key = '${journey.journeyId}:$legIndex';
+                if (!_expandedRideKeys.remove(key)) {
+                  _expandedRideKeys.add(key);
+                }
+              }),
+              boardingExtras: (node) => _buildPlatformGapGuidance(
+                isBoarding: true,
+                gaps: node.boardingPlatformGaps,
+                stationName: node.boardingStationName,
+              ),
+              alightingExtras: (node) => _buildPlatformGapGuidance(
+                isBoarding: false,
+                gaps: node.alightingPlatformGaps,
+                stationName: node.alightingStationName,
+              ),
+              transferExtras: (node) => _transferExtras(
+                node,
+                transferGuideKeyAt(journey, node.legIndex),
+              ),
+              onOpenStation: widget.onOpenStation,
+              onOpenStationTimetable: widget.onOpenStationTimetable,
+            ),
+          ),
         ),
         if (widget.getOffAlarmController case final alarmController?) ...[
           const SizedBox(height: 8),
@@ -410,7 +458,11 @@ class _JourneySearchScreenState extends State<JourneySearchScreen>
             onPressed: _isSharing
                 ? null
                 : () => _share(buttonContext, snapshot),
-            icon: const Icon(Icons.share_outlined),
+            icon: const AppSvgIcon.tabler(
+              'share',
+              size: 18,
+              color: EasySubwayAccessibleColors.interactionPrimary,
+            ),
             label: const Text('공유'),
           ),
         ),
@@ -575,8 +627,8 @@ class _JourneySearchScreenState extends State<JourneySearchScreen>
                     ),
                   ),
                   const SizedBox(width: 4),
-                  const Icon(
-                    Icons.chevron_right,
+                  const AppSvgIcon.tabler(
+                    'chevron-right',
                     size: 16,
                     color: EasySubwayAccessibleColors.mutedText,
                   ),
@@ -627,7 +679,11 @@ class _JourneySearchScreenState extends State<JourneySearchScreen>
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.close),
+                          icon: const AppSvgIcon.tabler(
+                            'x',
+                            size: 20,
+                            color: EasySubwayAccessibleColors.contentSecondary,
+                          ),
                           tooltip: '닫기',
                           onPressed: () => Navigator.of(sheetContext).pop(),
                         ),
@@ -883,63 +939,11 @@ class _JourneySearchScreenState extends State<JourneySearchScreen>
       WalkingPace.standard: '표준 걸음',
       WalkingPace.fast: '빠른 걸음',
     };
-    final isCompact = compact;
-    final isScaledUp = MediaQuery.textScalerOf(context).scale(13) > 18;
-    Widget buildChip(WalkingPace pace, {required bool expandedWidth}) {
-      final selected = _walkingPace == pace;
-      final labelText = Text(
-        labels[pace]!,
-        textAlign: TextAlign.center,
-        softWrap: true,
-        style: TextStyle(
-          fontSize: 13,
-          fontWeight: selected
-              ? EasySubwayFontWeight.emphasis
-              : EasySubwayFontWeight.regular,
-          color: selected
-              ? EasySubwayAccessibleColors.interactionOnBrand
-              : EasySubwayAccessibleColors.secondaryText,
-        ),
-      );
-      return ConstrainedBox(
-        constraints: BoxConstraints(
-          minHeight: isCompact ? EasySubwayTouchTarget.iconOnly : 60,
-          minWidth: expandedWidth ? 0 : 108,
-        ),
-        child: ChoiceChip(
-          key: Key('walking-pace-${pace.name}'),
-          showCheckmark: false,
-          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          padding: isScaledUp
-              ? const EdgeInsets.symmetric(horizontal: 10, vertical: 6)
-              : null,
-          labelPadding: isScaledUp
-              ? const EdgeInsets.symmetric(horizontal: 4)
-              : (isCompact ? const EdgeInsets.symmetric(horizontal: 4) : null),
-          selectedColor: EasySubwayAccessibleColors.surfaceBrand,
-          backgroundColor: EasySubwayAccessibleColors.surfaceSubtle,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(EasySubwayRadius.control),
-            side: BorderSide(
-              color: selected
-                  ? EasySubwayAccessibleColors.primary
-                  : EasySubwayAccessibleColors.line,
-              width: selected ? 1.5 : 1.0,
-            ),
-          ),
-          label: expandedWidth
-              ? SizedBox(width: double.infinity, child: labelText)
-              : labelText,
-          selected: selected,
-          onSelected: !enabled
-              ? null
-              : (isSelected) {
-                  if (!isSelected || pace == _walkingPace) return;
-                  unawaited(_selectWalkingPace(pace));
-                },
-        ),
-      );
-    }
+    const icons = <WalkingPace, String>{
+      WalkingPace.slow: 'accessible',
+      WalkingPace.standard: 'walk',
+      WalkingPace.fast: 'bolt',
+    };
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -947,30 +951,31 @@ class _JourneySearchScreenState extends State<JourneySearchScreen>
         Text(
           '걷는 속도',
           style: TextStyle(
-            fontSize: isCompact ? 12 : 14,
+            fontSize: compact ? 12 : 14,
             fontWeight: EasySubwayFontWeight.emphasis,
             color: EasySubwayAccessibleColors.text,
           ),
         ),
-        SizedBox(height: isCompact ? 2 : 8),
-        if (isScaledUp)
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final pace in WalkingPace.values)
-                buildChip(pace, expandedWidth: false),
-            ],
-          )
-        else
-          Row(
-            children: [
-              for (final pace in WalkingPace.values) ...[
-                if (pace != WalkingPace.slow) const SizedBox(width: 8),
-                Expanded(child: buildChip(pace, expandedWidth: true)),
-              ],
-            ],
-          ),
+        SizedBox(height: compact ? 4 : 8),
+        SubwaySegmentedTabs<WalkingPace>(
+          minHeight: compact ? EasySubwayTouchTarget.iconOnly : 60,
+          options: [
+            for (final pace in WalkingPace.values)
+              SubwaySegmentOption<WalkingPace>(
+                value: pace,
+                label: labels[pace]!,
+                iconName: icons[pace]!,
+                itemKey: Key('walking-pace-${pace.name}'),
+              ),
+          ],
+          selectedValue: _walkingPace,
+          onChanged: !enabled
+              ? null
+              : (pace) {
+                  if (pace == _walkingPace) return;
+                  unawaited(_selectWalkingPace(pace));
+                },
+        ),
       ],
     );
   }
@@ -1079,8 +1084,10 @@ class _JourneySearchScreenState extends State<JourneySearchScreen>
                 ),
               ),
             ),
-            const Icon(
-              Icons.expand_more,
+            const SizedBox(width: 4),
+            const AppSvgIcon.tabler(
+              'chevron-down',
+              size: 16,
               color: EasySubwayAccessibleColors.primary,
             ),
           ],
@@ -1271,10 +1278,28 @@ class _JourneySearchScreenState extends State<JourneySearchScreen>
                 onPressed: canSwap
                     ? () => unawaited(_swapOriginAndDestination())
                     : null,
-                icon: const Icon(
-                  Icons.swap_vert_rounded,
-                  size: 22,
-                  color: EasySubwayAccessibleColors.secondaryText,
+                icon: DecoratedBox(
+                  decoration: const ShapeDecoration(
+                    color: EasySubwayAccessibleColors.surfaceSubtle,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.all(
+                        Radius.circular(EasySubwayRadius.control),
+                      ),
+                      side: BorderSide(
+                        color: EasySubwayAccessibleColors.borderSubtle,
+                      ),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(6),
+                    child: AppSvgIcon.tabler(
+                      'arrows-up-down',
+                      size: 18,
+                      color: canSwap
+                          ? EasySubwayAccessibleColors.interactionPrimary
+                          : EasySubwayAccessibleColors.contentMuted,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(width: 4),
@@ -1343,9 +1368,9 @@ class _JourneySearchScreenState extends State<JourneySearchScreen>
                             onPressed: controlsEnabled
                                 ? () => unawaited(_clearWaypoint())
                                 : null,
-                            icon: const Icon(
-                              Icons.close_rounded,
-                              size: 20,
+                            icon: const AppSvgIcon.tabler(
+                              'x',
+                              size: 18,
                               color: EasySubwayAccessibleColors.secondaryText,
                             ),
                           ),
@@ -1456,8 +1481,12 @@ class _JourneySearchScreenState extends State<JourneySearchScreen>
     final submitEnabled = controlsEnabled && _searchCommand() != null;
     final gap = hasResult ? 6.0 : 8.0;
     return Scaffold(
-      appBar: AppBar(
-        leading: BackButton(onPressed: widget.onShellBackToHome),
+      backgroundColor: EasySubwayAccessibleColors.surfaceScaffold,
+      appBar: EasySubwayFamilyAppBar(
+        leading: BackButton(
+          color: EasySubwayAccessibleColors.onPrimary,
+          onPressed: widget.onShellBackToHome,
+        ),
         title: const Text('경로 찾기'),
       ),
       body: SafeArea(
@@ -1540,7 +1569,7 @@ class _JourneySearchScreenState extends State<JourneySearchScreen>
                       SizedBox(height: gap),
                       _walkingPaceControl(controlsEnabled, compact: hasResult),
                       SizedBox(height: gap),
-                      FilledButton.icon(
+                      FilledButton(
                         key: const Key('journey-search-submit-button'),
                         style: FilledButton.styleFrom(
                           minimumSize: const Size.fromHeight(48),
@@ -1551,17 +1580,27 @@ class _JourneySearchScreenState extends State<JourneySearchScreen>
                             ),
                           ),
                         ),
-                        icon: const Icon(
-                          Icons.directions_subway_rounded,
-                          size: 20,
-                        ),
                         onPressed: submitEnabled ? _search : null,
-                        label: const Text(
-                          '경로 찾기',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: EasySubwayFontWeight.emphasis,
-                          ),
+                        child: const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            AppSvgIcon.tabler(
+                              'route',
+                              size: 19,
+                              color: EasySubwayAccessibleColors.onPrimary,
+                            ),
+                            SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                '경로 찾기',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: EasySubwayFontWeight.emphasis,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
@@ -1645,6 +1684,11 @@ class _JourneySearchScreenState extends State<JourneySearchScreen>
                   },
                 ),
               ],
+              if (state.status == JourneySearchStatus.idle &&
+                  !_isAlarmTransitioning) ...[
+                const SizedBox(height: 18),
+                _JourneyIdleGuideSection(mobilityType: widget.mobilityType),
+              ],
               if (state.status == JourneySearchStatus.success) ...[
                 const SizedBox(height: 8),
                 if (journeyStairStatusNotices(
@@ -1671,6 +1715,50 @@ class _JourneySearchScreenState extends State<JourneySearchScreen>
           ),
         ),
       ),
+    );
+  }
+}
+
+class _JourneyIdleGuideSection extends StatelessWidget {
+  const _JourneyIdleGuideSection({required this.mobilityType});
+
+  final String mobilityType;
+
+  @override
+  Widget build(BuildContext context) {
+    final preset =
+        mobilityPresetFromRepresentativeMobilityType(mobilityType) ??
+        MobilityPreset.standard;
+    final profileTitle = switch (preset) {
+      MobilityPreset.standard => '일반 경로 기준',
+      MobilityPreset.slow => '느린 걸음 맞춤 경로',
+      MobilityPreset.noStairs => '계단 없는 이동 경로 우선',
+      MobilityPreset.stepFree => '휠체어 이용 동선 우선',
+    };
+    final profileDescription = switch (preset) {
+      MobilityPreset.standard => '최단 시간과 최소 환승 후보를 함께 비교합니다.',
+      MobilityPreset.slow => '환승과 이동 보행 시간을 여유 있게 계산합니다.',
+      MobilityPreset.noStairs => '승강기와 경사로 동선을 우선해 경로를 찾습니다.',
+      MobilityPreset.stepFree => '승강기·경사로·틈 정보를 우선 안내합니다.',
+    };
+
+    return SubwayTileGroup(
+      header: '선택된 이동 조건',
+      children: [
+        SubwayTile(
+          leadingIconName: 'accessible',
+          leadingColor: EasySubwayAccessibleColors.interactionPrimary,
+          leadingSurfaceColor: EasySubwayAccessibleColors.surfaceBrandChrome,
+          title: profileTitle,
+          subtitle: profileDescription,
+        ),
+        const SubwayTile(
+          leadingIconName: 'clock',
+          leadingColor: EasySubwayAccessibleColors.contentSecondary,
+          title: '출발 시각 · 막차 전환',
+          subtitle: '지금 출발, 예약 시각, 막차 기준을 바로 바꿀 수 있어요.',
+        ),
+      ],
     );
   }
 }

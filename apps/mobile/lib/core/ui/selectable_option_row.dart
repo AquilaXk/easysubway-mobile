@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../../accessible_design.dart';
 import '../../design_tokens.dart';
+import 'app_svg_icon.dart';
 
 /// 기능별 선택지를 같은 접근성·선택 표시로 렌더링하는 중립 행.
 class AccessibleSelectableOptionRow extends StatelessWidget {
   const AccessibleSelectableOptionRow({
     required this.controlKey,
-    required this.icon,
+    required this.svgIconName,
     required this.title,
     required this.description,
     required this.selected,
@@ -20,7 +21,7 @@ class AccessibleSelectableOptionRow extends StatelessWidget {
   });
 
   final Key controlKey;
-  final IconData icon;
+  final String svgIconName;
   final String title;
   final String description;
   final bool selected;
@@ -49,8 +50,8 @@ class AccessibleSelectableOptionRow extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 14),
               child: Row(
                 children: [
-                  Icon(
-                    icon,
+                  AppSvgIcon.tabler(
+                    svgIconName,
                     size: 24,
                     color: selected
                         ? EasySubwayAccessibleColors.text
@@ -119,8 +120,8 @@ class AccessibleSelectableOptionRow extends StatelessWidget {
                           : null,
                     )
                   else if (selected)
-                    const Icon(
-                      Icons.check,
+                    const AppSvgIcon.tabler(
+                      'check',
                       size: 22,
                       color: EasySubwayAccessibleColors.primary,
                     )

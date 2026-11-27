@@ -46,7 +46,7 @@ Future<T?> showStationDetailSheet<T>({
       final height = MediaQuery.sizeOf(sheetContext).height;
       return SizedBox(
         key: const Key('stationDetailSheet'),
-        height: height * 0.95,
+        height: height,
         child: StationDetailScreen(
           repository: repository,
           reportRepository: reportRepository,

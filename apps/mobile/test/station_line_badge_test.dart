@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:easysubway_mobile/core/ui/app_svg_icon.dart';
 import 'package:easysubway_mobile/core/ui/line_mark.dart';
 import 'package:easysubway_mobile/features/network_map/presentation/nearby_station_line_bar.dart';
 import 'package:easysubway_mobile/features/stations/domain/station_line.dart';
@@ -270,8 +271,22 @@ void main() {
       expect(find.text('동대문역사문화공원'), findsOneWidget);
       expect(find.text('디지털미디어시티'), findsOneWidget);
       expect(find.text('국립중앙박물관'), findsOneWidget);
-      expect(find.byIcon(Icons.chevron_left), findsOneWidget);
-      expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is AppSvgIcon &&
+              w.assetPath == 'assets/icons/tabler/chevron-left.svg',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is AppSvgIcon &&
+              w.assetPath == 'assets/icons/tabler/chevron-right.svg',
+        ),
+        findsOneWidget,
+      );
     },
   );
 

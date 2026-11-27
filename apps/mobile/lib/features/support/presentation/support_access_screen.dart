@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../accessible_design.dart';
+import '../../../core/ui/app_svg_icon.dart';
+import '../../../core/ui/subway_tile_group.dart';
+import '../../../design_tokens.dart';
 import '../../../mobile_error_reporter.dart';
 import '../support_access.dart';
 
@@ -80,8 +83,8 @@ class SupportAccessScreen extends StatelessWidget {
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             padding: EdgeInsets.zero,
           ),
-          icon: const Icon(
-            Icons.arrow_back,
+          icon: const AppSvgIcon.tabler(
+            'arrow-left',
             size: 26,
             color: EasySubwayAccessibleColors.onPrimary,
           ),
@@ -147,17 +150,13 @@ class _SupportSettingsSection extends StatelessWidget {
             ),
           ),
         ),
-        for (var index = 0; index < children.length; index++) ...[
-          children[index],
-          if (index < children.length - 1)
-            const Divider(
-              height: 1,
-              thickness: 1,
-              indent: 20,
-              endIndent: 20,
-              color: EasySubwayAccessibleColors.line,
-            ),
-        ],
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: EasySubwaySpacing.lg,
+            vertical: EasySubwaySpacing.sm,
+          ),
+          child: SubwayTileGroup(children: children),
+        ),
       ],
     );
   }
@@ -219,8 +218,9 @@ class _SupportAccessItem extends StatelessWidget {
           ),
           trailing: targetUri == null
               ? null
-              : const Icon(
-                  Icons.chevron_right,
+              : const AppSvgIcon.tabler(
+                  'chevron-right',
+                  size: 20,
                   color: EasySubwayAccessibleColors.disclosure,
                 ),
         ),

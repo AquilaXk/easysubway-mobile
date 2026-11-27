@@ -593,7 +593,7 @@ void main() {
     expect(selected?.nameKo, '한대앞');
 
     // 닫기 버튼 탭
-    await tester.tap(find.byIcon(Icons.close));
+    await tester.tap(find.byKey(const Key('stationDetailChromeCloseButton')));
     expect(closed, isTrue);
   });
 

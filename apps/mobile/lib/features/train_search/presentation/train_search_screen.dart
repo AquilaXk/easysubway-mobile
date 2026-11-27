@@ -6,6 +6,10 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../accessible_design.dart';
 import '../../../app/easy_subway_family_app_bar.dart';
+import '../../../core/ui/app_svg_icon.dart';
+import '../../../core/ui/subway_badge.dart';
+import '../../../core/ui/subway_segmented_tabs.dart';
+import '../../../design_tokens.dart';
 import '../domain/train_search_models.dart';
 import '../domain/train_search_scope_policy.dart';
 
@@ -86,11 +90,15 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
           children: [
             // Main Station Selection Card
-            Container(
-              decoration: BoxDecoration(
+            DecoratedBox(
+              decoration: ShapeDecoration(
                 color: EasySubwayAccessibleColors.surface,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: EasySubwayAccessibleColors.line),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(EasySubwayRadius.control),
+                  side: const BorderSide(
+                    color: EasySubwayAccessibleColors.line,
+                  ),
+                ),
               ),
               child: Stack(
                 alignment: Alignment.centerRight,
@@ -135,10 +143,9 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
                       button: true,
                       label: '출발역과 도착역 맞바꾸기',
                       child: Material(
-                        color: EasySubwayColorPrimitives.neutralWhite,
+                        color: EasySubwayAccessibleColors.surfaceDefault,
                         shape: const CircleBorder(),
-                        elevation: 2,
-                        shadowColor: EasySubwayAccessibleColors.cardShadow,
+                        elevation: 0,
                         child: InkWell(
                           key: const Key('trainSearchSwapButton'),
                           customBorder: const CircleBorder(),
@@ -147,25 +154,29 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
                           onTap: _loading ? null : _swapStations,
                           child: Tooltip(
                             message: '출발역과 도착역 맞바꾸기',
-                            child: Container(
-                              width: EasySubwayTouchTarget.iconOnly,
-                              height: EasySubwayTouchTarget.iconOnly,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color:
-                                      EasySubwayAccessibleColors.borderSubtle,
-                                  width: 1,
+                            child: DecoratedBox(
+                              decoration: const ShapeDecoration(
+                                shape: CircleBorder(
+                                  side: BorderSide(
+                                    color:
+                                        EasySubwayAccessibleColors.borderSubtle,
+                                    width: 1,
+                                  ),
                                 ),
                               ),
-                              child: Center(
-                                child: SvgPicture.asset(
-                                  'assets/icons/transfer.svg',
-                                  width: 20,
-                                  height: 20,
-                                  colorFilter: const ColorFilter.mode(
-                                    EasySubwayColorPrimitives.brand900,
-                                    BlendMode.srcIn,
+                              child: SizedBox(
+                                width: EasySubwayTouchTarget.iconOnly,
+                                height: EasySubwayTouchTarget.iconOnly,
+                                child: Center(
+                                  child: SvgPicture.asset(
+                                    'assets/icons/transfer.svg',
+                                    width: 20,
+                                    height: 20,
+                                    colorFilter: const ColorFilter.mode(
+                                      EasySubwayAccessibleColors
+                                          .interactionOnBrand,
+                                      BlendMode.srcIn,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -186,10 +197,14 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
             // Schedule Section
             Container(
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
+              decoration: ShapeDecoration(
                 color: EasySubwayAccessibleColors.surface,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: EasySubwayAccessibleColors.line),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(EasySubwayRadius.control),
+                  side: const BorderSide(
+                    color: EasySubwayAccessibleColors.line,
+                  ),
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -221,7 +236,9 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
                                     _clearResult();
                                   });
                                 },
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: BorderRadius.circular(
+                            EasySubwayRadius.control,
+                          ),
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(
                               minHeight: EasySubwayTouchTarget.iconOnly,
@@ -233,10 +250,8 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
                               ),
                               child: Row(
                                 children: [
-                                  Icon(
-                                    _roundTrip
-                                        ? Icons.check_box
-                                        : Icons.check_box_outline_blank,
+                                  AppSvgIcon.tabler(
+                                    _roundTrip ? 'square-check' : 'square',
                                     size: 22,
                                     color: _roundTrip
                                         ? EasySubwayAccessibleColors.primary
@@ -333,7 +348,9 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
                         backgroundColor: EasySubwayAccessibleColors.primary,
                         foregroundColor: EasySubwayAccessibleColors.surface,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(
+                            EasySubwayRadius.control,
+                          ),
                         ),
                         elevation: 0,
                       ),
@@ -446,8 +463,8 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
             },
           ),
         ),
-        Icon(
-          Icons.search,
+        const AppSvgIcon.tabler(
+          'search',
           size: 20,
           color: EasySubwayAccessibleColors.mutedText,
         ),
@@ -466,17 +483,19 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
           key: Key('trainSearchStationError-${slot.name}'),
           padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
           margin: const EdgeInsets.only(top: 4),
-          decoration: BoxDecoration(
+          decoration: ShapeDecoration(
             color: EasySubwayAccessibleColors.surface,
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: EasySubwayAccessibleColors.line),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(EasySubwayRadius.control),
+              side: const BorderSide(color: EasySubwayAccessibleColors.line),
+            ),
           ),
           child: Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
                 error,
-                style: TextStyle(
+                style: const TextStyle(
                   fontSize: 13,
                   color: EasySubwayAccessibleColors.red,
                 ),
@@ -494,17 +513,12 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
     if (_suggestions.isEmpty) return const SizedBox.shrink();
     return Container(
       margin: const EdgeInsets.only(top: 4),
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: EasySubwayAccessibleColors.surface,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: EasySubwayAccessibleColors.line),
-        boxShadow: [
-          BoxShadow(
-            color: EasySubwayAccessibleColors.cardShadow,
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(EasySubwayRadius.control),
+          side: const BorderSide(color: EasySubwayAccessibleColors.line),
+        ),
       ),
       child: Material(
         color: Colors.transparent,
@@ -524,14 +538,14 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
                 ),
                 subtitle: Text(
                   station.id,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 13,
                     color: EasySubwayAccessibleColors.secondaryText,
                   ),
                 ),
-                trailing: Icon(
-                  Icons.arrow_forward_ios,
-                  size: 14,
+                trailing: const AppSvgIcon.tabler(
+                  'chevron-right',
+                  size: 16,
                   color: EasySubwayAccessibleColors.mutedText,
                 ),
                 onTap: () => _selectStation(slot, station),
@@ -555,16 +569,18 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
       label: semanticsLabel ?? '$label $value',
       child: Material(
         color: EasySubwayAccessibleColors.surfaceScaffold,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(EasySubwayRadius.control),
         child: InkWell(
           key: key,
           onTap: _loading ? null : onTap,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(EasySubwayRadius.control),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: EasySubwayAccessibleColors.line),
+            decoration: ShapeDecoration(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(EasySubwayRadius.control),
+                side: const BorderSide(color: EasySubwayAccessibleColors.line),
+              ),
             ),
             child: Row(
               children: [
@@ -577,7 +593,7 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
                     alignment: Alignment.centerLeft,
                     child: Text(
                       label,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 16,
                         fontWeight: EasySubwayFontWeight.regular,
                         color: EasySubwayAccessibleColors.secondaryText,
@@ -599,7 +615,7 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
                 Expanded(
                   child: Text(
                     value,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 16,
                       fontWeight: EasySubwayFontWeight.regular,
                       color: EasySubwayAccessibleColors.text,
@@ -607,10 +623,10 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                Icon(
-                  Icons.keyboard_arrow_down_rounded,
+                const AppSvgIcon.tabler(
+                  'chevron-down',
                   color: EasySubwayAccessibleColors.mutedText,
-                  size: 22,
+                  size: 20,
                 ),
               ],
             ),
@@ -642,15 +658,17 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
         child: Container(
           key: const Key('trainSearchError'),
           padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
+          decoration: ShapeDecoration(
             color: EasySubwayAccessibleColors.surface,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: EasySubwayAccessibleColors.red),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(EasySubwayRadius.control),
+              side: const BorderSide(color: EasySubwayAccessibleColors.red),
+            ),
           ),
           child: Column(
             children: [
-              Icon(
-                Icons.error_outline,
+              const AppSvgIcon.tabler(
+                'alert-circle',
                 color: EasySubwayAccessibleColors.red,
                 size: 28,
               ),
@@ -728,10 +746,12 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
         // Screen 2 Header: Origin → Destination & Date navigator
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
+          decoration: ShapeDecoration(
             color: EasySubwayAccessibleColors.surface,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: EasySubwayAccessibleColors.line),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(EasySubwayRadius.control),
+              side: const BorderSide(color: EasySubwayAccessibleColors.line),
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -742,7 +762,7 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
                   Expanded(
                     child: Text(
                       '$departureName → $arrivalName',
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 17,
                         fontWeight: EasySubwayFontWeight.emphasis,
                         color: EasySubwayAccessibleColors.text,
@@ -752,7 +772,7 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
                   const SizedBox(width: 8),
                   Text(
                     title,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 12,
                       fontWeight: EasySubwayFontWeight.regular,
                       color: EasySubwayAccessibleColors.primary,
@@ -770,14 +790,16 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
                     child: InkWell(
                       key: const Key('trainSearchPrevDayButton'),
                       onTap: _canGoPreviousDay ? _goToPreviousDay : null,
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: BorderRadius.circular(
+                        EasySubwayRadius.control,
+                      ),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
                           vertical: 4,
                         ),
-                        child: Icon(
-                          Icons.chevron_left,
+                        child: AppSvgIcon.tabler(
+                          'chevron-left',
                           size: 20,
                           color: _canGoPreviousDay
                               ? EasySubwayAccessibleColors.secondaryText
@@ -789,7 +811,7 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
                   const SizedBox(width: 4),
                   Text(
                     _formatDate(_departureDate),
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 15,
                       fontWeight: EasySubwayFontWeight.regular,
                       color: EasySubwayAccessibleColors.secondaryText,
@@ -802,14 +824,16 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
                     child: InkWell(
                       key: const Key('trainSearchNextDayButton'),
                       onTap: _goToNextDay,
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: BorderRadius.circular(
+                        EasySubwayRadius.control,
+                      ),
                       child: const Padding(
                         padding: EdgeInsets.symmetric(
                           horizontal: 8,
                           vertical: 4,
                         ),
-                        child: Icon(
-                          Icons.chevron_right,
+                        child: AppSvgIcon.tabler(
+                          'chevron-right',
                           size: 20,
                           color: EasySubwayAccessibleColors.secondaryText,
                         ),
@@ -871,14 +895,16 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
   }) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: BorderRadius.circular(EasySubwayRadius.control),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: isSelected
               ? EasySubwayAccessibleColors.primary
               : EasySubwayAccessibleColors.surfaceScaffold,
-          borderRadius: BorderRadius.circular(4),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(EasySubwayRadius.control),
+          ),
         ),
         child: Text(
           label,
@@ -921,22 +947,17 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
             'trainSearchJourneyCard-${isOutbound ? 'outbound' : 'inbound'}-${journey.trainNumber}',
           ),
           margin: const EdgeInsets.only(bottom: 10),
-          decoration: BoxDecoration(
+          decoration: ShapeDecoration(
             color: EasySubwayAccessibleColors.surface,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: EasySubwayAccessibleColors.line),
-            boxShadow: [
-              BoxShadow(
-                color: EasySubwayAccessibleColors.cardShadow,
-                blurRadius: 4,
-                offset: const Offset(0, 2),
-              ),
-            ],
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(EasySubwayRadius.control),
+              side: const BorderSide(color: EasySubwayAccessibleColors.line),
+            ),
           ),
           child: Material(
             color: Colors.transparent,
             child: InkWell(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(EasySubwayRadius.control),
               onTap: () => _showTrainTimetableModal(context, journey),
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -949,24 +970,28 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
                         horizontal: 8,
                         vertical: 3,
                       ),
-                      decoration: BoxDecoration(
+                      decoration: ShapeDecoration(
                         color: badgeColor,
-                        borderRadius: BorderRadius.circular(4),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(
+                            EasySubwayRadius.control,
+                          ),
+                        ),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
                             '${journey.trainType.labelKo} ${journey.trainNumber}',
-                            style: TextStyle(
+                            style: const TextStyle(
                               color: EasySubwayAccessibleColors.surface,
                               fontSize: 13,
                               fontWeight: EasySubwayFontWeight.regular,
                             ),
                           ),
                           const SizedBox(width: 2),
-                          Icon(
-                            Icons.chevron_right,
+                          const AppSvgIcon.tabler(
+                            'chevron-right',
                             size: 14,
                             color: EasySubwayAccessibleColors.surface,
                           ),
@@ -986,7 +1011,7 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
                             children: [
                               Text(
                                 '$departureTime → $arrivalTime · ${journey.durationMinutes}분',
-                                style: TextStyle(
+                                style: const TextStyle(
                                   color: EasySubwayAccessibleColors.text,
                                   fontSize: 18,
                                   fontWeight: EasySubwayFontWeight.emphasis,
@@ -1000,29 +1025,16 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
                                 spacing: 8,
                                 runSpacing: 4,
                                 children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
+                                  const SubwayBadge.good(
+                                    label: '일반 예매가능',
+                                    padding: EdgeInsets.symmetric(
                                       horizontal: 6,
                                       vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: EasySubwayAccessibleColors
-                                          .surfaceScaffold,
-                                      borderRadius: BorderRadius.circular(3),
-                                    ),
-                                    child: const Text(
-                                      '일반 예매가능',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight:
-                                            EasySubwayFontWeight.emphasis,
-                                        color: EasySubwayAccessibleColors.mint,
-                                      ),
                                     ),
                                   ),
                                   Text(
                                     fare,
-                                    style: TextStyle(
+                                    style: const TextStyle(
                                       color: EasySubwayAccessibleColors.text,
                                       fontSize: 15,
                                       fontWeight: EasySubwayFontWeight.regular,
@@ -1041,26 +1053,32 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
                             'trainSearchKorailTalkButton-${journey.trainNumber}',
                           ),
                           onTap: () => _openKorailTalk(journey),
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: BorderRadius.circular(
+                            EasySubwayRadius.control,
+                          ),
                           child: Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 10,
                               vertical: 8,
                             ),
-                            decoration: BoxDecoration(
+                            decoration: ShapeDecoration(
                               color:
-                                  EasySubwayAccessibleColors.brandSignatureSoft,
-                              border: Border.all(
-                                color: EasySubwayAccessibleColors
-                                    .brandSignatureMedium,
+                                  EasySubwayAccessibleColors.surfaceBrandChrome,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  EasySubwayRadius.control,
+                                ),
+                                side: const BorderSide(
+                                  color: EasySubwayAccessibleColors
+                                      .interactionSecondaryBorder,
+                                ),
                               ),
-                              borderRadius: BorderRadius.circular(6),
                             ),
-                            child: Row(
+                            child: const Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(
-                                  Icons.open_in_new,
+                                AppSvgIcon.tabler(
+                                  'external-link',
                                   size: 14,
                                   color: EasySubwayAccessibleColors.primary,
                                 ),
@@ -1121,7 +1139,9 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
         isScrollControlled: true,
         backgroundColor: EasySubwayAccessibleColors.surface,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(EasySubwayRadius.control),
+          ),
         ),
         builder: (modalContext) => _TrainTimetableModalContent(
           journey: journey,
@@ -1260,7 +1280,9 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
           isScrollControlled: true,
           backgroundColor: EasySubwayAccessibleColors.surface,
           shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(EasySubwayRadius.control),
+            ),
           ),
           builder: (context) {
             return SafeArea(
@@ -1285,7 +1307,11 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
                           ),
                           IconButton(
                             key: const Key('trainSearchTrainTypeCloseButton'),
-                            icon: const Icon(Icons.close, size: 22),
+                            icon: const AppSvgIcon.tabler(
+                              'x',
+                              size: 22,
+                              color: EasySubwayAccessibleColors.contentPrimary,
+                            ),
                             onPressed: () => Navigator.of(context).pop(),
                             tooltip: '닫기',
                           ),
@@ -1320,8 +1346,9 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
                                 ),
                               ),
                               trailing: _trainType == null
-                                  ? Icon(
-                                      Icons.check,
+                                  ? const AppSvgIcon.tabler(
+                                      'check',
+                                      size: 20,
                                       color: EasySubwayAccessibleColors.primary,
                                     )
                                   : null,
@@ -1351,8 +1378,9 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
                                   ),
                                 ),
                                 trailing: _trainType == type
-                                    ? Icon(
-                                        Icons.check,
+                                    ? const AppSvgIcon.tabler(
+                                        'check',
+                                        size: 20,
                                         color:
                                             EasySubwayAccessibleColors.primary,
                                       )
@@ -1585,8 +1613,9 @@ class _TrainTimetableModalContentState
                     ),
                   ),
                   IconButton(
-                    icon: Icon(
-                      Icons.close,
+                    tooltip: '닫기',
+                    icon: const AppSvgIcon.tabler(
+                      'x',
                       size: 22,
                       color: EasySubwayAccessibleColors.secondaryText,
                     ),
@@ -1602,7 +1631,7 @@ class _TrainTimetableModalContentState
                   children: [
                     Text(
                       '${widget.dateFormatted} (${widget.weekday})',
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 13,
                         fontWeight: EasySubwayFontWeight.regular,
                         color: EasySubwayAccessibleColors.secondaryText,
@@ -1611,7 +1640,7 @@ class _TrainTimetableModalContentState
                     const SizedBox(height: 2),
                     Text(
                       '${journey.trainType.labelKo} ${journey.trainNumber}',
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 22,
                         fontWeight: EasySubwayFontWeight.emphasis,
                         color: EasySubwayAccessibleColors.text,
@@ -1624,13 +1653,14 @@ class _TrainTimetableModalContentState
               const SizedBox(height: 16),
 
               // Segmented Control: 기차 시각 | 운임요금 (Screen 3 1:1)
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _tabButton(0, '기차 시각', primaryColor),
-                  const SizedBox(width: 8),
-                  _tabButton(1, '운임요금', primaryColor),
+              SubwaySegmentedTabs<int>(
+                minHeight: 40,
+                options: const [
+                  SubwaySegmentOption<int>(value: 0, label: '기차 시각'),
+                  SubwaySegmentOption<int>(value: 1, label: '운임요금'),
                 ],
+                selectedValue: _selectedTab,
+                onChanged: (value) => setState(() => _selectedTab = value),
               ),
               const SizedBox(height: 16),
 
@@ -1652,7 +1682,7 @@ class _TrainTimetableModalContentState
                   child: FilledButton.icon(
                     key: const Key('trainModalKorailTalkButton'),
                     onPressed: () => widget.onOpenKorailTalk!(journey),
-                    icon: const Icon(Icons.open_in_new, size: 20),
+                    icon: const AppSvgIcon.tabler('external-link', size: 20),
                     label: const Text(
                       '코레일+ 에서 예매',
                       style: TextStyle(
@@ -1664,7 +1694,9 @@ class _TrainTimetableModalContentState
                       backgroundColor: primaryColor,
                       foregroundColor: EasySubwayAccessibleColors.surface,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(
+                          EasySubwayRadius.control,
+                        ),
                       ),
                       elevation: 0,
                     ),
@@ -1678,51 +1710,28 @@ class _TrainTimetableModalContentState
     );
   }
 
-  Widget _tabButton(int index, String label, Color activeColor) {
-    final isSelected = _selectedTab == index;
-    return InkWell(
-      onTap: () => setState(() => _selectedTab = index),
-      borderRadius: BorderRadius.circular(6),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? activeColor
-              : EasySubwayAccessibleColors.surfaceScaffold,
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: isSelected
-                ? EasySubwayFontWeight.emphasis
-                : EasySubwayFontWeight.regular,
-            color: isSelected
-                ? EasySubwayAccessibleColors.surface
-                : EasySubwayAccessibleColors.secondaryText,
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildTimetableTable(Color themeColor) {
     final journey = widget.journey;
     return Container(
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: EasySubwayAccessibleColors.surface,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: EasySubwayAccessibleColors.line),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(EasySubwayRadius.control),
+          side: const BorderSide(color: EasySubwayAccessibleColors.line),
+        ),
       ),
       child: Column(
         children: [
           // Table header
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            decoration: const BoxDecoration(
+            decoration: const ShapeDecoration(
               color: EasySubwayAccessibleColors.surfaceScaffold,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(7)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.vertical(
+                  top: Radius.circular(EasySubwayRadius.control),
+                ),
+              ),
             ),
             child: Row(
               children: [
@@ -1881,8 +1890,8 @@ class _TrainTimetableModalContentState
                       Container(
                         width: 8,
                         height: 8,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
+                        decoration: ShapeDecoration(
+                          shape: const CircleBorder(),
                           color: isOrigin || isDestination
                               ? themeColor
                               : EasySubwayAccessibleColors.mutedText,
@@ -1903,44 +1912,18 @@ class _TrainTimetableModalContentState
                   ),
                 ),
                 if (isOrigin) ...[
-                  const SizedBox(width: 4),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 1,
-                    ),
-                    decoration: BoxDecoration(
-                      color: EasySubwayAccessibleColors.surfaceBrandChrome,
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                    child: const Text(
-                      '출발역',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: EasySubwayFontWeight.emphasis,
-                        color: EasySubwayAccessibleColors.primary,
-                      ),
-                    ),
+                  const SizedBox(width: 6),
+                  const SubwayBadge.primary(
+                    label: '출발역',
+                    padding: EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                    fontSize: 10,
                   ),
                 ] else if (isDestination) ...[
-                  const SizedBox(width: 4),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 1,
-                    ),
-                    decoration: BoxDecoration(
-                      color: EasySubwayAccessibleColors.surface,
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                    child: const Text(
-                      '도착역',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: EasySubwayFontWeight.emphasis,
-                        color: EasySubwayAccessibleColors.red,
-                      ),
-                    ),
+                  const SizedBox(width: 6),
+                  const SubwayBadge.danger(
+                    label: '도착역',
+                    padding: EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                    fontSize: 10,
                   ),
                 ],
               ],
@@ -1990,10 +1973,12 @@ class _TrainTimetableModalContentState
     final seniorFare = (fare * 0.7).round();
 
     return Container(
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: EasySubwayAccessibleColors.surface,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: EasySubwayAccessibleColors.line),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(EasySubwayRadius.control),
+          side: const BorderSide(color: EasySubwayAccessibleColors.line),
+        ),
       ),
       child: Column(
         children: [

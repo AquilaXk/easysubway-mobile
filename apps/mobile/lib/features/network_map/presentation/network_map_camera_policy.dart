@@ -30,9 +30,12 @@ const _smallRegionStationCountThreshold = 40;
 /// 초기·포커스·제스처·reveal이 모두 이 값을 써야 한 경로가 옮긴 카메라를 다른 경로의
 /// clamp가 되돌려 핀과 대상을 다시 가리지 않는다. 오버레이가 높을수록 중심을 위로
 /// 올리거나 핀을 내려야 하므로 가려진 높이와 핀 높이만큼 여유를 더 준다.
-double networkMapCameraClampMargin(double obscuredTop) => math.max(
+double networkMapCameraClampMargin(
+  double obscuredTop, {
+  double obscuredBottom = 0,
+}) => math.max(
   kNetworkMapCameraViewportMargin,
-  obscuredTop + NetworkMapDraftPin.extentAboveAnchor,
+  math.max(obscuredTop, obscuredBottom) + NetworkMapDraftPin.extentAboveAnchor,
 );
 
 /// 카메라 계산에 쓸 수 있는 가려진 높이.
@@ -45,14 +48,24 @@ double networkMapCameraClampMargin(double obscuredTop) => math.max(
 double networkMapUsableObscuredTop(double obscuredTop, double viewportHeight) =>
     obscuredTop < viewportHeight ? obscuredTop : 0;
 
-/// 상단 오버레이가 [obscuredTop]만큼 덮을 때, 가려지지 않는 영역의 중앙에
-/// [target]이 오도록 하는 카메라 중심. 카메라 중심은 뷰포트 전체의 중앙이므로
-/// 가시 영역 중앙(전체 중앙보다 [obscuredTop]/2 아래)에 맞추려면 그만큼 위로 둔다.
+/// 상단 오버레이 [obscuredTop]을 뺀 나머지 가시 높이보다 하단 패널이 작을 때만
+/// 하단 가림 보정을 적용한다.
+double networkMapUsableObscuredBottom(
+  double obscuredBottom,
+  double viewportHeight, {
+  double obscuredTop = 0,
+}) => obscuredBottom > 0 && obscuredTop + obscuredBottom < viewportHeight
+    ? obscuredBottom
+    : 0;
+
+/// 상·하단 오버레이가 각각 [obscuredTop], [obscuredBottom]만큼 덮을 때,
+/// 가려지지 않는 영역의 중앙에 [target]이 오도록 하는 카메라 중심.
 Offset networkMapCameraCenterForVisibleCenter(
   Offset target, {
   required double scale,
   required double obscuredTop,
-}) => target - Offset(0, obscuredTop / 2 / scale);
+  double obscuredBottom = 0,
+}) => target - Offset(0, (obscuredTop - obscuredBottom) / 2 / scale);
 
 /// [obscuredTop]은 뷰포트 위쪽이 상단 오버레이에 덮이는 높이다([networkMapUsableObscuredTop]
 /// 규칙 적용). fit과 중심은 덮이지 않는 영역을 기준으로 계산하고, [MapCameraState.viewportSize]는 뷰포트
@@ -66,6 +79,7 @@ MapCameraState networkMapCameraForBounds(
   int revision = 0,
   double? initialScaleOverride,
   double obscuredTop = 0,
+  double obscuredBottom = 0,
 }) {
   final viewportWidth = constraints.hasBoundedWidth
       ? constraints.maxWidth
@@ -77,7 +91,13 @@ MapCameraState networkMapCameraForBounds(
     obscuredTop,
     viewportHeight,
   );
-  final visibleHeight = viewportHeight - usableObscuredTop;
+  final usableObscuredBottom = networkMapUsableObscuredBottom(
+    obscuredBottom,
+    viewportHeight,
+    obscuredTop: usableObscuredTop,
+  );
+  final visibleHeight =
+      viewportHeight - usableObscuredTop - usableObscuredBottom;
   if (viewportWidth <= 0 || viewportHeight <= 0) {
     return MapCameraState(
       sourceBounds: sourceBounds,
@@ -103,13 +123,19 @@ MapCameraState networkMapCameraForBounds(
       bounds.center,
       scale: fitScale,
       obscuredTop: usableObscuredTop,
+      obscuredBottom: usableObscuredBottom,
     ),
     scale: fitScale,
     minScale: minScale,
     maxScale: _maxMapScale,
     revision: revision,
     initialScale: initialScaleOverride ?? fitScale,
-  ).clamped(viewportMargin: networkMapCameraClampMargin(usableObscuredTop));
+  ).clamped(
+    viewportMargin: networkMapCameraClampMargin(
+      usableObscuredTop,
+      obscuredBottom: usableObscuredBottom,
+    ),
+  );
 }
 
 /// 지역 초기 화면 카메라의 contain-fit과 baseline scale을 함께 고정한다.
@@ -119,6 +145,7 @@ MapCameraState networkMapInitialCameraForRegion({
   required Size viewport,
   double? minScale,
   double obscuredTop = 0,
+  double obscuredBottom = 0,
 }) {
   return networkMapCameraForBounds(
     regionBounds,
@@ -127,6 +154,7 @@ MapCameraState networkMapInitialCameraForRegion({
     contain: true,
     minScale: minScale ?? _fallbackMinMapScale,
     obscuredTop: obscuredTop,
+    obscuredBottom: obscuredBottom,
   );
 }
 
@@ -141,6 +169,7 @@ MapCameraState networkMapStationFocusCameraForRegion({
   double? currentScale,
   int revision = 0,
   double obscuredTop = 0,
+  double obscuredBottom = 0,
 }) {
   final focusBounds = networkMapStationFocusBounds(
     initialBounds: initialBounds,
@@ -157,6 +186,7 @@ MapCameraState networkMapStationFocusCameraForRegion({
     revision: revision,
     initialScaleOverride: initialScaleOverride,
     obscuredTop: obscuredTop,
+    obscuredBottom: obscuredBottom,
   );
   final preservedScale = currentScale != null && currentScale.isFinite
       ? math.min(currentScale, focusCamera.maxScale)
@@ -168,16 +198,27 @@ MapCameraState networkMapStationFocusCameraForRegion({
     obscuredTop,
     viewport.height,
   );
+  final usableObscuredBottom = networkMapUsableObscuredBottom(
+    obscuredBottom,
+    viewport.height,
+    obscuredTop: usableObscuredTop,
+  );
   return focusCamera
       .copyWith(
         center: networkMapCameraCenterForVisibleCenter(
           focusBounds.center,
           scale: preservedScale,
           obscuredTop: usableObscuredTop,
+          obscuredBottom: usableObscuredBottom,
         ),
         scale: preservedScale,
       )
-      .clamped(viewportMargin: networkMapCameraClampMargin(usableObscuredTop));
+      .clamped(
+        viewportMargin: networkMapCameraClampMargin(
+          usableObscuredTop,
+          obscuredBottom: usableObscuredBottom,
+        ),
+      );
 }
 
 /// 저장형·표시형 권역명에 같은 오너 실측 축소 하한을 적용한다.

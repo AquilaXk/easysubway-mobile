@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../accessible_design.dart';
+import '../../../core/ui/app_svg_icon.dart';
 import '../../../design_tokens.dart';
 
 const _stationInfoBasisCardRadius = BorderRadius.all(
@@ -35,9 +36,10 @@ class _StationInfoBasisDisclosureState
       children: [
         OutlinedButton.icon(
           onPressed: () => setState(() => _expanded = !_expanded),
-          icon: Icon(
-            _expanded ? Icons.expand_less : Icons.expand_more,
-            size: 24,
+          icon: AppSvgIcon.tabler(
+            _expanded ? 'chevron-up' : 'chevron-down',
+            size: 20,
+            color: EasySubwayAccessibleColors.primary,
           ),
           label: Text(_expanded ? '안내 확인 방법 접기' : '안내 확인 방법 보기'),
         ),

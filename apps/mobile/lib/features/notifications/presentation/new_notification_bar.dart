@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../accessible_design.dart';
+import '../../../core/ui/app_svg_icon.dart';
 
 /// 노선도 홈 상단바 바로 아래 얹는 통합 신규 알림 안내 바 (오너 스펙 2026-07-16, #2200).
 ///
@@ -77,8 +78,8 @@ class NewNotificationBar extends StatelessWidget {
                       ),
                       child: Row(
                         children: [
-                          const Icon(
-                            Icons.notifications_none,
+                          const AppSvgIcon.tabler(
+                            'bell',
                             size: 20,
                             color: EasySubwayAccessibleColors.noticeBarAccent,
                           ),

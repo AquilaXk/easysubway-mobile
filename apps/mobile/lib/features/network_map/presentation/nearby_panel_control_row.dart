@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../accessible_design.dart';
+import '../../../core/ui/app_svg_icon.dart';
 import '../../../design_tokens.dart';
 
 /// 노선 바 아래 줄. 상용 지하철 서비스처럼 왼쪽에 실시간·시간표 토글, 오른쪽에
@@ -51,8 +52,9 @@ class NearbyPanelControlRow extends StatelessWidget {
             IconButton.outlined(
               tooltip: '새로고침',
               onPressed: refresh,
-              icon: const Icon(
-                Icons.refresh,
+              icon: const AppSvgIcon.tabler(
+                'refresh',
+                size: 18,
                 color: EasySubwayAccessibleColors.contentSecondary,
               ),
             ),

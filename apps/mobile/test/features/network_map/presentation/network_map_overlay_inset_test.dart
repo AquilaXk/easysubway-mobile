@@ -95,6 +95,7 @@ Widget _home({
   String? selectedStationId,
   double textScale = 1.0,
   double? noticeBarHeight,
+  double nearbyPanelHeight = 0,
   String? focusedStationId,
   bool preserveFocusedStationScale = false,
   NetworkMapData? data,
@@ -146,9 +147,14 @@ Widget _home({
                 ),
           searchMode: false,
           searchBody: null,
-          nearbyPanelVisible: false,
+          nearbyPanelVisible: nearbyPanelHeight > 0,
           nearbyPanelExpanded: false,
-          nearbyPanel: const SizedBox(),
+          nearbyPanel: nearbyPanelHeight > 0
+              ? SizedBox(
+                  key: const Key('nearbyTestSheet'),
+                  height: nearbyPanelHeight,
+                )
+              : const SizedBox(),
           nearbyLookupMessage: null,
           onCurrentLocationTap: () {},
           child: NetworkMapCanvas(
@@ -778,6 +784,59 @@ void main() {
         topInset: 150,
       );
       expect(placement.top, 150 + kStationPopoverViewportMargin);
+    });
+  });
+
+  group('역 말풍선 bottomInset(하단 패널 회피)', () {
+    test('reveal offset은 메뉴 아래 끝을 하단 패널 위 여백까지 올린다', () {
+      expect(
+        stationPopoverRevealOffset(
+          menuRect: const Rect.fromLTWH(90, 420, 220, 120),
+          viewport: const Size(400, 800),
+          topInset: 80,
+          bottomInset: 340,
+        ),
+        const Offset(0, -92),
+      );
+    });
+
+    test('클램프된 배치도 하단 패널 위에 둔다', () {
+      final placement = stationPopoverPlacement(
+        stationPoint: const Offset(200, 740),
+        viewport: const Size(400, 800),
+        clampPosition: true,
+        topInset: 80,
+        bottomInset: 340,
+      );
+      expect(
+        placement.top + placement.menuHeight,
+        lessThanOrEqualTo(800 - 340 - kStationPopoverViewportMargin),
+      );
+    });
+
+    testWidgets('큰 하단 역 정보 시트가 열린 상태에서도 역 말풍선이 시트 위로 노출된다', (tester) async {
+      await tester.pumpWidget(
+        _home(
+          threeRows: false,
+          noticeBar: false,
+          nearbyPanelHeight: 280,
+          selectedStationId: 'station-end',
+          focusedStationId: 'station-end',
+          data: _tallData,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final popoverBox = tester.getRect(
+        find.byKey(const Key('networkMapStationSheet')),
+      );
+      final bottomSheetBox = tester.getRect(
+        find.byKey(const Key('nearbyTestSheet')),
+      );
+      final topBarBox = tester.getRect(find.byType(NetworkMapTopBar));
+
+      expect(popoverBox.top, greaterThanOrEqualTo(topBarBox.bottom));
+      expect(popoverBox.bottom, lessThanOrEqualTo(bottomSheetBox.top + 0.01));
     });
   });
 }

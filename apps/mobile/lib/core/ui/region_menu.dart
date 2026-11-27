@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../accessible_design.dart';
 import '../../design_tokens.dart';
+import 'app_svg_icon.dart';
 
 /// 노선도·역 검색 상단바가 공유하는 지역 메뉴 항목.
 class EasySubwayRegionMenuItem {
@@ -170,8 +171,8 @@ class EasySubwayRegionMenuPanel extends StatelessWidget {
                       // #404: 큰 글자에서 권역명이 행 폭을 다 채워도 체크 아이콘과
                       // 붙지 않도록 선택 행에만 간격을 둔다.
                       SizedBox(width: EasySubwaySpacing.sm),
-                      Icon(
-                        Icons.check_rounded,
+                      AppSvgIcon.tabler(
+                        'check',
                         key: Key('regionSelectedCheckmark'),
                         color: EasySubwayAccessibleColors.interactionPrimary,
                         size: 20,

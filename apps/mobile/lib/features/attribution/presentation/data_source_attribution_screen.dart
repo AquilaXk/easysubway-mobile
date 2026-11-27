@@ -115,7 +115,7 @@ class _DataSourceAttributionScreenState
                     children: const [
                       AppCard(
                         child: AppInfoRow(
-                          icon: Icons.error_outline,
+                          svgIconName: 'alert-circle',
                           iconColor: EasySubwayAccessibleColors.amber,
                           title: '자료 제공 정보를 불러오지 못했어요',
                           subtitle: '앱을 다시 열고, 계속 보이지 않으면 고객지원에 알려 주세요.',
@@ -140,7 +140,7 @@ class _DataSourceAttributionScreenState
                   children: [
                     const AppCard(
                       child: AppInfoRow(
-                        icon: Icons.fact_check_outlined,
+                        svgIconName: 'checklist',
                         iconColor: EasySubwayAccessibleColors.amber,
                         title: '자료 안내',
                         subtitle: '지도와 길·시설 안내는 공식·공개 자료를 바탕으로 해요.',

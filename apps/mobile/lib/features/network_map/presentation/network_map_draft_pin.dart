@@ -4,6 +4,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 
 import '../../../accessible_design.dart';
+import '../../../core/ui/app_svg_icon.dart';
 import '../../../design_tokens.dart';
 import '../domain/map_camera.dart';
 import '../domain/network_map_models.dart';
@@ -270,8 +271,8 @@ class NetworkMapDraftPin extends StatelessWidget {
                                   width: 1,
                                 ),
                               ),
-                              child: const Icon(
-                                Icons.close_rounded,
+                              child: const AppSvgIcon.tabler(
+                                'x',
                                 size: 11,
                                 color: EasySubwayFanMenuColors.pinClearInk,
                               ),

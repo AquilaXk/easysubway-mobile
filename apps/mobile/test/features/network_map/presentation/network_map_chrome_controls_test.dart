@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:easysubway_mobile/accessible_design.dart';
+import 'package:easysubway_mobile/core/ui/app_svg_icon.dart';
 import 'package:easysubway_mobile/features/ads/ad_slot.dart';
 import 'package:easysubway_mobile/features/network_map/domain/network_map_models.dart';
 import 'package:easysubway_mobile/core/ui/route_role_dot.dart';
@@ -77,8 +78,14 @@ void main() {
           ),
         ),
       );
-      final icon = tester.widget<Icon>(find.byIcon(Icons.my_location));
-      expect(icon.size, 27);
+      final icon = tester.widget<AppSvgIcon>(
+        find.byWidgetPredicate(
+          (w) =>
+              w is AppSvgIcon &&
+              w.assetPath == 'assets/icons/tabler/current-location.svg',
+        ),
+      );
+      expect(icon.size, 24);
       expect(icon.color, EasySubwayAccessibleColors.contentSecondary);
 
       final semantics = tester.ensureSemantics();
@@ -108,7 +115,13 @@ void main() {
     expect(surface, findsOneWidget);
     expect(tester.getSize(button).height, EasySubwayTouchTarget.general);
     expect(tester.getSize(surface).height, easySubwaySearchFieldVisualHeight);
-    expect(find.byIcon(Icons.search), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is AppSvgIcon && w.assetPath == 'assets/icons/tabler/search.svg',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('지하철역 검색'), findsOneWidget);
 
     final container = tester.widget<Container>(surface);
@@ -151,7 +164,13 @@ void main() {
 
     expect(find.byKey(const Key('stationSearchButton')), findsOneWidget);
     expect(find.byKey(const Key('heroStationSearchButton')), findsOneWidget);
-    expect(find.byIcon(Icons.search), findsNothing);
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is AppSvgIcon && w.assetPath == 'assets/icons/tabler/search.svg',
+      ),
+      findsNothing,
+    );
     expect(find.text('지하철역 검색'), findsNothing);
     final semantics = tester.ensureSemantics();
     expect(find.bySemanticsLabel('지하철역 검색'), findsOneWidget);
@@ -203,11 +222,20 @@ void main() {
       regionText.style?.color,
       EasySubwayAccessibleColors.interactionOnPrimary,
     );
-    final dropdownIcon = tester.widget<Icon>(
-      find.byIcon(Icons.keyboard_arrow_down_rounded),
+    final dropdownIcon = tester.widget<AppSvgIcon>(
+      find.byWidgetPredicate(
+        (w) =>
+            w is AppSvgIcon &&
+            w.assetPath == 'assets/icons/tabler/chevron-down.svg',
+      ),
     );
     expect(dropdownIcon.color, EasySubwayAccessibleColors.interactionOnPrimary);
-    final menuIcon = tester.widget<Icon>(find.byIcon(Icons.menu));
+    final menuIcon = tester.widget<AppSvgIcon>(
+      find.byWidgetPredicate(
+        (w) =>
+            w is AppSvgIcon && w.assetPath == 'assets/icons/tabler/menu-2.svg',
+      ),
+    );
     expect(menuIcon.color, EasySubwayAccessibleColors.interactionOnPrimary);
     expect(find.text('부산'), findsOneWidget);
     expect(
@@ -298,10 +326,14 @@ void main() {
     );
 
     expect(find.byKey(const Key('networkMapSearchBackButton')), findsOneWidget);
-    final backIcon = tester.widget<Icon>(
+    final backIcon = tester.widget<AppSvgIcon>(
       find.descendant(
         of: find.byKey(const Key('networkMapSearchBackButton')),
-        matching: find.byIcon(Icons.arrow_back_ios_new),
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is AppSvgIcon &&
+              w.assetPath == 'assets/icons/tabler/chevron-left.svg',
+        ),
       ),
     );
     expect(backIcon.color, EasySubwayAccessibleColors.text);
@@ -683,20 +715,27 @@ void main() {
     );
     expect(find.text('출발역'), findsNothing);
 
-    final draftBackIcon = tester.widget<Icon>(
+    final draftBackIcon = tester.widget<AppSvgIcon>(
       find.descendant(
         of: find.byKey(const Key('networkMapRouteDraftBackButton')),
-        matching: find.byIcon(Icons.arrow_back),
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is AppSvgIcon &&
+              w.assetPath == 'assets/icons/tabler/arrow-left.svg',
+        ),
       ),
     );
     expect(
       draftBackIcon.color,
       EasySubwayAccessibleColors.interactionOnPrimary,
     );
-    final draftAddIcon = tester.widget<Icon>(
+    final draftAddIcon = tester.widget<AppSvgIcon>(
       find.descendant(
         of: find.byKey(const Key('networkMapRouteDraftAddWaypoint')),
-        matching: find.byIcon(Icons.add),
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is AppSvgIcon && w.assetPath == 'assets/icons/tabler/plus.svg',
+        ),
       ),
     );
     expect(draftAddIcon.color, EasySubwayAccessibleColors.interactionOnPrimary);

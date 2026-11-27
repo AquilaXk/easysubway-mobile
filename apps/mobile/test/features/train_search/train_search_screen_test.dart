@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:easysubway_mobile/accessible_design.dart';
+import 'package:easysubway_mobile/core/ui/app_svg_icon.dart';
 import 'package:easysubway_mobile/features/route_draft/application/route_draft_controller.dart';
 import 'package:easysubway_mobile/features/train_search/domain/train_search_models.dart';
 import 'package:easysubway_mobile/features/train_search/domain/train_search_scope_policy.dart';
@@ -1064,7 +1065,13 @@ void main() {
     // 다시 열고 전체 열차 선택
     await tester.tap(find.byKey(const Key('trainSearchTrainTypeField')));
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.check), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is AppSvgIcon && w.assetPath == 'assets/icons/tabler/check.svg',
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(const Key('trainSearchTrainTypeOption-ALL')));
     await tester.pumpAndSettle();
   });
@@ -1116,7 +1123,11 @@ void main() {
     await tester.pumpAndSettle();
 
     // 상세 모달 닫기
-    await tester.tap(find.byIcon(Icons.close));
+    await tester.tap(
+      find.byWidgetPredicate(
+        (w) => w is AppSvgIcon && w.assetPath == 'assets/icons/tabler/x.svg',
+      ),
+    );
     await tester.pumpAndSettle();
   });
 

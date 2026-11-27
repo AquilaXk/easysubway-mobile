@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../accessible_design.dart';
 import '../../../core/format/station_name_format.dart';
+import '../../../core/ui/app_svg_icon.dart';
+import '../../../core/ui/subway_badge.dart';
 import '../../../design_tokens.dart';
 import '../application/facility_report_state.dart';
 import '../domain/facility_report_result.dart';
@@ -82,7 +84,7 @@ class FacilityReportStatusPanel extends StatelessWidget {
             OutlinedButton.icon(
               key: const Key('facilityReportRefreshButton'),
               onPressed: isLoading ? null : onRefresh,
-              icon: const Icon(Icons.refresh),
+              icon: const AppSvgIcon.tabler('refresh', size: 18),
               label: Text(isLoading ? '확인 중' : '진행 상황 확인'),
             ),
           ],
@@ -148,10 +150,18 @@ class FacilityReportHeader extends StatelessWidget {
       label:
           '$stationDisplayName, ${target.facilityName}, ${target.facilityTypeLabel}, 현재 ${target.facilityStatusLabel}',
       child: ExcludeSemantics(
-        child: ColoredBox(
-          color: EasySubwayAccessibleColors.surface,
+        child: DecoratedBox(
+          decoration: const ShapeDecoration(
+            color: EasySubwayAccessibleColors.surfaceDefault,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(
+                Radius.circular(EasySubwayRadius.card),
+              ),
+              side: BorderSide(color: EasySubwayAccessibleColors.borderSubtle),
+            ),
+          ),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
+            padding: const EdgeInsets.all(EasySubwaySpacing.lg),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -171,13 +181,14 @@ class FacilityReportHeader extends StatelessWidget {
                     height: 1.3,
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  '${target.facilityTypeLabel} · ${target.facilityStatusLabel}',
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: EasySubwayAccessibleColors.mutedText,
-                    height: 1.3,
-                  ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    SubwayBadge(label: target.facilityTypeLabel),
+                    SubwayBadge.primary(label: target.facilityStatusLabel),
+                  ],
                 ),
               ],
             ),
@@ -195,36 +206,19 @@ class FacilityReportSectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
-      color: EasySubwayAccessibleColors.scaffoldSurface,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Divider(
-            height: 1,
-            thickness: 1,
-            color: EasySubwayAccessibleColors.borderSubtle,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: EasySubwaySpacing.sm),
+      child: Semantics(
+        header: true,
+        child: Text(
+          title,
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: EasySubwayFontWeight.emphasis,
+            color: EasySubwayAccessibleColors.contentSecondary,
+            height: 1.25,
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-            child: Semantics(
-              header: true,
-              child: Text(
-                title,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: EasySubwayAccessibleColors.secondaryText,
-                  fontWeight: EasySubwayFontWeight.emphasis,
-                  height: 1.25,
-                ),
-              ),
-            ),
-          ),
-          const Divider(
-            height: 1,
-            thickness: 1,
-            color: EasySubwayAccessibleColors.borderSubtle,
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -264,7 +258,7 @@ class FacilityReportTypeRow extends StatelessWidget {
           onTap: onTap,
           enabled: onTap != null,
           minTileHeight: EasySubwayTouchTarget.iconOnly,
-          minVerticalPadding: 8,
+          minVerticalPadding: 10,
           horizontalTitleGap: isLargeScale ? 8 : 12,
           contentPadding: EdgeInsets.symmetric(
             horizontal: isLargeScale ? 12 : 16,
@@ -272,7 +266,29 @@ class FacilityReportTypeRow extends StatelessWidget {
           tileColor: selected
               ? EasySubwayAccessibleColors.surfaceBrandChrome
               : EasySubwayAccessibleColors.surface,
-          leading: Icon(option.icon, color: textColor, size: 24),
+          leading: SizedBox(
+            width: 34,
+            height: 34,
+            child: DecoratedBox(
+              decoration: ShapeDecoration(
+                color: selected
+                    ? EasySubwayAccessibleColors.surfaceDefault
+                    : EasySubwayAccessibleColors.surfaceSubtle,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.all(
+                    Radius.circular(EasySubwayRadius.control),
+                  ),
+                ),
+              ),
+              child: Center(
+                child: AppSvgIcon.tabler(
+                  option.svgIconName,
+                  size: 18,
+                  color: textColor,
+                ),
+              ),
+            ),
+          ),
           title: Text(
             option.label,
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
@@ -284,12 +300,14 @@ class FacilityReportTypeRow extends StatelessWidget {
             ),
           ),
           trailing: selected
-              ? const Icon(
-                  Icons.check_circle,
+              ? const AppSvgIcon.tabler(
+                  'circle-check',
+                  size: 20,
                   color: EasySubwayAccessibleColors.primary,
                 )
-              : const Icon(
-                  Icons.circle_outlined,
+              : const AppSvgIcon.tabler(
+                  'circle',
+                  size: 20,
                   color: EasySubwayAccessibleColors.disclosure,
                 ),
         ),
@@ -309,7 +327,7 @@ class FacilityReportMessage extends StatelessWidget {
     final color = isFailure
         ? EasySubwayAccessibleColors.red
         : EasySubwayAccessibleColors.primary;
-    final icon = isFailure ? Icons.error_outline : Icons.check_circle_outline;
+    final svgIconName = isFailure ? 'alert-circle' : 'circle-check';
     final shouldShowNextAction = _shouldShowFailureNextAction(state);
 
     return Column(
@@ -322,7 +340,7 @@ class FacilityReportMessage extends StatelessWidget {
           child: ExcludeSemantics(
             child: Row(
               children: [
-                Icon(icon, color: color, size: 26),
+                AppSvgIcon.tabler(svgIconName, color: color, size: 24),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -379,7 +397,7 @@ class FacilityReportLocationMessage extends StatelessWidget {
     final color = isFailure
         ? EasySubwayAccessibleColors.red
         : EasySubwayAccessibleColors.primary;
-    final icon = isFailure ? Icons.error_outline : Icons.check_circle_outline;
+    final svgIconName = isFailure ? 'alert-circle' : 'circle-check';
 
     return Semantics(
       label: message,
@@ -387,7 +405,7 @@ class FacilityReportLocationMessage extends StatelessWidget {
       child: ExcludeSemantics(
         child: Row(
           children: [
-            Icon(icon, color: color, size: 24),
+            AppSvgIcon.tabler(svgIconName, color: color, size: 22),
             const SizedBox(width: 8),
             Expanded(
               child: Text(

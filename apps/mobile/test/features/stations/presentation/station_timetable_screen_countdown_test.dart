@@ -765,7 +765,7 @@ void main() {
       await tester.pump();
 
       // 2. 닫기 버튼 탭
-      await tester.tap(find.byIcon(Icons.close));
+      await tester.tap(find.byKey(const Key('stationTimetableCloseButton')));
       await tester.pumpAndSettle();
 
       // 3. 다중 노선 ChoiceChip 탭

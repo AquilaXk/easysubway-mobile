@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../accessible_design.dart';
 import '../../../app/app_components.dart';
+import '../../../core/ui/app_svg_icon.dart';
 import '../../../design_tokens.dart';
 import '../data/notice_repository.dart';
 import '../domain/service_notice.dart';
@@ -111,7 +112,7 @@ class _UnavailableNotices extends StatelessWidget {
       key: const Key('serviceNoticeUnavailableState'),
       padding: const EdgeInsets.all(20),
       child: HomeStateCard(
-        icon: Icons.error_outline,
+        svgIconName: 'alert-circle',
         title: '공지사항을 불러오지 못했어요',
         subtitle: '잠시 후 다시 시도해 주세요.',
         actionLabel: '다시 시도',
@@ -138,8 +139,8 @@ class _StaleBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(
-            Icons.cloud_off_rounded,
+          const AppSvgIcon.tabler(
+            'cloud-off',
             size: 18,
             color: EasySubwayAccessibleColors.mutedText,
           ),

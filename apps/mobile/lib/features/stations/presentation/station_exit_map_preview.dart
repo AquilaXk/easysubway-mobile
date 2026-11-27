@@ -6,6 +6,7 @@ import 'package:kakao_map_sdk/kakao_map_sdk.dart';
 
 import '../../../accessible_design.dart';
 import '../../../core/external/kakao_map_configuration.dart';
+import '../../../core/ui/app_svg_icon.dart';
 import '../../../mobile_error_reporter.dart';
 import '../domain/station_models.dart';
 import 'station_exit_map_target.dart';
@@ -234,8 +235,8 @@ class _StationExitMapPreviewState extends State<StationExitMapPreview>
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
-                        Icons.open_in_new,
+                      const AppSvgIcon.tabler(
+                        'external-link',
                         size: 12,
                         color: EasySubwayAccessibleColors.primary,
                       ),
@@ -585,10 +586,12 @@ class _MapMessagePanel extends StatelessWidget {
                       color: EasySubwayAccessibleColors.surfaceBrandChrome,
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(
-                      Icons.map_outlined,
-                      size: 20,
-                      color: EasySubwayAccessibleColors.primary,
+                    child: const Center(
+                      child: AppSvgIcon.tabler(
+                        'map',
+                        size: 20,
+                        color: EasySubwayAccessibleColors.primary,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 8),

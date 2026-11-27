@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../accessible_design.dart';
 import '../../../core/format/date_time_labels.dart';
+import '../../../core/ui/app_svg_icon.dart';
 import '../../../core/ui/line_mark.dart';
 import '../../../core/ui/name_with_marks.dart';
 import '../../../design_tokens.dart';
@@ -333,7 +334,11 @@ class _RecentSearchItem extends StatelessWidget {
           key: removeKey,
           tooltip: removeTooltip,
           onPressed: enabled ? () => onRemove(entry) : null,
-          icon: const Icon(Icons.close),
+          icon: const AppSvgIcon.tabler(
+            'x',
+            size: 18,
+            color: EasySubwayAccessibleColors.iconMuted,
+          ),
         ),
       ],
     );
@@ -351,8 +356,9 @@ class _StationQueryLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final marks = entry.lines.isEmpty
-        ? const Icon(
-            Icons.train_outlined,
+        ? const AppSvgIcon.tabler(
+            'train',
+            size: 18,
             color: EasySubwayAccessibleColors.iconMuted,
           )
         : StationLineBadges(

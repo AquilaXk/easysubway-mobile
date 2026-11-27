@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../accessible_design.dart';
+import '../../../core/ui/app_svg_icon.dart';
 import '../../../design_tokens.dart';
 import 'journey_departure_choice.dart';
 
@@ -336,8 +337,9 @@ class _JourneyDepartureSheetState extends State<_JourneyDepartureSheet> {
           IconButton(
             tooltip: '닫기',
             onPressed: () => Navigator.of(context).pop(),
-            icon: const Icon(
-              Icons.close,
+            icon: const AppSvgIcon.tabler(
+              'x',
+              size: 20,
               color: EasySubwayAccessibleColors.secondaryText,
             ),
           ),

@@ -162,6 +162,7 @@ class _NetworkMapCanvasState extends State<NetworkMapCanvas>
   // 상단 오버레이(상단바·알림 바)에 가려지는 지도 위쪽 높이. 핀과 역 말풍선은 이 아래에
   // 둔다. 측정 전에는 0이다.
   NetworkMapTopInset _topInset = const NetworkMapTopInsetUnmeasured();
+  double _obscuredBottom = 0;
 
   /// 측정된 가려진 높이. 측정 전에는 0이다. 제스처·reveal·메뉴 배치는 지도를 처음
   /// 그린 뒤(= 측정 뒤)에만 실행되므로 0이 추정값으로 쓰이지 않는다.
@@ -347,14 +348,20 @@ class _NetworkMapCanvasState extends State<NetworkMapCanvas>
 
   /// 카메라가 source 경계 밖으로 나갈 수 있는 여유. 제스처 clamp와 핀 reveal이 같은
   /// 값을 써야 reveal이 옮긴 카메라를 다음 제스처가 되돌려 핀을 다시 가리지 않는다.
-  double get _cameraViewportMargin => networkMapCameraClampMargin(_obscuredTop);
+  double get _cameraViewportMargin => networkMapCameraClampMargin(
+    _obscuredTop,
+    obscuredBottom: _obscuredBottom,
+  );
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final previous = _obscuredTop;
+    final previousTop = _obscuredTop;
+    final previousBottom = _obscuredBottom;
     _topInset = NetworkMapObscuredTop.of(context);
-    final next = _obscuredTop;
+    _obscuredBottom = NetworkMapObscuredBottom.of(context);
+    final nextTop = _obscuredTop;
+    final nextBottom = _obscuredBottom;
     // 자동 패닝은 사용자가 방금 지정한 대상에만 한다.
     // - 줄어드는 변화는 되돌리지 않는다(패닝이 한쪽으로 쌓이지 않는다).
     // - 커지는 변화는 마지막 지정 뒤 사용자가 지도를 움직이지 않았을 때만, 마지막 지정
@@ -362,7 +369,7 @@ class _NetworkMapCanvasState extends State<NetworkMapCanvas>
     //   열려 있다면 사용자가 움직이지 않은 것이다.
     // - 저장된 viewport를 복원해 처음 열릴 때는 지정한 대상이 없고(핀은 didUpdateWidget의
     //   변화로만 지정으로 친다) 첫 측정(0에서 늘어남)도 움직일 대상이 없어 패닝하지 않는다.
-    if (next <= previous) {
+    if (nextTop <= previousTop && nextBottom <= previousBottom) {
       return;
     }
     _scheduleReveal(
@@ -548,7 +555,10 @@ class _NetworkMapCanvasState extends State<NetworkMapCanvas>
         visibleConstraints,
       ),
     );
-    final clampMargin = networkMapCameraClampMargin(obscuredTop);
+    final clampMargin = networkMapCameraClampMargin(
+      obscuredTop,
+      obscuredBottom: _obscuredBottom,
+    );
     final savedViewport = widget.initialViewport;
     final restoresSavedViewport =
         savedViewport != null &&
@@ -808,6 +818,7 @@ class _NetworkMapCanvasState extends State<NetworkMapCanvas>
           viewport: Size(constraints.maxWidth, constraints.maxHeight),
           clampPosition: true,
           topInset: _obscuredTop,
+          bottomInset: _obscuredBottom,
         );
         final left = placement.left;
         final menuWidth = placement.menuWidth;
@@ -1094,17 +1105,26 @@ class _NetworkMapCanvasState extends State<NetworkMapCanvas>
     // 패닝은 같은 viewport의 클램프 없는 이상적 배치로 최대한 노출을 시도하고,
     // 패닝이 .clamped() 한계로 다 못 드러내는 잔여는 build 경로의 viewport 클램프
     // 폴백이 처리한다.
+    // 포커스(GPS/검색)는 상단 오버레이 기준 가시 중앙에 역을 두므로 하단 패널
+    // 높이를 이유로 카메라를 위로 밀어 중앙 정렬 계약을 깨지 않는다. 대신
+    // build 경로의 clampPosition(bottomInset: _obscuredBottom)이 말풍선을
+    // 하단 패널 위쪽으로 클램프해 겹침을 막는다.
+    final effectiveBottomInset = widget.focusedStationId == station.id
+        ? 0.0
+        : _obscuredBottom;
     final placement = stationPopoverPlacement(
       stationPoint: stationPoint,
       viewport: camera.viewportSize,
       clampPosition: false,
       topInset: _obscuredTop,
+      bottomInset: effectiveBottomInset,
     );
     final menuRect = placement.revealBounds;
     final revealOffset = stationPopoverRevealOffset(
       menuRect: menuRect,
       viewport: camera.viewportSize,
       topInset: _obscuredTop,
+      bottomInset: effectiveBottomInset,
     );
     if (revealOffset == Offset.zero) {
       return;
@@ -1114,9 +1134,12 @@ class _NetworkMapCanvasState extends State<NetworkMapCanvas>
     // #2192: v3는 flip을 제거하고 항상 노드 위에 배치하므로, 지도 최상단(경계)
     // 역에서도 꼬리 팁이 노드에 닿은 채 메뉴 전체가 드러나려면 카메라가 source
     // 경계를 메뉴 높이만큼 넘겨 패닝할 수 있어야 한다. clamped 헤드룸을 메뉴
-    // 높이+여백으로 열어 상단 여유를 준다(reveal offset은 필요한 방향으로만 이동하므로
+    // 높이+여백으로 열어 상·하단 여유를 준다(reveal offset은 필요한 방향으로만 이동하므로
     // 다른 역 배치에는 영향 없음). 잔여는 build 경로의 viewport 클램프가 처리한다.
-    final headroom = placement.menuHeight + margin + _obscuredTop;
+    final headroom =
+        placement.menuHeight +
+        margin +
+        math.max(_obscuredTop, effectiveBottomInset);
     _setCamera(
       camera
           .copyWith(center: nextCenter, revision: camera.revision + 1)

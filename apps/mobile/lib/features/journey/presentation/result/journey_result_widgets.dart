@@ -6,7 +6,9 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/rendering.dart';
 
 import '../../../../accessible_design.dart';
+import '../../../../core/ui/app_svg_icon.dart';
 import '../../../../core/ui/line_mark.dart';
+import '../../../../core/ui/subway_badge.dart';
 import '../../../../design_tokens.dart';
 import '../../../stations/domain/station_line.dart';
 import 'journey_result_view_model.dart';
@@ -54,23 +56,27 @@ class JourneyCriterionTabBar extends StatelessWidget {
             onTap: onLastTrain,
           );
           if (isScaledUp || constraints.maxWidth < 300) {
-            return Wrap(
-              spacing: EasySubwaySpacing.md,
-              runSpacing: EasySubwaySpacing.xs,
-              crossAxisAlignment: WrapCrossAlignment.end,
-              children: [
-                for (final tab in tabs)
-                  _tab(
-                    key: Key('journey-criterion-${tab.criterion.name}'),
-                    label: tab.label,
-                    selected: tab.criterion == selected,
-                    onTap: switch (onSelect) {
-                      final select? => () => select(tab),
-                      null => null,
-                    },
-                  ),
-                lastTrainTab,
-              ],
+            return SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (final (index, tab) in tabs.indexed) ...[
+                    if (index > 0) const SizedBox(width: EasySubwaySpacing.md),
+                    _tab(
+                      key: Key('journey-criterion-${tab.criterion.name}'),
+                      label: tab.label,
+                      selected: tab.criterion == selected,
+                      onTap: switch (onSelect) {
+                        final select? => () => select(tab),
+                        null => null,
+                      },
+                    ),
+                  ],
+                  const SizedBox(width: EasySubwaySpacing.md),
+                  lastTrainTab,
+                ],
+              ),
             );
           }
           final innerSpacing = constraints.maxWidth >= 340
@@ -263,25 +269,10 @@ class JourneyResultSummaryView extends StatelessWidget {
         ),
         if (showStairFree) ...[
           const SizedBox(height: 8),
-          ExcludeSemantics(
-            child: DecoratedBox(
-              decoration: ShapeDecoration(
-                color: EasySubwayAccessibleColors.statusSuccessSurface,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(EasySubwayRadius.control),
-                ),
-              ),
-              child: const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                child: Text(
-                  journeyStairFreeCategoryLabel,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: EasySubwayFontWeight.emphasis,
-                    color: EasySubwayAccessibleColors.mint,
-                  ),
-                ),
-              ),
+          const ExcludeSemantics(
+            child: SubwayBadge.good(
+              label: journeyStairFreeCategoryLabel,
+              iconName: 'wheelchair',
             ),
           ),
         ],
@@ -353,14 +344,9 @@ class JourneySegmentBar extends StatelessWidget {
                 final lineId? => _ride(segment, lineId, barHeight),
                 null => Padding(
                   padding: EdgeInsets.only(top: walkTop),
-                  child: SizedBox(
-                    width: _walkMinWidth,
-                    height: barHeight,
-                    child: const DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: EasySubwayAccessibleColors.line,
-                      ),
-                    ),
+                  child: _WalkSegmentConnector(
+                    barHeight: barHeight,
+                    showIcon: segment.seconds >= 60,
                   ),
                 ),
               },
@@ -417,6 +403,86 @@ class JourneySegmentBar extends StatelessWidget {
       ],
     );
   }
+}
+
+class _WalkSegmentConnector extends StatelessWidget {
+  const _WalkSegmentConnector({
+    required this.barHeight,
+    required this.showIcon,
+  });
+
+  final double barHeight;
+  final bool showIcon;
+
+  @override
+  Widget build(BuildContext context) {
+    final minWidth = showIcon ? 32.0 : JourneySegmentBar._walkMinWidth;
+    return ConstrainedBox(
+      constraints: BoxConstraints(minWidth: minWidth),
+      child: SizedBox(
+        height: barHeight,
+        child: CustomPaint(
+          painter: _WalkConnectorPainter(hasBadge: showIcon),
+          child: showIcon
+              ? const Center(
+                  child: DecoratedBox(
+                    decoration: ShapeDecoration(
+                      color: EasySubwayAccessibleColors.surfaceSubtle,
+                      shape: CircleBorder(
+                        side: BorderSide(
+                          color: EasySubwayAccessibleColors.borderSubtle,
+                        ),
+                      ),
+                    ),
+                    child: Padding(
+                      padding: EdgeInsets.all(3),
+                      child: AppSvgIcon.tabler(
+                        'walk',
+                        size: 12,
+                        color: EasySubwayAccessibleColors.contentSecondary,
+                      ),
+                    ),
+                  ),
+                )
+              : null,
+        ),
+      ),
+    );
+  }
+}
+
+class _WalkConnectorPainter extends CustomPainter {
+  const _WalkConnectorPainter({required this.hasBadge});
+
+  final bool hasBadge;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final y = size.height / 2;
+    final paint = Paint()
+      ..color = EasySubwayAccessibleColors.borderSubtle
+      ..strokeWidth = 2.0
+      ..strokeCap = StrokeCap.round;
+    if (!hasBadge) {
+      if (size.width >= 10) {
+        canvas.drawLine(Offset(2, y), Offset(size.width - 2, y), paint);
+      }
+      return;
+    }
+    final cx = size.width / 2;
+    const badgeGap = 11.0;
+    const dotStep = 5.0;
+    for (var x = cx - badgeGap - 2; x >= 2.0; x -= dotStep) {
+      canvas.drawCircle(Offset(x, y), 1.2, paint);
+    }
+    for (var x = cx + badgeGap + 2; x <= size.width - 2.0; x += dotStep) {
+      canvas.drawCircle(Offset(x, y), 1.2, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _WalkConnectorPainter oldDelegate) =>
+      oldDelegate.hasBadge != hasBadge;
 }
 
 /// 자식을 가로로 놓되 폭은 [weights] 비율로 남는 폭을 나눠 받고, 자식의 최소 고유

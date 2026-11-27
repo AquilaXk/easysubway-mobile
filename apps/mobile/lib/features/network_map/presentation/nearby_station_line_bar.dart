@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../accessible_design.dart';
+import '../../../core/ui/app_svg_icon.dart';
 import '../../../core/ui/line_mark.dart';
 
 /// 주변역 패널의 이전-현재-다음역 노선 표시 바 (오너 스펙 2026-07-16, #2200).
@@ -301,8 +302,8 @@ class _SideName extends StatelessWidget {
       return const SizedBox.shrink();
     }
     final isLeft = semanticsPrefix == '이전역';
-    final chevron = Icon(
-      isLeft ? Icons.chevron_left : Icons.chevron_right,
+    final chevron = AppSvgIcon.tabler(
+      isLeft ? 'chevron-left' : 'chevron-right',
       size: 16,
       color: EasySubwayAccessibleColors.interactionOnPrimary,
     );

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../accessible_design.dart';
+import '../../../core/ui/app_svg_icon.dart';
 import '../../../core/ui/line_mark.dart';
 import '../../../design_tokens.dart';
 import '../domain/route_map_line_choices.dart';
@@ -220,8 +221,9 @@ class _SheetButton extends StatelessWidget {
         padding: EdgeInsets.zero,
         tapTargetSize: MaterialTapTargetSize.padded,
       ),
-      icon: const Icon(
-        Icons.keyboard_arrow_down_rounded,
+      icon: const AppSvgIcon.tabler(
+        'chevron-down',
+        size: 18,
         color: EasySubwayAccessibleColors.secondaryText,
       ),
     );
@@ -330,8 +332,9 @@ class _SheetHeader extends StatelessWidget {
           IconButton(
             tooltip: '닫기',
             onPressed: () => Navigator.of(context).pop(),
-            icon: const Icon(
-              Icons.close,
+            icon: const AppSvgIcon.tabler(
+              'x',
+              size: 20,
               color: EasySubwayAccessibleColors.secondaryText,
             ),
           ),

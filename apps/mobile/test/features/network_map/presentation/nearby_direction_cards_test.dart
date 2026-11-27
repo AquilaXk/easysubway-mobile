@@ -1,4 +1,5 @@
 import 'package:easysubway_mobile/accessible_design.dart';
+import 'package:easysubway_mobile/core/ui/app_svg_icon.dart';
 import 'package:easysubway_mobile/features/network_map/presentation/nearby_arrival_panel.dart';
 import 'package:easysubway_mobile/features/network_map/presentation/nearby_timetable_panel.dart';
 import 'package:easysubway_mobile/features/stations/presentation/service_pattern_badge.dart';
@@ -103,12 +104,17 @@ void main() {
         _host(_realtime(onOpenDirection: () => opened += 1)),
       );
 
-      expect(find.byIcon(Icons.chevron_right), findsNWidgets(2));
+      final chevronFinder = find.byWidgetPredicate(
+        (w) =>
+            w is AppSvgIcon &&
+            w.assetPath == 'assets/icons/tabler/chevron-right.svg',
+      );
+      expect(chevronFinder, findsNWidgets(2));
       await tester.tap(find.text('동대입구 방면'));
       expect(opened, 1);
 
       await tester.pumpWidget(_host(_realtime()));
-      expect(find.byIcon(Icons.chevron_right), findsNothing);
+      expect(chevronFinder, findsNothing);
     });
   });
 

@@ -2,6 +2,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import 'core/ui/app_svg_icon.dart';
+
 abstract final class EasySubwayColorPrimitives {
   static const brand50 = Color(0xFFF8F9FF);
   static const brand100 = Color(0xFFF0F2FE);
@@ -380,14 +382,16 @@ class AccessibleShortcutButton extends StatelessWidget {
 
 class AccessibleStateCard extends StatelessWidget {
   const AccessibleStateCard({
-    required this.icon,
+    this.icon,
+    this.svgIconName,
     required this.title,
     required this.subtitle,
     this.actions = const [],
     super.key,
-  });
+  }) : assert(icon != null || svgIconName != null);
 
-  final IconData icon;
+  final IconData? icon;
+  final String? svgIconName;
   final String title;
   final String subtitle;
   final List<Widget> actions;
@@ -395,6 +399,9 @@ class AccessibleStateCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final leading = svgIconName != null
+        ? AppSvgIcon.tabler(svgIconName!, color: colorScheme.primary, size: 28)
+        : Icon(icon, color: colorScheme.primary, size: 28);
     return Semantics(
       container: true,
       liveRegion: true,
@@ -405,7 +412,7 @@ class AccessibleStateCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, color: colorScheme.primary, size: 28),
+              leading,
               const SizedBox(width: 14),
               Expanded(
                 child: Column(

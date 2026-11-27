@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../accessible_design.dart';
+import '../../../core/ui/app_svg_icon.dart';
 import '../../../design_tokens.dart';
 import '../favorite_facility.dart';
 import '../../../mobile_error_reporter.dart';
@@ -92,8 +93,8 @@ class _FavoriteHomeScreenState extends State<FavoriteHomeScreen> {
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             padding: EdgeInsets.zero,
           ),
-          icon: const Icon(
-            Icons.arrow_back,
+          icon: const AppSvgIcon.tabler(
+            'arrow-left',
             size: 26,
             color: EasySubwayAccessibleColors.onPrimary,
           ),
@@ -392,7 +393,7 @@ class _FavoriteHomeEmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.star_outline, size: _iconSize, color: _emptyTone),
+            const AppSvgIcon.tabler('star', size: _iconSize, color: _emptyTone),
             const SizedBox(height: EasySubwaySpacing.md),
             Text(
               '즐겨찾기한 항목이 없습니다.',
@@ -407,7 +408,7 @@ class _FavoriteHomeEmptyState extends StatelessWidget {
             FilledButton.icon(
               key: const Key('favoriteHomeSearchStationButton'),
               onPressed: onSearchStation,
-              icon: const Icon(Icons.search, size: 20),
+              icon: const AppSvgIcon.tabler('search', size: 20),
               label: const Text('지하철역 검색하러 가기'),
             ),
           ],
@@ -454,7 +455,7 @@ class _FavoriteHomeErrorState extends StatelessWidget {
             OutlinedButton.icon(
               key: const Key('favoriteHomeRetryButton'),
               onPressed: onRetry,
-              icon: const Icon(Icons.refresh),
+              icon: const AppSvgIcon.tabler('refresh', size: 18),
               label: const Text('다시 시도'),
             ),
           ],
@@ -490,6 +491,25 @@ class _FavoriteHomeStationRow extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
               child: Row(
                 children: [
+                  const DecoratedBox(
+                    decoration: ShapeDecoration(
+                      color: EasySubwayAccessibleColors.surfaceBrandChrome,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.all(
+                          Radius.circular(EasySubwayRadius.control),
+                        ),
+                      ),
+                    ),
+                    child: Padding(
+                      padding: EdgeInsets.all(8),
+                      child: AppSvgIcon.tabler(
+                        'star-filled',
+                        size: 18,
+                        color: EasySubwayAccessibleColors.interactionPrimary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -514,8 +534,9 @@ class _FavoriteHomeStationRow extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const Icon(
-                    Icons.chevron_right,
+                  const AppSvgIcon.tabler(
+                    'chevron-right',
+                    size: 20,
                     color: EasySubwayAccessibleColors.disclosure,
                   ),
                 ],
@@ -572,6 +593,25 @@ class _FavoriteHomeRouteRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           child: Row(
             children: [
+              const DecoratedBox(
+                decoration: ShapeDecoration(
+                  color: EasySubwayAccessibleColors.surfaceSubtle,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.all(
+                      Radius.circular(EasySubwayRadius.control),
+                    ),
+                  ),
+                ),
+                child: Padding(
+                  padding: EdgeInsets.all(8),
+                  child: AppSvgIcon.tabler(
+                    'route',
+                    size: 18,
+                    color: EasySubwayAccessibleColors.interactionPrimary,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
               Expanded(
                 child: ExcludeSemantics(
                   child: InkWell(
@@ -620,8 +660,9 @@ class _FavoriteHomeRouteRow extends StatelessWidget {
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       padding: EdgeInsets.zero,
                     ),
-                    icon: const Icon(
-                      Icons.delete_outline,
+                    icon: const AppSvgIcon.tabler(
+                      'trash',
+                      size: 20,
                       color: EasySubwayAccessibleColors.mutedText,
                     ),
                   ),
@@ -653,6 +694,25 @@ class _FavoriteHomeFacilityRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         child: Row(
           children: [
+            const DecoratedBox(
+              decoration: ShapeDecoration(
+                color: EasySubwayAccessibleColors.surfaceSubtle,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.all(
+                    Radius.circular(EasySubwayRadius.control),
+                  ),
+                ),
+              ),
+              child: Padding(
+                padding: EdgeInsets.all(8),
+                child: AppSvgIcon.tabler(
+                  'elevator',
+                  size: 18,
+                  color: EasySubwayAccessibleColors.contentSecondary,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

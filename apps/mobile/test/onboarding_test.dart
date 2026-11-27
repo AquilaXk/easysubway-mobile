@@ -1,4 +1,5 @@
 import 'package:easysubway_mobile/accessible_design.dart';
+import 'package:easysubway_mobile/core/ui/app_svg_icon.dart';
 import 'package:easysubway_mobile/design_tokens.dart';
 import 'package:easysubway_mobile/features/mobility_profile/mobility_preset_labels.dart';
 import 'package:easysubway_mobile/features/mobility_profile/mobility_profile_policy.dart';
@@ -350,9 +351,13 @@ void main() {
     await tester.tap(find.byKey(const Key('onboardingDoneButton')));
     await tester.pumpAndSettle();
 
+    Finder tablerIcon(String name) => find.byWidgetPredicate(
+      (w) => w is AppSvgIcon && w.assetPath == 'assets/icons/tabler/$name.svg',
+    );
+
     // 권한 항목은 무채색 라인 아이콘으로 시각 리듬을 준다(위치·알림).
-    expect(find.byIcon(Icons.location_on_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.notifications_none), findsOneWidget);
+    expect(tablerIcon('map-pin'), findsOneWidget);
+    expect(tablerIcon('bell'), findsOneWidget);
 
     // 두 항목 사이에는 박스 대신 무채색 구분선이 있다.
     final permissionDividers = tester
@@ -361,9 +366,7 @@ void main() {
     expect(permissionDividers, isNotEmpty);
 
     // 권한 아이콘도 무채색 잉크 토큰만 쓴다(초록/민트 금지).
-    final locationIcon = tester.widget<Icon>(
-      find.byIcon(Icons.location_on_outlined),
-    );
+    final locationIcon = tester.widget<AppSvgIcon>(tablerIcon('map-pin'));
     expect(
       locationIcon.color,
       anyOf(
@@ -388,17 +391,20 @@ void main() {
     );
 
     // 프리셋 행에는 라벨 옆에 무채색 라인 아이콘이 있다.
-    final slowIcon = mobilityPresetIcon(MobilityPreset.slow);
+    final slowIconName = mobilityPresetSvgIcon(MobilityPreset.slow);
     final rowFinder = find.byKey(const Key('mobilityPresetRow-slow'));
-    expect(
-      find.descendant(of: rowFinder, matching: find.byIcon(slowIcon)),
-      findsOneWidget,
+    final iconFinder = find.descendant(
+      of: rowFinder,
+      matching: find.byWidgetPredicate(
+        (w) =>
+            w is AppSvgIcon &&
+            w.assetPath == 'assets/icons/tabler/$slowIconName.svg',
+      ),
     );
+    expect(iconFinder, findsOneWidget);
 
     // 아이콘 색은 무채색 잉크 토큰만 쓴다(초록/민트/틴트 금지).
-    final icon = tester.widget<Icon>(
-      find.descendant(of: rowFinder, matching: find.byIcon(slowIcon)),
-    );
+    final icon = tester.widget<AppSvgIcon>(iconFinder);
     expect(
       icon.color,
       anyOf(

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../../accessible_design.dart';
+import '../../../../core/ui/app_svg_icon.dart';
 import '../../../../core/ui/line_mark.dart';
 import '../../../../design_tokens.dart';
 import 'journey_result_view_model.dart';
@@ -119,7 +120,7 @@ class JourneyTimeline extends StatelessWidget {
           above: arrivesFromWalk ? const _Track.walk() : null,
           below: ride,
           marker: _StepMarker(
-            icon: Icons.directions_subway_outlined,
+            svgIconName: 'train',
             color: lineColor,
             time: node.departureTime,
           ),
@@ -147,7 +148,7 @@ class JourneyTimeline extends StatelessWidget {
           above: ride,
           below: leavesOnWalk ? const _Track.walk() : null,
           marker: _StepMarker(
-            icon: Icons.directions_walk,
+            svgIconName: 'walk',
             color: EasySubwayAccessibleColors.mutedText,
             time: node.arrivalTime,
           ),
@@ -246,8 +247,9 @@ class JourneyTimeline extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Flexible(child: label),
-              Icon(
-                expanded ? Icons.expand_less : Icons.expand_more,
+              AppSvgIcon.tabler(
+                expanded ? 'chevron-up' : 'chevron-down',
+                size: 18,
                 color: EasySubwayAccessibleColors.secondaryText,
               ),
             ],
@@ -424,19 +426,31 @@ class _StationHeading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Text.rich(
-      TextSpan(
-        children: [
-          if (lineName case final name?)
+    final isScaledUp = MediaQuery.textScalerOf(context).scale(19) > 26;
+    final Widget text = isScaledUp
+        ? Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: EasySubwaySpacing.xs,
+            runSpacing: 2,
+            children: [
+              if (lineName case final name?)
+                Text(name, style: _style.copyWith(color: lineInk)),
+              Text(stationHeading, style: _style),
+            ],
+          )
+        : Text.rich(
             TextSpan(
-              text: '$name ',
-              style: _style.copyWith(color: lineInk),
+              children: [
+                if (lineName case final name?)
+                  TextSpan(
+                    text: '$name ',
+                    style: _style.copyWith(color: lineInk),
+                  ),
+                TextSpan(text: stationHeading),
+              ],
             ),
-          TextSpan(text: stationHeading),
-        ],
-      ),
-      style: _style,
-    );
+            style: _style,
+          );
     final tap = onTap;
     return Semantics(
       button: tap != null,
@@ -456,8 +470,9 @@ class _StationHeading extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Flexible(child: text),
-                    const Icon(
-                      Icons.chevron_right,
+                    const AppSvgIcon.tabler(
+                      'chevron-right',
+                      size: 18,
                       color: EasySubwayAccessibleColors.text,
                     ),
                   ],
@@ -581,12 +596,12 @@ class _Track {
 
 class _StepMarker {
   const _StepMarker({
-    required this.icon,
+    required this.svgIconName,
     required this.color,
     required this.time,
   });
 
-  final IconData icon;
+  final String svgIconName;
   final Color color;
   final String time;
 }
@@ -636,7 +651,13 @@ class _Rail extends StatelessWidget {
           color: EasySubwayAccessibleColors.surface,
           shape: CircleBorder(side: BorderSide(color: marker.color, width: 2)),
         ),
-        child: Icon(marker.icon, size: 18, color: marker.color),
+        child: Center(
+          child: AppSvgIcon.tabler(
+            marker.svgIconName,
+            size: 16,
+            color: marker.color,
+          ),
+        ),
       ),
     );
   }

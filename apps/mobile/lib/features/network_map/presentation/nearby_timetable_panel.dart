@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/format/date_time_labels.dart';
@@ -161,7 +162,7 @@ class _NearbyTimetablePanelState extends State<NearbyTimetablePanel>
     if (baseNow != null) {
       return baseNow.add(_tickerElapsed);
     }
-    return DateTime.now();
+    return clock.now();
   }
 
   @override
@@ -393,6 +394,8 @@ class _NearbyTimetableDepartureView extends StatelessWidget {
         : (destinationLabel.isNotEmpty
               ? nearbyDestinationName(destinationLabel)
               : departure.timeLabel);
+    final diffSeconds = _departureCountdownSeconds(departure, now);
+    final isUrgent = diffSeconds <= 180;
     return NearbyDirectionRowLayout(
       leading: Wrap(
         spacing: 6,
@@ -404,14 +407,16 @@ class _NearbyTimetableDepartureView extends StatelessWidget {
         ],
       ),
       trailing: Text(
-        _formatDepartureCountdown(departure, now),
-        style: NearbyArrivalRow.etaStyle,
+        _formatCountdownFromSeconds(diffSeconds),
+        style: isUrgent
+            ? NearbyArrivalRow.etaStyle
+            : NearbyArrivalRow.calmEtaStyle,
       ),
     );
   }
 }
 
-String _formatDepartureCountdown(
+int _departureCountdownSeconds(
   NearbyTimetableDepartureData departure,
   DateTime now,
 ) {
@@ -423,13 +428,13 @@ String _formatDepartureCountdown(
   final isLateNight = wall.hour < 4;
   final lateNightServiceSeconds = Duration.secondsPerDay + currentSeconds;
 
-  final int diffSeconds;
   if (isLateNight && departure.seconds >= Duration.secondsPerDay) {
-    diffSeconds = departure.seconds - lateNightServiceSeconds;
-  } else {
-    diffSeconds = departure.seconds - currentSeconds;
+    return departure.seconds - lateNightServiceSeconds;
   }
+  return departure.seconds - currentSeconds;
+}
 
+String _formatCountdownFromSeconds(int diffSeconds) {
   if (diffSeconds < 60) {
     return '곧 도착';
   }

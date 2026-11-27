@@ -1,3 +1,4 @@
+import 'package:easysubway_mobile/core/ui/app_svg_icon.dart';
 import 'package:easysubway_mobile/features/ads/ad_slot.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,7 +22,13 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.byIcon(Icons.image_outlined), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is AppSvgIcon && w.assetPath == 'assets/icons/tabler/photo.svg',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('광고 미리보기 (개발용)'), findsOneWidget);
     expect(find.text('표준 배너 규격 자리표시 텍스트'), findsOneWidget);
     expect(find.byType(Column), findsOneWidget);

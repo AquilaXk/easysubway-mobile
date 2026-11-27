@@ -1,4 +1,5 @@
 import 'package:easysubway_mobile/accessible_design.dart';
+import 'package:easysubway_mobile/core/ui/app_svg_icon.dart';
 import 'package:easysubway_mobile/features/network_map/presentation/nearby_data_source_toggle.dart';
 import 'package:easysubway_mobile/features/network_map/presentation/nearby_direction_columns.dart';
 import 'package:easysubway_mobile/features/network_map/presentation/nearby_station_line_bar.dart';
@@ -87,8 +88,18 @@ void main() {
         ),
       );
 
-      expect(find.byIcon(Icons.chevron_left), findsOneWidget);
-      expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+      final leftChevron = find.byWidgetPredicate(
+        (w) =>
+            w is AppSvgIcon &&
+            w.assetPath == 'assets/icons/tabler/chevron-left.svg',
+      );
+      final rightChevron = find.byWidgetPredicate(
+        (w) =>
+            w is AppSvgIcon &&
+            w.assetPath == 'assets/icons/tabler/chevron-right.svg',
+      );
+      expect(leftChevron, findsOneWidget);
+      expect(rightChevron, findsOneWidget);
       expect(find.text('반월'), findsOneWidget);
       expect(find.text('한대앞'), findsOneWidget);
       expect(find.text('상록수'), findsOneWidget);
@@ -109,8 +120,22 @@ void main() {
         ),
       );
 
-      expect(find.byIcon(Icons.chevron_left), findsNothing);
-      expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is AppSvgIcon &&
+              w.assetPath == 'assets/icons/tabler/chevron-left.svg',
+        ),
+        findsNothing,
+      );
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is AppSvgIcon &&
+              w.assetPath == 'assets/icons/tabler/chevron-right.svg',
+        ),
+        findsOneWidget,
+      );
       expect(find.text('상계'), findsOneWidget);
     });
 
@@ -130,7 +155,11 @@ void main() {
 
       // 다음역 텍스트와 우측 화살표 아이콘이 모두 렌더링된다
       final rightTextFinder = find.text('동대문역사문화공원');
-      final rightIconFinder = find.byIcon(Icons.chevron_right);
+      final rightIconFinder = find.byWidgetPredicate(
+        (w) =>
+            w is AppSvgIcon &&
+            w.assetPath == 'assets/icons/tabler/chevron-right.svg',
+      );
       expect(rightTextFinder, findsOneWidget);
       expect(rightIconFinder, findsOneWidget);
 
@@ -162,7 +191,11 @@ void main() {
         );
 
         final leftTextFinder = find.text('동대문역사문화공원');
-        final leftIconFinder = find.byIcon(Icons.chevron_left);
+        final leftIconFinder = find.byWidgetPredicate(
+          (w) =>
+              w is AppSvgIcon &&
+              w.assetPath == 'assets/icons/tabler/chevron-left.svg',
+        );
         expect(leftTextFinder, findsOneWidget);
         expect(leftIconFinder, findsOneWidget);
 
@@ -194,8 +227,22 @@ void main() {
         ),
       );
 
-      expect(find.byIcon(Icons.chevron_left), findsOneWidget);
-      expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is AppSvgIcon &&
+              w.assetPath == 'assets/icons/tabler/chevron-left.svg',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is AppSvgIcon &&
+              w.assetPath == 'assets/icons/tabler/chevron-right.svg',
+        ),
+        findsOneWidget,
+      );
       expect(find.text('동대문역사문화공원'), findsOneWidget);
       expect(find.text('국제금융센터·부산은행'), findsOneWidget);
 

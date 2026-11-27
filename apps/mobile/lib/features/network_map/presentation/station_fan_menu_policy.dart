@@ -43,15 +43,24 @@ class StationPopoverPlacement {
 /// 역 말풍선의 이상적 배치가 viewport를 벗어났을 때 화면 안으로 옮길 최소 offset.
 /// Canvas camera는 이 값을 반대 방향의 source 이동으로 변환한다.
 ///
-/// [topInset]은 viewport 위쪽에서 상단 오버레이에 가려지는 높이다. 메뉴는 그 아래로
-/// 들어와야 한다.
+/// [topInset]과 [bottomInset]은 viewport 위·아래에서 오버레이에 가려지는 높이다.
+/// 메뉴는 그 사이의 가시 영역 안으로 들어와야 한다.
 Offset stationPopoverRevealOffset({
   required Rect menuRect,
   required Size viewport,
   double topInset = 0,
+  double bottomInset = 0,
 }) {
+  final usableBottomInset =
+      bottomInset > 0 && topInset + bottomInset < viewport.height
+      ? bottomInset
+      : 0.0;
   final viewportRect =
-      Offset(0, topInset) & Size(viewport.width, viewport.height - topInset);
+      Offset(0, topInset) &
+      Size(
+        viewport.width,
+        math.max(0.0, viewport.height - topInset - usableBottomInset),
+      );
   const margin = kStationPopoverViewportMargin;
   var dx = 0.0;
   var dy = 0.0;
@@ -60,10 +69,14 @@ Offset stationPopoverRevealOffset({
   } else if (menuRect.right > viewportRect.right - margin) {
     dx = (viewportRect.right - margin) - menuRect.right;
   }
-  if (menuRect.top < viewportRect.top + margin) {
-    dy = (viewportRect.top + margin) - menuRect.top;
+  final minAllowedTop = viewportRect.top + margin;
+  final maxAllowedTop = viewportRect.bottom - margin - menuRect.height;
+  if (menuRect.top < minAllowedTop) {
+    dy = minAllowedTop - menuRect.top;
   } else if (menuRect.bottom > viewportRect.bottom - margin) {
-    dy = (viewportRect.bottom - margin) - menuRect.bottom;
+    dy = maxAllowedTop >= minAllowedTop
+        ? (viewportRect.bottom - margin) - menuRect.bottom
+        : minAllowedTop - menuRect.top;
   }
   return Offset(dx, dy);
 }
@@ -78,8 +91,8 @@ Offset stationPopoverRevealOffset({
 /// 렌더와 카메라 패닝이 같은 viewport 기반 메뉴 크기를 사용한다. 렌더 경로는
 /// [clampPosition]을 켜 극단 경계에서도 메뉴를 화면 안에 두고, 카메라 경로는
 /// 끈 이상적 배치의 [StationPopoverPlacement.revealBounds]를 노출 대상으로 사용한다.
-/// [StationPopoverPlacement]을 계산하는 [stationPopoverPlacement]의 `topInset`은 viewport 위쪽에서
-/// 상단 오버레이에 가려지는 높이이며, 클램프된 메뉴도 그 아래에 둔다.
+/// [topInset]·[bottomInset]은 상·하단 오버레이에 가려지는 높이이며, 클램프된 메뉴도
+/// 그 사이의 가시 영역에 둔다.
 @visibleForTesting
 double stationPopoverWidthForViewport(double viewportWidth) => math.min(
   kStationPopoverDesignSize.width,
@@ -91,6 +104,7 @@ StationPopoverPlacement stationPopoverPlacement({
   required Size viewport,
   required bool clampPosition,
   double topInset = 0,
+  double bottomInset = 0,
 }) {
   final menuWidth = stationPopoverWidthForViewport(viewport.width);
   final menuHeight =
@@ -111,10 +125,19 @@ StationPopoverPlacement stationPopoverPlacement({
     if (maxLeft >= margin) {
       left = left.clamp(margin, maxLeft).toDouble();
     }
+    final usableBottomInset =
+        bottomInset > 0 && topInset + bottomInset < viewport.height
+        ? bottomInset
+        : 0.0;
     final minTop = topInset + margin;
-    final maxTop = viewport.height - margin - menuHeight;
+    final maxTop = viewport.height - usableBottomInset - margin - menuHeight;
     if (maxTop >= minTop) {
       top = top.clamp(minTop, maxTop).toDouble();
+    } else {
+      final fallbackMaxTop = viewport.height - margin - menuHeight;
+      top = fallbackMaxTop >= minTop
+          ? top.clamp(minTop, fallbackMaxTop).toDouble()
+          : minTop;
     }
   }
   return StationPopoverPlacement(
