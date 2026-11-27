@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../../accessible_design.dart';
 import '../../../core/format/date_time_labels.dart';
+import '../../../core/ui/line_mark.dart';
 import '../../../design_tokens.dart';
 import '../../../mobile_error_reporter.dart';
 import '../data/server_station_timetable_repository.dart';
@@ -551,7 +552,7 @@ class _StationTimetableScreenState extends State<StationTimetableScreen>
     final currentLine =
         widget.lines.where((l) => l.id == _lineId).firstOrNull ??
         widget.lines.firstOrNull;
-    final lineColor = _parseLineColor(currentLine?.color);
+    final lineColor = lineInkOnWhite(_parseLineColor(currentLine?.color));
     final lineDisplayName = currentLine != null
         ? _formatLineName(currentLine.name)
         : '';
@@ -670,7 +671,9 @@ class _StationTimetableScreenState extends State<StationTimetableScreen>
                               ),
                             ),
                             selected: _lineId == line.id,
-                            selectedColor: _parseLineColor(line.color),
+                            selectedColor: lineInkOnWhite(
+                              _parseLineColor(line.color),
+                            ),
                             backgroundColor:
                                 EasySubwayAccessibleColors.surfaceSubtle,
                             side: BorderSide.none,
@@ -1110,6 +1113,8 @@ class _StationTimetableScreenState extends State<StationTimetableScreen>
       button: true,
       toggled: isSelected,
       label: '$label 필터',
+      onTap: onTap,
+      excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,

@@ -147,6 +147,8 @@ class StationLineBadgeTab extends StatelessWidget {
       button: true,
       selected: selected,
       label: '${line.name} 선택',
+      onTap: onTap,
+      excludeSemantics: true,
       child: InkWell(
         key: Key('stationLineBadgeTab-${line.id}'),
         onTap: onTap,

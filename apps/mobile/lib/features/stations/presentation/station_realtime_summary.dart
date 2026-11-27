@@ -56,6 +56,7 @@ class StationRealtimeSummary extends StatelessWidget {
           );
 
     return Semantics(
+      container: true,
       label: semanticParts.join(', '),
       child: Container(
         width: double.infinity,
@@ -70,81 +71,91 @@ class StationRealtimeSummary extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                const Icon(
-                  Icons.schedule,
-                  color: EasySubwayAccessibleColors.primary,
-                  size: 22,
-                ),
-                const SizedBox(width: EasySubwaySpacing.sm),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: EasySubwayFontWeight.emphasis,
-                      color: EasySubwayAccessibleColors.text,
-                      height: 1.25,
-                    ),
+            ExcludeSemantics(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.schedule,
+                        color: EasySubwayAccessibleColors.primary,
+                        size: 22,
+                      ),
+                      const SizedBox(width: EasySubwaySpacing.sm),
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(
+                                fontWeight: EasySubwayFontWeight.emphasis,
+                                color: EasySubwayAccessibleColors.text,
+                                height: 1.25,
+                              ),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
-            ),
-            if (groups.isNotEmpty) ...[
-              const SizedBox(height: EasySubwaySpacing.sm),
-              for (var g = 0; g < groups.length; g++) ...[
-                if (g > 0)
-                  const Divider(
-                    height: EasySubwaySpacing.lg,
-                    color: EasySubwayAccessibleColors.line,
-                  )
-                else
-                  const Divider(
-                    height: EasySubwaySpacing.md,
-                    color: EasySubwayAccessibleColors.borderSubtle,
-                  ),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: EasySubwaySpacing.xs),
-                  child: Text(
-                    groups[g].direction,
-                    style: const TextStyle(
-                      color: EasySubwayAccessibleColors.secondaryText,
-                      fontSize: 13,
-                      fontWeight: EasySubwayFontWeight.emphasis,
+                  if (groups.isNotEmpty) ...[
+                    const SizedBox(height: EasySubwaySpacing.sm),
+                    for (var g = 0; g < groups.length; g++) ...[
+                      if (g > 0)
+                        const Divider(
+                          height: EasySubwaySpacing.lg,
+                          color: EasySubwayAccessibleColors.line,
+                        )
+                      else
+                        const Divider(
+                          height: EasySubwaySpacing.md,
+                          color: EasySubwayAccessibleColors.borderSubtle,
+                        ),
+                      Padding(
+                        padding: const EdgeInsets.only(
+                          bottom: EasySubwaySpacing.xs,
+                        ),
+                        child: Text(
+                          groups[g].direction,
+                          style: const TextStyle(
+                            color: EasySubwayAccessibleColors.secondaryText,
+                            fontSize: 13,
+                            fontWeight: EasySubwayFontWeight.emphasis,
+                          ),
+                        ),
+                      ),
+                      for (var i = 0; i < groups[g].arrivals.length; i++) ...[
+                        if (i > 0)
+                          const Divider(
+                            height: 1,
+                            color: EasySubwayAccessibleColors.borderSubtle,
+                          ),
+                        _StationRealtimeRow(arrival: groups[g].arrivals[i]),
+                      ],
+                    ],
+                  ] else ...[
+                    const SizedBox(height: EasySubwaySpacing.sm),
+                    Text(
+                      summary,
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: EasySubwayAccessibleColors.text,
+                        height: 1.35,
+                      ),
                     ),
-                  ),
-                ),
-                for (var i = 0; i < groups[g].arrivals.length; i++) ...[
-                  if (i > 0)
-                    const Divider(
-                      height: 1,
-                      color: EasySubwayAccessibleColors.borderSubtle,
+                  ],
+                  if (updatedLabel.isNotEmpty) ...[
+                    const SizedBox(height: EasySubwaySpacing.sm),
+                    Text(
+                      updatedLabel,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: EasySubwayAccessibleColors.mutedText,
+                        height: 1.3,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
-                  _StationRealtimeRow(arrival: groups[g].arrivals[i]),
+                  ],
                 ],
-              ],
-            ] else ...[
-              const SizedBox(height: EasySubwaySpacing.sm),
-              Text(
-                summary,
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: EasySubwayAccessibleColors.text,
-                  height: 1.35,
-                ),
               ),
-            ],
-            if (updatedLabel.isNotEmpty) ...[
-              const SizedBox(height: EasySubwaySpacing.sm),
-              Text(
-                updatedLabel,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: EasySubwayAccessibleColors.mutedText,
-                  height: 1.3,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-            ],
+            ),
             if (canRetry) ...[
               const SizedBox(height: 10),
               Align(
@@ -311,7 +322,7 @@ class _StationRealtimeRow extends StatelessWidget {
       badgeBorder = EasySubwayAccessibleColors.amberBorder;
       badgeText = EasySubwayAccessibleColors.amber;
     } else if (isPrevStation) {
-      badgeBg = EasySubwayAccessibleColors.surfaceBrand;
+      badgeBg = EasySubwayAccessibleColors.surfaceBrandChrome;
       badgeBorder = EasySubwayAccessibleColors.brandSignatureMedium;
       badgeText = EasySubwayAccessibleColors.primary;
     } else {
