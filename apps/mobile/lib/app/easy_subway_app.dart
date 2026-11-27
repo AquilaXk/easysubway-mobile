@@ -187,7 +187,6 @@ class EasySubwayApp extends StatelessWidget {
     final baseTextTheme = easySubwayTextTheme(
       ThemeData(useMaterial3: true).textTheme,
     );
-    final themeFontFamily = baseTextTheme.bodyMedium?.fontFamily;
 
     return MaterialApp(
       navigatorKey: navigatorKey,
@@ -243,8 +242,7 @@ class EasySubwayApp extends StatelessWidget {
             color: EasySubwayAccessibleColors.onPrimary,
             size: 26,
           ),
-          titleTextStyle: TextStyle(
-            fontFamily: themeFontFamily,
+          titleTextStyle: baseTextTheme.titleLarge?.copyWith(
             color: EasySubwayAccessibleColors.onPrimary,
             fontSize: 21,
             fontWeight: EasySubwayFontWeight.emphasis,
@@ -261,8 +259,7 @@ class EasySubwayApp extends StatelessWidget {
                 shape: const RoundedRectangleBorder(
                   borderRadius: mainThemeControlRadius,
                 ),
-                textStyle: TextStyle(
-                  fontFamily: themeFontFamily,
+                textStyle: baseTextTheme.labelLarge?.copyWith(
                   fontSize: 18,
                   fontWeight: EasySubwayFontWeight.emphasis,
                 ),
@@ -287,8 +284,7 @@ class EasySubwayApp extends StatelessWidget {
             shape: const RoundedRectangleBorder(
               borderRadius: mainThemeControlRadius,
             ),
-            textStyle: TextStyle(
-              fontFamily: themeFontFamily,
+            textStyle: baseTextTheme.labelLarge?.copyWith(
               fontSize: 16,
               fontWeight: EasySubwayFontWeight.regular,
             ),

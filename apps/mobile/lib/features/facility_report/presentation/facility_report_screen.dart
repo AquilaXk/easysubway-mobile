@@ -451,13 +451,11 @@ class _FacilityReportScreenState extends State<FacilityReportScreen> {
                       shape: const RoundedRectangleBorder(
                         borderRadius: facilityReportCardRadius,
                       ),
-                      textStyle: TextStyle(
-                        fontFamily: Theme.of(
-                          context,
-                        ).textTheme.bodyMedium?.fontFamily,
-                        fontSize: 17,
-                        fontWeight: EasySubwayFontWeight.emphasis,
-                      ),
+                      textStyle: Theme.of(context).textTheme.labelLarge
+                          ?.copyWith(
+                            fontSize: 17,
+                            fontWeight: EasySubwayFontWeight.emphasis,
+                          ),
                     ),
                     icon: isLoading
                         ? const SizedBox(
