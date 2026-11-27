@@ -74,6 +74,9 @@ SOFTWARE.
 
 - Upstream: https://github.com/duobaseio/forui
 - License: MIT License
+- Applied in:
+  - `apps/mobile/lib/core/ui/subway_tile_group.dart` (ported from `FTileGroup` & `FTile` row/divider grouping architecture)
+  - `apps/mobile/lib/core/ui/subway_segmented_tabs.dart` (ported from `FTabs`)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -88,6 +91,65 @@ copies or substantial portions of the Software.
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
+
+---
+
+## flutter-shadcn-ui
+
+- Upstream: https://github.com/nank1ro/flutter-shadcn-ui
+- License: MIT License
+- Applied in:
+  - `apps/mobile/lib/core/ui/subway_badge.dart` (ported from `ShadBadge` semantic variants)
+  - `apps/mobile/lib/core/ui/subway_segmented_tabs.dart` (ported from `ShadToggleGroup` & `ShadTabs`)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING FROM, OUT OF OR IN CONNECTION WITH THE USE OR
+PERFORMANCE OF THIS SOFTWARE.
+
+---
+
+## Tabler Icons
+
+- Version: 3.53.0
+- Upstream: https://github.com/tabler/tabler-icons
+- License: MIT License
+- Copyright (c) 2020-2026 Paweł Kuna
+- Vendored Assets & Applied in:
+  - `apps/mobile/assets/icons/tabler/LICENSE` and 84 outline icons in `apps/mobile/assets/icons/tabler/*.svg` (`accessible`, `adjustments-horizontal`, `alert-circle`, `alert-triangle`, `archive`, `arrow-left`, `arrows-exchange`, `arrows-left-right`, `arrows-maximize`, `arrows-up-down`, `baby-carriage`, `ban`, `battery-charging`, `bell-ringing`, `bell`, `bike`, `bolt`, `bookmark`, `briefcase`, `building`, `calendar`, `camera`, `check`, `checklist`, `chevron-down`, `chevron-left`, `chevron-right`, `chevron-up`, `circle-check`, `circle-dot`, `circle-x`, `circle`, `clock`, `cloud-off`, `compass`, `copy`, `current-location`, `door-exit`, `edit`, `elevator`, `escalator`, `external-link`, `file-search`, `first-aid-kit`, `flag`, `friends`, `headset`, `history`, `home`, `info-circle`, `luggage`, `map-pin-off`, `map-pin`, `map`, `menu-2`, `parking`, `phone`, `photo`, `plus`, `receipt`, `refresh`, `route-2`, `route`, `run`, `search`, `send`, `settings`, `share`, `shield-check`, `square-check`, `square`, `stairs-up`, `stairs`, `star-filled`, `star`, `switch-horizontal`, `toilet-paper`, `tool`, `train`, `trash`, `walk`, `wheelchair`, `wifi-off`, `x`)
+  - `apps/mobile/assets/icons/{arrive,calendar,charge,depart,diabled_toilet,elevator,escalator,fast,lost_item,normal,nursing,slow,toilet,train,transfer}.svg`
+  - `apps/mobile/lib/core/ui/app_svg_icon.dart`
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING FROM, OUT OF OR IN CONNECTION WITH THE USE OR
+PERFORMANCE OF THIS SOFTWARE.
 
 ---
 
