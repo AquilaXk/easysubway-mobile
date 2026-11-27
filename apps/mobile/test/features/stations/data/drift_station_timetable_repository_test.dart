@@ -474,5 +474,35 @@ void main() {
         );
       },
     );
+
+    test(
+      '주말 기준 평일 조회에서 다음 평일이 feed_end_date 밖이면 TIMETABLE_NOT_COVERED를 던진다',
+      () async {
+        await database.customStatement('''
+          CREATE TABLE transit_feed_info (
+            feed_end_date TEXT NOT NULL
+          )
+        ''');
+        await database.customStatement(
+          "INSERT INTO transit_feed_info (feed_end_date) VALUES ('20260927')",
+        );
+
+        await expectLater(
+          repository.loadStationTimetable(
+            stationId: 'station-sangnoksu',
+            lineId: 'seoul-4',
+            dayType: StationTimetableDayType.weekday,
+            referenceDate: DateTime.utc(2026, 9, 27, 3), // 2026-09-27 일요일
+          ),
+          throwsA(
+            isA<StationTimetableUnavailable>().having(
+              (e) => e.reason,
+              'reason',
+              'TIMETABLE_NOT_COVERED',
+            ),
+          ),
+        );
+      },
+    );
   });
 }

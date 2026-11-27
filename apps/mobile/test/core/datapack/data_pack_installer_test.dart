@@ -901,6 +901,61 @@ void main() {
       expect(await obsoletePack.exists(), isFalse);
     },
   );
+
+  test('installer는 깨진 installing journal을 삭제하고 version 비교 규칙을 일관되게 적용한다', () async {
+    final directory = await Directory.systemTemp.createTemp(
+      'easysubway-datapack-corrupt-journal-versions-',
+    );
+    addTearDown(() => directory.delete(recursive: true));
+    final userDatabase = user_db.UserDatabase.memory();
+    addTearDown(userDatabase.close);
+    final catalogDirectory = Directory('${directory.path}/catalog');
+    await catalogDirectory.create(recursive: true);
+
+    final brokenJournal = File(
+      '${catalogDirectory.path}/current.json.installing',
+    );
+    await brokenJournal.writeAsString('{broken-json', flush: true);
+
+    final installer = DataPackInstaller(
+      catalogDirectory: catalogDirectory,
+      userDatabase: userDatabase,
+    );
+    await installer.recoverInstallJournal();
+
+    expect(await brokenJournal.exists(), isFalse);
+    expect(
+      await File('${catalogDirectory.path}/current.json').exists(),
+      isFalse,
+    );
+
+    // 영숫자 suffix 비교(_compareVersionStrings 문자열 세그먼트 비교) 검증
+    final alphaA = File('${catalogDirectory.path}/capital-v1.0_a.sqlite');
+    final alphaB = File('${catalogDirectory.path}/capital-v1.0_b.sqlite');
+    await alphaA.writeAsString('a');
+    await alphaB.writeAsString('b');
+    await installer.pruneObsoletePacks(
+      'capital',
+      keepVersionCount: 1,
+      protectedVersions: const {},
+    );
+    expect(await alphaB.exists(), isTrue);
+    expect(await alphaA.exists(), isFalse);
+    await alphaB.delete();
+
+    // 수치 동치 버전('1.0' vs '1.0.0') 타이브레이크 정렬 검증
+    final shortVer = File('${catalogDirectory.path}/capital-v1.0.sqlite');
+    final paddedVer = File('${catalogDirectory.path}/capital-v1.0.0.sqlite');
+    await shortVer.writeAsString('short');
+    await paddedVer.writeAsString('padded');
+    await installer.pruneObsoletePacks(
+      'capital',
+      keepVersionCount: 1,
+      protectedVersions: const {},
+    );
+    expect(await paddedVer.exists(), isTrue);
+    expect(await shortVer.exists(), isFalse);
+  });
 }
 
 class _InstalledFixture {

@@ -852,6 +852,45 @@ void main() {
     expect(result.dayType, StationTimetableDayType.weekday);
     expect(result.serviceDate, '2026-10-12');
   });
+
+  test('평일 공휴일 재탐색 중 후속 평일이 TIMETABLE_NOT_COVERED이면 첫 응답을 반환한다', () async {
+    final requests = <String>[];
+    final probeNow = DateTime.utc(2026, 10, 9, 0);
+    final journey = _FakeJourneyRepository(
+      onSearch: (request) {
+        final selector =
+            request.selector as contract.StationTimetableServiceDateSelector;
+        final dateStr = selector.serviceDate.toString();
+        requests.add(dateStr);
+        if (dateStr == '2026-10-09') {
+          return _success(
+            selector: selector,
+            departures: [_departure(dateStr, 36000, '${dateStr}T01:00:00Z')],
+            now: probeNow,
+            resolvedDayType: contract.StationTimetableDayType.sundayHoliday,
+          );
+        }
+        throw _rejected(
+          statusCode: 404,
+          code: contract.JourneyErrorCode.timetableNotCovered,
+          now: probeNow,
+        );
+      },
+      now: probeNow,
+    );
+
+    final result = await _repository(journey, now: probeNow)
+        .loadStationTimetable(
+          stationId: 'station-sadang',
+          lineId: 'seoul-4',
+          dayType: StationTimetableDayType.weekday,
+          referenceDate: probeNow,
+        );
+
+    expect(requests, ['2026-10-09', '2026-10-12']);
+    expect(result.dayType, StationTimetableDayType.sundayHoliday);
+    expect(result.serviceDate, '2026-10-09');
+  });
 }
 
 // 앱 카탈로그 역 이름(테스트용).

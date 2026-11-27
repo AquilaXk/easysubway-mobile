@@ -276,7 +276,4 @@ final class _VerifiedVectorBytesLoader extends BytesLoader {
 
   @override
   Future<ByteData> loadBytes(BuildContext? context) => Future.value(bytes);
-
-  @override
-  String toString() => 'VerifiedVectorAsset($assetName)';
 }
