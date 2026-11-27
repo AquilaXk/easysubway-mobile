@@ -413,21 +413,26 @@ void main() {
   });
 
   group('바탕 색인 실패와 누락 해시 처리', () {
-    test('색인 로드 실패 상태(hasFilesFailed)는 재시도 성공 시 해제되고 디코드 시 StateError를 보고한다', () async {
-      expect(assets.hasFilesFailed, isFalse);
-      serveBasemapAssets({kRouteMapLineOverlayIndexAssetPath: () async => null});
+    test(
+      '색인 로드 실패 상태(hasFilesFailed)는 재시도 성공 시 해제되고 디코드 시 StateError를 보고한다',
+      () async {
+        expect(assets.hasFilesFailed, isFalse);
+        serveBasemapAssets({
+          kRouteMapLineOverlayIndexAssetPath: () async => null,
+        });
 
-      expect(await assets.decode(daejeon), isNull);
-      expect(assets.hasFilesFailed, isTrue);
-      expect(assets.hasAssetFailed(daejeon), isTrue);
-      expect(errors.any((e) => e.exception is StateError), isTrue);
+        expect(await assets.decode(daejeon), isNull);
+        expect(assets.hasFilesFailed, isTrue);
+        expect(assets.hasAssetFailed(daejeon), isTrue);
+        expect(errors.any((e) => e.exception is StateError), isTrue);
 
-      serveBasemapAssets();
-      final decoded = await assets.decode(daejeon);
-      expect(decoded, isNotNull);
-      expect(assets.hasFilesFailed, isFalse);
-      expect(assets.hasAssetFailed(daejeon), isFalse);
-    });
+        serveBasemapAssets();
+        final decoded = await assets.decode(daejeon);
+        expect(decoded, isNotNull);
+        expect(assets.hasFilesFailed, isFalse);
+        expect(assets.hasAssetFailed(daejeon), isFalse);
+      },
+    );
 
     test('색인에 파일 해시가 없는 자산 디코드는 FormatException으로 실패 상태를 기록한다', () async {
       const unknownAsset = 'assets/basemap/unknown_line.vec';
