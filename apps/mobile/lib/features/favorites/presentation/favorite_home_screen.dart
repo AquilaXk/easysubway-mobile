@@ -685,6 +685,19 @@ class _FavoriteHomeFacilityRow extends StatelessWidget {
   final FavoriteFacility facility;
   final VoidCallback? onReportTap;
 
+  static String _facilitySvgIconName(String type) {
+    return switch (type) {
+      'ELEVATOR' => 'elevator',
+      'ESCALATOR' => 'escalator',
+      'WHEELCHAIR_LIFT' => 'accessible',
+      'RAMP' => 'wheelchair',
+      'ACCESSIBLE_TOILET' || 'TOILET' => 'toilet-paper',
+      'NURSING_ROOM' => 'baby-carriage',
+      'CUSTOMER_CENTER' || 'STATION_OFFICE' => 'headset',
+      _ => 'info-circle',
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
@@ -694,8 +707,8 @@ class _FavoriteHomeFacilityRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         child: Row(
           children: [
-            const DecoratedBox(
-              decoration: ShapeDecoration(
+            DecoratedBox(
+              decoration: const ShapeDecoration(
                 color: EasySubwayAccessibleColors.surfaceSubtle,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.all(
@@ -704,9 +717,9 @@ class _FavoriteHomeFacilityRow extends StatelessWidget {
                 ),
               ),
               child: Padding(
-                padding: EdgeInsets.all(8),
+                padding: const EdgeInsets.all(8),
                 child: AppSvgIcon.tabler(
-                  'elevator',
+                  _facilitySvgIconName(facility.type),
                   size: 18,
                   color: EasySubwayAccessibleColors.contentSecondary,
                 ),

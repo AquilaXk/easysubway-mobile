@@ -1220,6 +1220,38 @@ void main() {
     expect(repository.lastCriteria!.returnDate, DateTime(2026, 7, 20));
   });
 
+  testWidgets('2.0배 큰 글자(390dp)에서 역 입력과 일정 행이 세로로 배치되어 값이 말줄임되지 않는다', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+      tester.platformDispatcher.clearTextScaleFactorTestValue();
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TrainSearchScreen(
+          repository: _FakeTrainSearchRepository(),
+          now: () => DateTime.utc(2026, 7, 19, 3),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final dateLabelRect = tester.getRect(find.text('가는 날'));
+    final dateValueRect = tester.getRect(find.text('2026.07.19 (일)'));
+    expect(dateLabelRect.bottom, lessThanOrEqualTo(dateValueRect.top));
+
+    final typeLabelRect = tester.getRect(find.text('열차종류'));
+    final typeValueRect = tester.getRect(find.text('전체 열차'));
+    expect(typeLabelRect.bottom, lessThanOrEqualTo(typeValueRect.top));
+    expect(tester.takeException(), isNull);
+  });
+
   test(
     'defaultTrainLaunchUrl은 canLaunchUrl 예외 발생 시 안전하게 false를 반환한다',
     () async {

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../accessible_design.dart';
 import '../../../core/ui/app_svg_icon.dart';
+import '../../../core/ui/subway_tile_group.dart';
 import '../../../mobile_error_reporter.dart';
 import '../user_data_deletion.dart';
 
@@ -42,29 +43,15 @@ class UserDataDeletionAccessItem extends StatelessWidget {
       label: '${copy.title}, ${copy.helperText}',
       onTap: openDeletionScreen,
       child: ExcludeSemantics(
-        child: ListTile(
-          onTap: openDeletionScreen,
-          minVerticalPadding: 12,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-          tileColor: EasySubwayAccessibleColors.surface,
-          title: Text(
-            copy.title,
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-              color: EasySubwayAccessibleColors.text,
-              height: 1.25,
-            ),
-          ),
-          subtitle: Text(
-            copy.helperText,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: EasySubwayAccessibleColors.mutedText,
-              height: 1.3,
-            ),
-          ),
-          trailing: const AppSvgIcon.tabler(
-            'chevron-right',
-            size: 20,
-            color: EasySubwayAccessibleColors.disclosure,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 60),
+          child: SubwayTile(
+            leadingIconName: 'trash',
+            leadingColor: EasySubwayAccessibleColors.statusDangerContent,
+            leadingSurfaceColor: EasySubwayAccessibleColors.statusDangerSurface,
+            title: copy.title,
+            subtitle: copy.helperText,
+            onTap: openDeletionScreen,
           ),
         ),
       ),

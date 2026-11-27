@@ -6,10 +6,16 @@ import 'package:easysubway_mobile/core/ui/app_svg_icon.dart';
 import 'package:easysubway_mobile/core/ui/subway_badge.dart';
 import 'package:easysubway_mobile/core/ui/subway_segmented_tabs.dart';
 import 'package:easysubway_mobile/core/ui/subway_tile_group.dart';
+import 'package:easysubway_mobile/features/facility_report/domain/facility_report_type.dart';
+import 'package:easysubway_mobile/features/facility_report/presentation/facility_report_type_options.dart';
 import 'package:easysubway_mobile/features/journey/presentation/result/journey_result_view_model.dart';
 import 'package:easysubway_mobile/features/journey/presentation/result/journey_result_widgets.dart';
+import 'package:easysubway_mobile/features/mobility_profile/mobility_preset_labels.dart';
+import 'package:easysubway_mobile/features/mobility_profile/mobility_profile_policy.dart';
 import 'package:easysubway_mobile/features/network_map/presentation/nearby_direction_title.dart';
 import 'package:easysubway_mobile/features/network_map/presentation/nearby_timetable_panel.dart';
+import 'package:easysubway_mobile/features/stations/application/station_detail_controller.dart';
+import 'package:easysubway_mobile/features/stations/domain/station_models.dart';
 import 'package:easysubway_mobile/generated/journey_v3/journey_v3_contract.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -256,15 +262,60 @@ void main() {
     );
   });
 
-  test('lib/에서 참조하는 모든 AppSvgIcon.tabler 자산이 실제로 존재한다', () {
-    final pattern = RegExp(r"AppSvgIcon\.tabler\(\s*'([^']+)'");
+  test('lib/에서 참조하는 모든 Tabler SVG 자산이 정적·동적 매핑 모두 실제로 존재한다', () {
+    final patterns = <RegExp>[
+      RegExp(r"AppSvgIcon\.tabler\(\s*'([^']+)'"),
+      RegExp(r"svgIconName:\s*'([^']+)'"),
+      RegExp(r"leadingIconName:\s*'([^']+)'"),
+      RegExp(r"iconName:\s*'([^']+)'"),
+      RegExp(r"assets/icons/tabler/([a-z0-9-]+)\.svg"),
+    ];
     final referenced = <String>{};
     for (final entity in Directory('lib').listSync(recursive: true)) {
       if (entity is! File || !entity.path.endsWith('.dart')) continue;
       final content = entity.readAsStringSync();
-      for (final match in pattern.allMatches(content)) {
-        referenced.add(match.group(1)!);
+      for (final pattern in patterns) {
+        for (final match in pattern.allMatches(content)) {
+          referenced.add(match.group(1)!);
+        }
       }
+    }
+    for (final preset in MobilityPreset.values) {
+      referenced.add(mobilityPresetSvgIcon(preset));
+    }
+    for (final pace in WalkingPace.values) {
+      referenced.add(walkingPaceSvgIcon(pace));
+    }
+    for (final constraint in FacilityConstraint.values) {
+      referenced.add(facilityConstraintSvgIcon(constraint));
+    }
+    for (final option in FacilityReportTypeOption.values) {
+      referenced.add(option.svgIconName);
+    }
+    for (final type in const [
+      'ELEVATOR',
+      'WHEELCHAIR_LIFT',
+      'RAMP',
+      'ACCESSIBLE_TOILET',
+      'NURSING_ROOM',
+      'CUSTOMER_CENTER',
+      'STATION_OFFICE',
+      'OTHER',
+    ]) {
+      final info = StationFacilityInfo(
+        id: 'id-$type',
+        stationId: 'station-1',
+        exitId: '',
+        type: type,
+        name: type,
+        floorFrom: 'B1',
+        floorTo: '1F',
+        description: '',
+        status: 'NORMAL',
+        dataConfidence: 'HIGH',
+        lastUpdatedAt: '2026-11-28T00:00:00Z',
+      );
+      referenced.add(info.layoutSummarySvgIconName);
     }
     expect(referenced, isNotEmpty);
     final missing = <String>[];

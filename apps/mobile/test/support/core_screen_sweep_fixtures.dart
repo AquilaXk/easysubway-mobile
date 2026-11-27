@@ -5,6 +5,7 @@ import 'dart:async' show Completer;
 import 'package:easysubway_mobile/app/demo_dependencies.dart';
 import 'package:easysubway_mobile/app/easy_subway_app.dart';
 import 'package:easysubway_mobile/core/datapack/data_pack_update_state.dart';
+import 'package:easysubway_mobile/core/format/date_time_labels.dart';
 import 'package:easysubway_mobile/features/account/user_data_deletion.dart';
 import 'package:easysubway_mobile/features/facility_report/domain/facility_report_repository.dart';
 import 'package:easysubway_mobile/features/facility_report/domain/facility_report_request.dart';
@@ -714,7 +715,8 @@ class SweepRepository
     required DateTime asOf,
     int horizonDays = 1,
   }) async {
-    final baseSeconds = (asOf.hour * 3600 + asOf.minute * 60).clamp(
+    final wall = journeySeoulWallTime(asOf);
+    final baseSeconds = (wall.hour * 3600 + wall.minute * 60).clamp(
       6 * 3600,
       23 * 3600,
     );

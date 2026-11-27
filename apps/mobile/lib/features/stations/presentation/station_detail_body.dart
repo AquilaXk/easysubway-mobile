@@ -1143,7 +1143,7 @@ class _AccessibleFacilityItem extends StatelessWidget {
   }
 }
 
-/// 역정보 한 묶음. 상자 없이 제목 아래 칸을 두 개씩 한 줄로 놓는다.
+/// 역정보 한 묶음. 기본 배율에서는 두 칸, 큰 글씨 배율에서는 한 칸씩 놓는다.
 class _StationInfoGroup extends StatelessWidget {
   const _StationInfoGroup({required this.title, required this.items});
 
@@ -1152,6 +1152,7 @@ class _StationInfoGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final stackSingleColumn = MediaQuery.textScalerOf(context).scale(14) > 22;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1163,20 +1164,26 @@ class _StationInfoGroup extends StatelessWidget {
             color: EasySubwayAccessibleColors.text,
           ),
         ),
-        for (var index = 0; index < items.length; index += 2) ...[
-          const SizedBox(height: EasySubwaySpacing.md),
-          Row(
-            children: [
-              Expanded(child: items[index]),
-              const SizedBox(width: EasySubwaySpacing.md),
-              Expanded(
-                child: index + 1 < items.length
-                    ? items[index + 1]
-                    : const SizedBox.shrink(),
-              ),
-            ],
-          ),
-        ],
+        if (stackSingleColumn)
+          for (final item in items) ...[
+            const SizedBox(height: EasySubwaySpacing.md),
+            item,
+          ]
+        else
+          for (var index = 0; index < items.length; index += 2) ...[
+            const SizedBox(height: EasySubwaySpacing.md),
+            Row(
+              children: [
+                Expanded(child: items[index]),
+                const SizedBox(width: EasySubwaySpacing.md),
+                Expanded(
+                  child: index + 1 < items.length
+                      ? items[index + 1]
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ),
+          ],
       ],
     );
   }

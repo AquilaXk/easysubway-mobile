@@ -197,32 +197,16 @@ class _SupportAccessItem extends StatelessWidget {
       label: semanticLabelParts.join(', '),
       onTap: onTap,
       child: ExcludeSemantics(
-        child: ListTile(
-          onTap: onTap,
-          minVerticalPadding: 12,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-          tileColor: EasySubwayAccessibleColors.surface,
-          title: Text(
-            title,
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-              color: EasySubwayAccessibleColors.text,
-              height: 1.25,
-            ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 60),
+          child: SubwayTile(
+            leadingIconName: 'send',
+            leadingColor: EasySubwayAccessibleColors.contentSecondary,
+            title: title,
+            subtitle: displayValue,
+            onTap: onTap,
+            showChevron: targetUri != null,
           ),
-          subtitle: Text(
-            displayValue,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: EasySubwayAccessibleColors.mutedText,
-              height: 1.3,
-            ),
-          ),
-          trailing: targetUri == null
-              ? null
-              : const AppSvgIcon.tabler(
-                  'chevron-right',
-                  size: 20,
-                  color: EasySubwayAccessibleColors.disclosure,
-                ),
         ),
       ),
     );

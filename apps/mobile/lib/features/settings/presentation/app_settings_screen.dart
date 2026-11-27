@@ -7,6 +7,7 @@ import '../../../accessible_design.dart';
 import '../../../app/accessibility_theme.dart';
 import '../../../core/ui/app_svg_icon.dart';
 import '../../../core/ui/subway_badge.dart';
+import '../../../core/ui/subway_tile_group.dart';
 import '../../../design_tokens.dart';
 import '../../../mobile_error_reporter.dart';
 import '../../notifications/notification_settings.dart';
@@ -255,6 +256,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                 children: [
                   _AppSettingsPreferenceTile(
                     key: const Key('simpleViewSettingsButton'),
+                    svgIconName: 'adjustments-horizontal',
                     title: '간편 보기',
                     enabled: _viewPreferences.simpleViewEnabled,
                     onChanged: (value) {
@@ -267,6 +269,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                   ),
                   _AppSettingsPreferenceTile(
                     key: const Key('highContrastSettingsButton'),
+                    svgIconName: 'circle-dot',
                     title: '고대비',
                     enabled: _viewPreferences.highContrastEnabled,
                     onChanged: (value) {
@@ -288,6 +291,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                   children: [
                     _AppSettingsActionTile(
                       key: const Key('notificationSettingsButton'),
+                      svgIconName: 'bell',
                       title: '알림 설정',
                       onTap: () {
                         unawaited(
@@ -311,6 +315,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                 children: [
                   _AppSettingsActionTile(
                     key: const Key('myReportsSettingsButton'),
+                    svgIconName: 'flag',
                     title: '내 제보',
                     onTap: widget.onOpenMyReports,
                   ),
@@ -322,16 +327,19 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                 children: [
                   _AppSettingsActionTile(
                     key: const Key('settingsServiceInfoButton'),
+                    svgIconName: 'info-circle',
                     title: '서비스 정보',
                     onTap: widget.onOpenServiceInfo,
                   ),
                   _AppSettingsActionTile(
                     key: const Key('settingsSupportPrivacyButton'),
+                    svgIconName: 'headset',
                     title: '도움말',
                     onTap: widget.onOpenSupportAccess,
                   ),
                   _AppSettingsActionTile(
                     key: const Key('settingsInquiryButton'),
+                    svgIconName: 'edit',
                     title: '문의하기',
                     onTap: widget.onOpenInquiry,
                   ),
@@ -395,7 +403,7 @@ class _AppSettingsSectionHeader extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
             20,
-            8,
+            14,
             20,
             _sectionHeaderBottomGap,
           ),
@@ -437,217 +445,218 @@ class _MobilityHeroBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final summaryName = _summaryTitle(preset, walkingPace, facilityConstraint);
+    final stackSegments = MediaQuery.textScalerOf(context).scale(13.5) > 22;
 
-    return DecoratedBox(
-      key: const Key('settingsHeroBlock-mobility'),
-      decoration: const ShapeDecoration(
-        color: EasySubwayAccessibleColors.surface,
-        shape: Border(
-          top: BorderSide(color: EasySubwayAccessibleColors.line),
-          bottom: BorderSide(color: EasySubwayAccessibleColors.line),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: EasySubwaySpacing.lg),
+      child: DecoratedBox(
+        key: const Key('settingsHeroBlock-mobility'),
+        decoration: const ShapeDecoration(
+          color: EasySubwayAccessibleColors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(
+              Radius.circular(EasySubwayRadius.card),
+            ),
+            side: BorderSide(color: EasySubwayAccessibleColors.line),
+          ),
         ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Semantics(
-              button: true,
-              label: summaryName,
-              onTap: onOpenMobilityProfile,
-              child: ExcludeSemantics(
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: InkWell(
-                    key: const Key('mobilityProfileButton'),
-                    onTap: onOpenMobilityProfile,
-                    borderRadius: BorderRadius.circular(
-                      EasySubwayRadius.control,
-                    ),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        minHeight: EasySubwayTouchTarget.iconOnly,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(
+                button: true,
+                label: summaryName,
+                onTap: onOpenMobilityProfile,
+                child: ExcludeSemantics(
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: InkWell(
+                      key: const Key('mobilityProfileButton'),
+                      onTap: onOpenMobilityProfile,
+                      borderRadius: BorderRadius.circular(
+                        EasySubwayRadius.control,
                       ),
-                      child: Row(
-                        children: [
-                          DecoratedBox(
-                            decoration: const ShapeDecoration(
-                              color:
-                                  EasySubwayAccessibleColors.surfaceBrandChrome,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.all(
-                                  Radius.circular(EasySubwayRadius.control),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minHeight: EasySubwayTouchTarget.iconOnly,
+                        ),
+                        child: Row(
+                          children: [
+                            DecoratedBox(
+                              decoration: const ShapeDecoration(
+                                color: EasySubwayAccessibleColors
+                                    .surfaceBrandChrome,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.all(
+                                    Radius.circular(EasySubwayRadius.control),
+                                  ),
                                 ),
                               ),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.all(8),
-                              child: AppSvgIcon.tabler(
-                                _heroSvgIcon(
-                                  preset,
-                                  walkingPace,
-                                  facilityConstraint,
-                                ),
-                                size: 20,
-                                color: EasySubwayAccessibleColors.primary,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Wrap(
-                                  spacing: 8,
-                                  runSpacing: 4,
-                                  crossAxisAlignment: WrapCrossAlignment.center,
-                                  children: [
-                                    Text(
-                                      summaryName,
-                                      style: textTheme.titleMedium?.copyWith(
-                                        fontWeight:
-                                            EasySubwayFontWeight.emphasis,
-                                        color: EasySubwayAccessibleColors.text,
-                                        fontSize: 16,
-                                        height: 1.2,
-                                      ),
-                                    ),
-                                    const SubwayBadge.primary(label: '맞춤 기준'),
-                                  ],
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  _summarySubtitle(
+                              child: Padding(
+                                padding: const EdgeInsets.all(8),
+                                child: AppSvgIcon.tabler(
+                                  _heroSvgIcon(
+                                    preset,
                                     walkingPace,
                                     facilityConstraint,
                                   ),
-                                  style: textTheme.bodySmall?.copyWith(
-                                    color: EasySubwayAccessibleColors.mutedText,
-                                    fontSize: 12,
-                                    height: 1.25,
-                                  ),
+                                  size: 20,
+                                  color: EasySubwayAccessibleColors.primary,
                                 ),
-                              ],
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          const AppSvgIcon.tabler(
-                            'chevron-right',
-                            size: 20,
-                            color: EasySubwayAccessibleColors.disclosure,
-                          ),
-                        ],
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 4,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    children: [
+                                      Text(
+                                        summaryName,
+                                        style: textTheme.titleMedium?.copyWith(
+                                          fontWeight:
+                                              EasySubwayFontWeight.emphasis,
+                                          color:
+                                              EasySubwayAccessibleColors.text,
+                                          fontSize: 16,
+                                          height: 1.2,
+                                        ),
+                                      ),
+                                      const SubwayBadge.primary(label: '맞춤 기준'),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    _summarySubtitle(
+                                      walkingPace,
+                                      facilityConstraint,
+                                    ),
+                                    style: textTheme.bodySmall?.copyWith(
+                                      color:
+                                          EasySubwayAccessibleColors.mutedText,
+                                      fontSize: 12,
+                                      height: 1.25,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            const AppSvgIcon.tabler(
+                              'chevron-right',
+                              size: 20,
+                              color: EasySubwayAccessibleColors.disclosure,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-            const Divider(
-              height: 14,
-              thickness: 1,
-              color: EasySubwayAccessibleColors.line,
-            ),
-            Text(
-              '보행 속도',
-              style: textTheme.labelLarge?.copyWith(
-                fontWeight: EasySubwayFontWeight.regular,
-                color: EasySubwayAccessibleColors.secondaryText,
-                fontSize: 11.5,
+              const Divider(
+                height: 14,
+                thickness: 1,
+                color: EasySubwayAccessibleColors.line,
               ),
-            ),
-            const SizedBox(height: 3),
-            Row(
-              children: [
-                Expanded(
-                  child: _SegmentButton(
+              Text(
+                '보행 속도',
+                style: textTheme.labelLarge?.copyWith(
+                  fontWeight: EasySubwayFontWeight.regular,
+                  color: EasySubwayAccessibleColors.secondaryText,
+                  fontSize: 11.5,
+                ),
+              ),
+              const SizedBox(height: 3),
+              _SegmentButtonGroup(
+                stackVertically: stackSegments,
+                children: [
+                  _SegmentButton(
                     buttonKey: const Key('walkingSpeedSegment-slow'),
                     title: '느린 걸음',
                     subtitle: '3.5km/h',
                     selected: walkingPace == WalkingPace.slow,
+                    allowShrink: !stackSegments,
                     onTap: () => onWalkingPaceSelected(WalkingPace.slow),
                   ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: _SegmentButton(
+                  _SegmentButton(
                     buttonKey: const Key('walkingSpeedSegment-standard'),
                     title: '보통 걸음',
                     subtitle: '4.5km/h',
                     selected: walkingPace == WalkingPace.standard,
+                    allowShrink: !stackSegments,
                     onTap: () => onWalkingPaceSelected(WalkingPace.standard),
                   ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: _SegmentButton(
+                  _SegmentButton(
                     buttonKey: const Key('walkingSpeedSegment-fast'),
                     title: '빠른 걸음',
                     subtitle: '6.0km/h',
                     selected: walkingPace == WalkingPace.fast,
+                    allowShrink: !stackSegments,
                     onTap: () => onWalkingPaceSelected(WalkingPace.fast),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            const Divider(
-              height: 12,
-              thickness: 1,
-              color: EasySubwayAccessibleColors.line,
-            ),
-            const SizedBox(height: 2),
-            Text(
-              '이동 편의 (시설 제약)',
-              style: textTheme.labelLarge?.copyWith(
-                fontWeight: EasySubwayFontWeight.regular,
-                color: EasySubwayAccessibleColors.secondaryText,
-                fontSize: 11.5,
+                ],
               ),
-            ),
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                Expanded(
-                  child: _SegmentButton(
+              const SizedBox(height: 4),
+              const Divider(
+                height: 12,
+                thickness: 1,
+                color: EasySubwayAccessibleColors.line,
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '이동 편의 (시설 제약)',
+                style: textTheme.labelLarge?.copyWith(
+                  fontWeight: EasySubwayFontWeight.regular,
+                  color: EasySubwayAccessibleColors.secondaryText,
+                  fontSize: 11.5,
+                ),
+              ),
+              const SizedBox(height: 4),
+              _SegmentButtonGroup(
+                stackVertically: stackSegments,
+                children: [
+                  _SegmentButton(
                     buttonKey: const Key('facilitySegment-standard'),
                     title: '일반',
                     subtitle: '계단 포함',
                     selected: facilityConstraint == FacilityConstraint.none,
+                    allowShrink: !stackSegments,
                     onTap: () =>
                         onFacilityConstraintSelected(FacilityConstraint.none),
                   ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: _SegmentButton(
+                  _SegmentButton(
                     buttonKey: const Key('facilitySegment-noStairs'),
                     title: '계단 없이',
                     subtitle: '에스컬레이터·승강기',
                     selected: facilityConstraint == FacilityConstraint.noStairs,
+                    allowShrink: !stackSegments,
                     onTap: () => onFacilityConstraintSelected(
                       FacilityConstraint.noStairs,
                     ),
                   ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: _SegmentButton(
+                  _SegmentButton(
                     buttonKey: const Key('facilitySegment-stepFree'),
                     title: '휠체어·유모차',
                     subtitle: '승강기 전용',
                     selected:
                         facilityConstraint == FacilityConstraint.elevatorOnly,
+                    allowShrink: !stackSegments,
                     onTap: () => onFacilityConstraintSelected(
                       FacilityConstraint.elevatorOnly,
                     ),
                   ),
-                ),
-              ],
-            ),
-          ],
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -691,12 +700,46 @@ class _MobilityHeroBlock extends StatelessWidget {
   }
 }
 
+class _SegmentButtonGroup extends StatelessWidget {
+  const _SegmentButtonGroup({
+    required this.stackVertically,
+    required this.children,
+  });
+
+  final bool stackVertically;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    if (stackVertically) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0) const SizedBox(height: 6),
+            children[i],
+          ],
+        ],
+      );
+    }
+    return Row(
+      children: [
+        for (var i = 0; i < children.length; i++) ...[
+          if (i > 0) const SizedBox(width: 6),
+          Expanded(child: children[i]),
+        ],
+      ],
+    );
+  }
+}
+
 class _SegmentButton extends StatelessWidget {
   const _SegmentButton({
     required this.buttonKey,
     required this.title,
     required this.subtitle,
     required this.selected,
+    this.allowShrink = true,
     required this.onTap,
   });
 
@@ -704,6 +747,7 @@ class _SegmentButton extends StatelessWidget {
   final String title;
   final String subtitle;
   final bool selected;
+  final bool allowShrink;
   final VoidCallback onTap;
 
   @override
@@ -718,6 +762,20 @@ class _SegmentButton extends StatelessWidget {
         : EasySubwayAccessibleColors.surfaceSubtle;
 
     final semanticLabel = '$title, $subtitle';
+    final label = Text(
+      title,
+      textAlign: TextAlign.center,
+      maxLines: allowShrink ? 1 : 2,
+      overflow: TextOverflow.ellipsis,
+      style: textTheme.bodyMedium?.copyWith(
+        color: selected ? primaryColor : EasySubwayAccessibleColors.text,
+        fontWeight: selected
+            ? EasySubwayFontWeight.emphasis
+            : EasySubwayFontWeight.regular,
+        fontSize: 13.5,
+        height: 1.2,
+      ),
+    );
     return Semantics(
       button: true,
       selected: selected,
@@ -748,29 +806,13 @@ class _SegmentButton extends StatelessWidget {
                 constraints: const BoxConstraints(minHeight: 48),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
+                    horizontal: 8,
                     vertical: 8,
                   ),
                   child: Center(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        title,
-                        textAlign: TextAlign.center,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.bodyMedium?.copyWith(
-                          color: selected
-                              ? primaryColor
-                              : EasySubwayAccessibleColors.text,
-                          fontWeight: selected
-                              ? EasySubwayFontWeight.emphasis
-                              : EasySubwayFontWeight.regular,
-                          fontSize: 13.5,
-                          height: 1.2,
-                        ),
-                      ),
-                    ),
+                    child: allowShrink
+                        ? FittedBox(fit: BoxFit.scaleDown, child: label)
+                        : label,
                   ),
                 ),
               ),
@@ -798,30 +840,9 @@ class _AppSettingsSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _AppSettingsSectionHeader(title: title),
-        DecoratedBox(
-          decoration: const ShapeDecoration(
-            color: EasySubwayAccessibleColors.surface,
-            shape: Border(
-              top: BorderSide(color: EasySubwayAccessibleColors.line),
-              bottom: BorderSide(color: EasySubwayAccessibleColors.line),
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var index = 0; index < children.length; index++) ...[
-                children[index],
-                if (index < children.length - 1)
-                  const Divider(
-                    height: 1,
-                    thickness: 1,
-                    indent: 20,
-                    endIndent: 20,
-                    color: EasySubwayAccessibleColors.line,
-                  ),
-              ],
-            ],
-          ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: EasySubwaySpacing.lg),
+          child: SubwayTileGroup(children: children),
         ),
       ],
     );
@@ -830,11 +851,13 @@ class _AppSettingsSection extends StatelessWidget {
 
 class _AppSettingsActionTile extends StatelessWidget {
   const _AppSettingsActionTile({
+    required this.svgIconName,
     required this.title,
     required this.onTap,
     super.key,
   });
 
+  final String svgIconName;
   final String title;
   final VoidCallback onTap;
 
@@ -845,26 +868,11 @@ class _AppSettingsActionTile extends StatelessWidget {
       label: title,
       onTap: onTap,
       child: ExcludeSemantics(
-        child: Material(
-          type: MaterialType.transparency,
-          child: ListTile(
-            onTap: onTap,
-            minVerticalPadding: 12,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-            tileColor: Colors.transparent,
-            title: Text(
-              title,
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: EasySubwayAccessibleColors.text,
-                height: 1.25,
-              ),
-            ),
-            trailing: const AppSvgIcon.tabler(
-              'chevron-right',
-              size: 20,
-              color: EasySubwayAccessibleColors.disclosure,
-            ),
-          ),
+        child: SubwayTile(
+          leadingIconName: svgIconName,
+          leadingColor: EasySubwayAccessibleColors.contentSecondary,
+          title: title,
+          onTap: onTap,
         ),
       ),
     );
@@ -873,12 +881,14 @@ class _AppSettingsActionTile extends StatelessWidget {
 
 class _AppSettingsPreferenceTile extends StatelessWidget {
   const _AppSettingsPreferenceTile({
+    required this.svgIconName,
     required this.title,
     required this.enabled,
     required this.onChanged,
     super.key,
   });
 
+  final String svgIconName;
   final String title;
   final bool enabled;
   final ValueChanged<bool> onChanged;
@@ -893,45 +903,35 @@ class _AppSettingsPreferenceTile extends StatelessWidget {
       toggled: enabled,
       onTap: () => onChanged(!enabled),
       child: ExcludeSemantics(
-        child: Material(
-          type: MaterialType.transparency,
-          child: ListTile(
-            onTap: () => onChanged(!enabled),
-            minVerticalPadding: 14,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-            tileColor: Colors.transparent,
-            title: Text(
-              title,
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: EasySubwayAccessibleColors.text,
-                height: 1.25,
+        child: SubwayTile(
+          leadingIconName: svgIconName,
+          leadingColor: EasySubwayAccessibleColors.contentSecondary,
+          title: title,
+          showChevron: false,
+          onTap: () => onChanged(!enabled),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                value,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: EasySubwayAccessibleColors.text,
+                ),
               ),
-            ),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  value,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: EasySubwayAccessibleColors.text,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Switch(
-                  value: enabled,
-                  onChanged: onChanged,
-                  activeThumbColor:
-                      EasySubwayAccessibleColors.interactionOnPrimary,
-                  activeTrackColor:
-                      EasySubwayAccessibleColors.switchActiveTrack,
-                  inactiveThumbColor:
-                      EasySubwayAccessibleColors.interactionOnPrimary,
-                  inactiveTrackColor:
-                      EasySubwayAccessibleColors.switchInactiveTrack,
-                  materialTapTargetSize: MaterialTapTargetSize.padded,
-                ),
-              ],
-            ),
+              const SizedBox(width: 8),
+              Switch(
+                value: enabled,
+                onChanged: onChanged,
+                activeThumbColor:
+                    EasySubwayAccessibleColors.interactionOnPrimary,
+                activeTrackColor: EasySubwayAccessibleColors.switchActiveTrack,
+                inactiveThumbColor:
+                    EasySubwayAccessibleColors.interactionOnPrimary,
+                inactiveTrackColor:
+                    EasySubwayAccessibleColors.switchInactiveTrack,
+                materialTapTargetSize: MaterialTapTargetSize.padded,
+              ),
+            ],
           ),
         ),
       ),

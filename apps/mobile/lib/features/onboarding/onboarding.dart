@@ -324,11 +324,14 @@ class _StartScreenState extends State<StartScreen>
                                 foregroundColor:
                                     EasySubwayAccessibleColors.surface,
                                 minimumSize: const Size.fromHeight(58),
-                                textStyle: const TextStyle(
-                                  fontSize: 22,
-                                  fontWeight: EasySubwayFontWeight.emphasis,
-                                  letterSpacing: -0.3,
-                                ),
+                                textStyle: Theme.of(context)
+                                    .textTheme
+                                    .labelLarge
+                                    ?.copyWith(
+                                      fontSize: 22,
+                                      fontWeight: EasySubwayFontWeight.emphasis,
+                                      letterSpacing: -0.3,
+                                    ),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(
                                     EasySubwayRadius.control,
@@ -621,7 +624,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   backgroundColor: EasySubwayAccessibleColors.brandSignature,
                   foregroundColor: EasySubwayAccessibleColors.surface,
                   minimumSize: const Size.fromHeight(58),
-                  textStyle: const TextStyle(
+                  textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
                     fontSize: 22,
                     fontWeight: EasySubwayFontWeight.emphasis,
                   ),
