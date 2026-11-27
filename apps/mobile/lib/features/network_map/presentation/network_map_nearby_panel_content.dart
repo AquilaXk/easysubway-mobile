@@ -46,7 +46,7 @@ class NetworkMapNearbyPanelContent extends StatelessWidget {
         content.stationBar,
         const SizedBox(height: EasySubwaySpacing.md),
         content.controlRow,
-        const SizedBox(height: EasySubwaySpacing.md),
+        const SizedBox(height: EasySubwaySpacing.sm),
         Padding(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
           child: content.dataPanel,

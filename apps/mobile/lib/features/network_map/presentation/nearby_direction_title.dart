@@ -55,15 +55,16 @@ class NearbyArrivalRow extends StatelessWidget {
 
   static const destinationStyle = TextStyle(
     color: EasySubwayAccessibleColors.contentSecondary,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: EasySubwayFontWeight.regular,
     height: 1.4,
   );
   static const etaStyle = TextStyle(
     color: EasySubwayAccessibleColors.statusDestructive,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: EasySubwayFontWeight.emphasis,
     height: 1.4,
+    fontFeatures: [FontFeature.tabularFigures()],
   );
 
   final String destination;

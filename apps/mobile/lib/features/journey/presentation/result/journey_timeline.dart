@@ -262,7 +262,13 @@ class JourneyTimeline extends StatelessWidget {
       child: Wrap(
         spacing: EasySubwaySpacing.md,
         children: [
-          if (stop.time case final time?) Text(time, style: _secondaryStyle),
+          if (stop.time case final time?)
+            Text(
+              time,
+              style: _secondaryStyle.copyWith(
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
           Text(stop.heading, style: _bodyStyle),
         ],
       ),
@@ -389,6 +395,7 @@ const _expressStyle = TextStyle(
 const _chipStyle = TextStyle(
   fontSize: 13,
   color: EasySubwayAccessibleColors.text,
+  fontFeatures: [FontFeature.tabularFigures()],
 );
 
 /// 승차·하차 단계 제목(`1호선 소요산역 >`, `창동역 >`). [onTap]이 있으면 역 정보를
@@ -521,9 +528,11 @@ class _TrainCard extends StatelessWidget {
       child: ExcludeSemantics(
         child: DecoratedBox(
           key: Key('journey-train-card-${node.legIndex}'),
-          decoration: BoxDecoration(
-            border: Border.all(color: EasySubwayAccessibleColors.line),
-            borderRadius: BorderRadius.circular(EasySubwayRadius.card),
+          decoration: ShapeDecoration(
+            shape: RoundedRectangleBorder(
+              side: const BorderSide(color: EasySubwayAccessibleColors.line),
+              borderRadius: BorderRadius.circular(EasySubwayRadius.card),
+            ),
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(
@@ -539,6 +548,7 @@ class _TrainCard extends StatelessWidget {
                     fontSize: 18,
                     fontWeight: EasySubwayFontWeight.emphasis,
                     color: EasySubwayAccessibleColors.text,
+                    fontFeatures: [FontFeature.tabularFigures()],
                   ),
                 ),
                 if (node.remainingLabel case final remaining?)
@@ -548,6 +558,7 @@ class _TrainCard extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 18,
                       color: EasySubwayAccessibleColors.statusDangerContent,
+                      fontFeatures: [FontFeature.tabularFigures()],
                     ),
                   ),
               ],
@@ -632,10 +643,12 @@ class _Rail extends StatelessWidget {
 
   Widget _markerTime(_StepMarker marker) {
     return DecoratedBox(
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: EasySubwayAccessibleColors.surface,
-        border: Border.all(color: EasySubwayAccessibleColors.line),
-        borderRadius: BorderRadius.circular(EasySubwayRadius.control),
+        shape: RoundedRectangleBorder(
+          side: const BorderSide(color: EasySubwayAccessibleColors.line),
+          borderRadius: BorderRadius.circular(EasySubwayRadius.control),
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(

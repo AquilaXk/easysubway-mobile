@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../../accessible_design.dart';
+import '../../../design_tokens.dart';
 import '../../realtime/realtime_repository.dart';
 
-const _stationRealtimeSummaryRadius = BorderRadius.all(Radius.circular(8));
+const _stationRealtimeSummaryRadius = BorderRadius.all(
+  Radius.circular(EasySubwayRadius.card),
+);
 
 class StationRealtimeSummary extends StatelessWidget {
   const StationRealtimeSummary({
@@ -44,28 +47,38 @@ class StationRealtimeSummary extends StatelessWidget {
       if (updatedLabel.isNotEmpty) updatedLabel,
       if (canRetry) '다시 시도할 수 있어요',
     ];
+    final groups = snapshot.arrivals.isEmpty
+        ? const <_RealtimeGroup>[]
+        : _groupRealtimeArrivals(
+            snapshot.arrivals,
+            previousStation: previousStation,
+            nextStation: nextStation,
+          );
+
     return Semantics(
       label: semanticParts.join(', '),
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
+        padding: const EdgeInsets.all(EasySubwaySpacing.lg),
+        decoration: ShapeDecoration(
           color: EasySubwayAccessibleColors.surfaceDefault,
-          borderRadius: _stationRealtimeSummaryRadius,
-          border: Border.all(color: EasySubwayAccessibleColors.line),
+          shape: RoundedRectangleBorder(
+            borderRadius: _stationRealtimeSummaryRadius,
+            side: const BorderSide(color: EasySubwayAccessibleColors.line),
+          ),
         ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 const Icon(
                   Icons.schedule,
                   color: EasySubwayAccessibleColors.primary,
-                  size: 28,
+                  size: 22,
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: EasySubwaySpacing.sm),
                 Expanded(
                   child: Text(
                     title,
@@ -78,29 +91,41 @@ class StationRealtimeSummary extends StatelessWidget {
                 ),
               ],
             ),
-            if (snapshot.arrivals.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              for (final group in _groupRealtimeArrivals(
-                snapshot.arrivals,
-                previousStation: previousStation,
-                nextStation: nextStation,
-              )) ...[
+            if (groups.isNotEmpty) ...[
+              const SizedBox(height: EasySubwaySpacing.sm),
+              for (var g = 0; g < groups.length; g++) ...[
+                if (g > 0)
+                  const Divider(
+                    height: EasySubwaySpacing.lg,
+                    color: EasySubwayAccessibleColors.line,
+                  )
+                else
+                  const Divider(
+                    height: EasySubwaySpacing.md,
+                    color: EasySubwayAccessibleColors.borderSubtle,
+                  ),
                 Padding(
-                  padding: const EdgeInsets.only(top: 8, bottom: 4),
+                  padding: const EdgeInsets.only(bottom: EasySubwaySpacing.xs),
                   child: Text(
-                    group.direction,
+                    groups[g].direction,
                     style: const TextStyle(
                       color: EasySubwayAccessibleColors.secondaryText,
                       fontSize: 13,
-                      fontWeight: EasySubwayFontWeight.regular,
+                      fontWeight: EasySubwayFontWeight.emphasis,
                     ),
                   ),
                 ),
-                for (final arrival in group.arrivals)
-                  _StationRealtimeRow(arrival: arrival),
+                for (var i = 0; i < groups[g].arrivals.length; i++) ...[
+                  if (i > 0)
+                    const Divider(
+                      height: 1,
+                      color: EasySubwayAccessibleColors.borderSubtle,
+                    ),
+                  _StationRealtimeRow(arrival: groups[g].arrivals[i]),
+                ],
               ],
             ] else ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: EasySubwaySpacing.sm),
               Text(
                 summary,
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(
@@ -110,12 +135,13 @@ class StationRealtimeSummary extends StatelessWidget {
               ),
             ],
             if (updatedLabel.isNotEmpty) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: EasySubwaySpacing.sm),
               Text(
                 updatedLabel,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: EasySubwayAccessibleColors.mutedText,
                   height: 1.3,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ],
@@ -294,85 +320,98 @@ class _StationRealtimeRow extends StatelessWidget {
       badgeText = EasySubwayAccessibleColors.text;
     }
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: EasySubwayAccessibleColors.surfaceDefault,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: EasySubwayAccessibleColors.line),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            Icons.subway_rounded,
-            size: 18,
-            color: isSoon
-                ? EasySubwayColorPrimitives.statusDanger
-                : (isWarning
-                      ? EasySubwayAccessibleColors.amber
-                      : EasySubwayAccessibleColors.primary),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: () {
-              final statusSubtext = pos.isNotEmpty
-                  ? (msg.isNotEmpty && msg != pos && !msg.contains('도착')
-                        ? '$pos ($msg)'
-                        : pos)
-                  : (msg.isNotEmpty && msg != etaText ? msg : '');
-              return Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                runSpacing: 2,
-                children: [
-                  Text(
-                    destination,
-                    style: const TextStyle(
-                      color: EasySubwayAccessibleColors.text,
-                      fontSize: 15,
-                      fontWeight: EasySubwayFontWeight.regular,
-                    ),
-                  ),
-                  if (statusSubtext.isNotEmpty)
-                    Text(
-                      statusSubtext,
-                      style: const TextStyle(
-                        color: EasySubwayAccessibleColors.secondaryText,
-                        fontSize: 13,
-                        fontWeight: EasySubwayFontWeight.regular,
-                      ),
-                    ),
-                ],
-              );
-            }(),
-          ),
-          const SizedBox(width: 8),
-          // 목적지와 배지가 남는 너비를 절반씩 나눠 쓰고, 배지는 넘치면 배지 안에서 줄바꿈한다.
-          // 큰 글자에서 배지가 목적지를 밀어내 줄이 넘치지 않게 하면서 도착 문구는 잘라내지 않는다.
-          Flexible(
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: badgeBg,
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: badgeBorder),
-                ),
-                child: Text(
-                  etaText,
-                  style: TextStyle(
-                    color: badgeText,
-                    fontSize: 13,
-                    fontWeight: EasySubwayFontWeight.emphasis,
-                  ),
+    final statusSubtext = pos.isNotEmpty
+        ? (msg.isNotEmpty && msg != pos && !msg.contains('도착')
+              ? '$pos ($msg)'
+              : pos)
+        : (msg.isNotEmpty && msg != etaText ? msg : '');
+    final isScaledUp = MediaQuery.textScalerOf(context).scale(15) > 20;
+
+    final destinationBlock = Row(
+      mainAxisSize: isScaledUp ? MainAxisSize.min : MainAxisSize.max,
+      children: [
+        Icon(
+          Icons.subway_rounded,
+          size: 18,
+          color: isSoon
+              ? EasySubwayColorPrimitives.statusDanger
+              : (isWarning
+                    ? EasySubwayAccessibleColors.amber
+                    : EasySubwayAccessibleColors.primary),
+        ),
+        const SizedBox(width: EasySubwaySpacing.sm),
+        Flexible(
+          child: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: EasySubwaySpacing.sm,
+            runSpacing: 2,
+            children: [
+              Text(
+                destination,
+                style: const TextStyle(
+                  color: EasySubwayAccessibleColors.text,
+                  fontSize: 15,
+                  fontWeight: EasySubwayFontWeight.regular,
                 ),
               ),
-            ),
+              if (statusSubtext.isNotEmpty)
+                Text(
+                  statusSubtext,
+                  style: const TextStyle(
+                    color: EasySubwayAccessibleColors.secondaryText,
+                    fontSize: 13,
+                    fontWeight: EasySubwayFontWeight.regular,
+                  ),
+                ),
+            ],
           ),
-        ],
+        ),
+      ],
+    );
+
+    final badge = Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: EasySubwaySpacing.sm,
+        vertical: EasySubwaySpacing.xs,
       ),
+      decoration: ShapeDecoration(
+        color: badgeBg,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(EasySubwayRadius.control),
+          side: BorderSide(color: badgeBorder),
+        ),
+      ),
+      child: Text(
+        etaText,
+        style: TextStyle(
+          color: badgeText,
+          fontSize: 13,
+          fontWeight: EasySubwayFontWeight.emphasis,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+      ),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: isScaledUp
+          ? SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: EasySubwaySpacing.sm,
+                runSpacing: 6,
+                children: [destinationBlock, badge],
+              ),
+            )
+          : Row(
+              children: [
+                Expanded(child: destinationBlock),
+                const SizedBox(width: EasySubwaySpacing.sm),
+                badge,
+              ],
+            ),
     );
   }
 }

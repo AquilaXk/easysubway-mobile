@@ -742,21 +742,6 @@ class _StationInfoSection extends StatelessWidget {
       firstByType.putIfAbsent(facility.type, () => facility);
     }
     return [
-      _facilityInfoGroup(facilities),
-      _StationInfoGroup(
-        title: '편의시설',
-        items: _knownItems(
-          _amenityKinds,
-          facilities,
-          firstByType,
-          absentTypes,
-          (kind, _, isAvailable) => _AmenityGridItem(
-            icon: kind.icon,
-            label: kind.label,
-            isAvailable: isAvailable,
-          ),
-        ),
-      ),
       _StationInfoGroup(
         title: '교통약자 시설',
         items: _knownItems(
@@ -774,6 +759,21 @@ class _StationInfoSection extends StatelessWidget {
             onTap: installed == null
                 ? null
                 : () => onOpenFacilityReport(_reportTarget(station, installed)),
+          ),
+        ),
+      ),
+      _facilityInfoGroup(facilities),
+      _StationInfoGroup(
+        title: '편의시설',
+        items: _knownItems(
+          _amenityKinds,
+          facilities,
+          firstByType,
+          absentTypes,
+          (kind, _, isAvailable) => _AmenityGridItem(
+            icon: kind.icon,
+            label: kind.label,
+            isAvailable: isAvailable,
           ),
         ),
       ),
@@ -1100,6 +1100,7 @@ class _AccessibleFacilityItem extends StatelessWidget {
       icon: icon,
       label: label,
       isAvailable: isAvailable,
+      activeIconColor: EasySubwayAccessibleColors.primary,
     );
 
     return Semantics(
@@ -1179,11 +1180,13 @@ class _FacilityAvailabilityLabel extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.isAvailable,
+    this.activeIconColor = EasySubwayAccessibleColors.text,
   });
 
   final IconData icon;
   final String label;
   final bool isAvailable;
+  final Color activeIconColor;
 
   @override
   Widget build(BuildContext context) {
@@ -1191,7 +1194,7 @@ class _FacilityAvailabilityLabel extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (isAvailable)
-          Icon(icon, size: 20, color: EasySubwayAccessibleColors.text)
+          Icon(icon, size: 20, color: activeIconColor)
         else
           _DisabledIconWithSlash(
             child: Icon(
@@ -1442,8 +1445,11 @@ class _StationExitInfoSection extends StatelessWidget {
 
 /// 상용 지하철 서비스와 같은 하단 고정 액션바 (Sticky Bottom Bar).
 ///
-/// [출발] (연한 블루 둥근 버튼), [도착] (진한 블루 채움 둥근 버튼),
-/// [📅 전체 시간표] (화이트 아웃라인 둥근 버튼), [🚆 첫차·막차] (화이트 아웃라인 둥근 버튼).
+/// 하단 고정 액션바.
+///
+/// 반응형 버튼 배치는 `duobaseio/forui` (MIT) 버튼 그룹 패턴을 따라 기본 폭에서는
+/// 한 줄(`[출발] [도착] [전체 시간표] [첫차·막차]`), 큰 글자나 좁은 폭에서는
+/// 2x2 그리드(`1행: 출발·도착`, `2행: 전체 시간표·첫차·막차`)로 배치한다.
 class _StationDetailStickyBottomBar extends StatelessWidget {
   const _StationDetailStickyBottomBar({
     required this.detail,
@@ -1461,134 +1467,151 @@ class _StationDetailStickyBottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: const BoxDecoration(
-        color: EasySubwayAccessibleColors.surface,
-        border: Border(
-          top: BorderSide(color: EasySubwayAccessibleColors.line, width: 1),
+    final originButton = Material(
+      color: EasySubwayAccessibleColors.surfaceBrandChrome,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(EasySubwayRadius.control),
+        side: const BorderSide(
+          color: EasySubwayAccessibleColors.primary,
+          width: 1.5,
         ),
       ),
-      child: SafeArea(
-        top: false,
-        child: Row(
-          children: [
-            // [출발]
-            Expanded(
-              flex: 5,
-              child: Material(
-                color: EasySubwayAccessibleColors.surfaceBrandChrome,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  side: const BorderSide(
-                    color: EasySubwayAccessibleColors.primary,
-                    width: 1.5,
-                  ),
-                ),
-                child: InkWell(
-                  key: const Key('stationDetailSetOriginButton'),
-                  borderRadius: BorderRadius.circular(8),
-                  onTap: () {
-                    final station = RouteDraftStation(
-                      id: detail.id,
-                      nameKo: detail.nameKo,
-                    );
-                    routeDraftController?.setOrigin(station);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('${station.displayName}을 출발역으로 설정했습니다'),
-                      ),
-                    );
-                  },
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 48),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 6,
-                    ),
-                    alignment: Alignment.center,
-                    child: const Text(
-                      '출발',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: EasySubwayFontWeight.emphasis,
-                        color: EasySubwayAccessibleColors.primary,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+      child: InkWell(
+        key: const Key('stationDetailSetOriginButton'),
+        borderRadius: BorderRadius.circular(EasySubwayRadius.control),
+        onTap: () {
+          final station = RouteDraftStation(
+            id: detail.id,
+            nameKo: detail.nameKo,
+          );
+          routeDraftController?.setOrigin(station);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('${station.displayName}을 출발역으로 설정했습니다')),
+          );
+        },
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+          alignment: Alignment.center,
+          child: const Text(
+            '출발',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: EasySubwayFontWeight.emphasis,
+              color: EasySubwayAccessibleColors.primary,
             ),
-            const SizedBox(width: 8),
-            // [도착]
-            Expanded(
-              flex: 5,
-              child: Material(
-                color: EasySubwayAccessibleColors.primary,
-                borderRadius: BorderRadius.circular(8),
-                child: InkWell(
-                  key: const Key('stationDetailSetDestinationButton'),
-                  borderRadius: BorderRadius.circular(8),
-                  onTap: () {
-                    final station = RouteDraftStation(
-                      id: detail.id,
-                      nameKo: detail.nameKo,
-                    );
-                    routeDraftController?.setDestination(station);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('${station.displayName}을 도착역으로 설정했습니다'),
-                      ),
-                    );
-                  },
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 48),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 6,
-                    ),
-                    alignment: Alignment.center,
-                    child: const Text(
-                      '도착',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: EasySubwayFontWeight.emphasis,
-                        color: EasySubwayAccessibleColors.onPrimary,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            // [📅 전체 시간표]
-            Expanded(
-              flex: 9,
-              child: _StationBottomBarOutlinedButton(
-                buttonKey: const Key('stationTimetableButton'),
-                icon: Icons.calendar_today,
-                iconSize: 14,
-                label: '전체 시간표',
-                onTap: () => _openTimetable(context),
-              ),
-            ),
-            const SizedBox(width: 8),
-            // [🚆 첫차·막차]
-            Expanded(
-              flex: 9,
-              child: _StationBottomBarOutlinedButton(
-                buttonKey: const Key('stationDetailBottomFirstLastButton'),
-                icon: Icons.train_outlined,
-                iconSize: 15,
-                label: '첫차·막차',
-                onTap: () =>
-                    _openTimetable(context, initialFilterFirstLast: true),
-              ),
-            ),
-          ],
+          ),
         ),
+      ),
+    );
+
+    final destinationButton = Material(
+      color: EasySubwayAccessibleColors.primary,
+      borderRadius: BorderRadius.circular(EasySubwayRadius.control),
+      child: InkWell(
+        key: const Key('stationDetailSetDestinationButton'),
+        borderRadius: BorderRadius.circular(EasySubwayRadius.control),
+        onTap: () {
+          final station = RouteDraftStation(
+            id: detail.id,
+            nameKo: detail.nameKo,
+          );
+          routeDraftController?.setDestination(station);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('${station.displayName}을 도착역으로 설정했습니다')),
+          );
+        },
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+          alignment: Alignment.center,
+          child: const Text(
+            '도착',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: EasySubwayFontWeight.emphasis,
+              color: EasySubwayAccessibleColors.onPrimary,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final timetableButton = _StationBottomBarOutlinedButton(
+      buttonKey: const Key('stationTimetableButton'),
+      icon: Icons.calendar_today,
+      iconSize: 14,
+      label: '전체 시간표',
+      onTap: () => _openTimetable(context),
+    );
+
+    final firstLastButton = _StationBottomBarOutlinedButton(
+      buttonKey: const Key('stationDetailBottomFirstLastButton'),
+      icon: Icons.train_outlined,
+      iconSize: 15,
+      label: '첫차·막차',
+      onTap: () => _openTimetable(context, initialFilterFirstLast: true),
+    );
+
+    return ColoredBox(
+      color: EasySubwayAccessibleColors.surface,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Divider(
+            height: 1,
+            thickness: 1,
+            color: EasySubwayAccessibleColors.line,
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: SafeArea(
+              top: false,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final useTwoRows =
+                      MediaQuery.textScalerOf(context).scale(14) > 18 ||
+                      constraints.maxWidth < 340;
+                  if (useTwoRows) {
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(child: originButton),
+                            const SizedBox(width: EasySubwaySpacing.sm),
+                            Expanded(child: destinationButton),
+                          ],
+                        ),
+                        const SizedBox(height: EasySubwaySpacing.sm),
+                        Row(
+                          children: [
+                            Expanded(child: timetableButton),
+                            const SizedBox(width: EasySubwaySpacing.sm),
+                            Expanded(child: firstLastButton),
+                          ],
+                        ),
+                      ],
+                    );
+                  }
+                  return Row(
+                    children: [
+                      Expanded(flex: 5, child: originButton),
+                      const SizedBox(width: EasySubwaySpacing.sm),
+                      Expanded(flex: 5, child: destinationButton),
+                      const SizedBox(width: EasySubwaySpacing.sm),
+                      Expanded(flex: 9, child: timetableButton),
+                      const SizedBox(width: EasySubwaySpacing.sm),
+                      Expanded(flex: 9, child: firstLastButton),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1638,12 +1661,12 @@ class _StationBottomBarOutlinedButton extends StatelessWidget {
     return Material(
       color: EasySubwayAccessibleColors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-        side: BorderSide(color: EasySubwayAccessibleColors.line),
+        borderRadius: BorderRadius.circular(EasySubwayRadius.control),
+        side: const BorderSide(color: EasySubwayAccessibleColors.line),
       ),
       child: InkWell(
         key: buttonKey,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(EasySubwayRadius.control),
         onTap: onTap,
         child: Container(
           constraints: const BoxConstraints(minHeight: 48),

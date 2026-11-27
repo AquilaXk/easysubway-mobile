@@ -10,9 +10,6 @@ import 'station_line_badges.dart';
 
 const _searchMatchHighlight = EasySubwayAccessibleColors.searchMatchHighlight;
 
-/// 결과 행 좌우 여백. 역명과 노선 마크가 같은 가장자리 간격을 갖는다.
-const _rowHorizontalPadding = 18.0;
-
 /// 결과 행 최소 높이.
 const _rowMinHeight = 52.0;
 
@@ -234,7 +231,10 @@ class _StationSearchResultLineRow extends StatelessWidget {
       decoration: const BoxDecoration(
         color: EasySubwayAccessibleColors.surface,
         border: Border(
-          bottom: BorderSide(color: EasySubwayAccessibleColors.line, width: 1),
+          bottom: BorderSide(
+            color: EasySubwayAccessibleColors.borderSubtle,
+            width: 1,
+          ),
         ),
       ),
       child: Semantics(
@@ -250,7 +250,7 @@ class _StationSearchResultLineRow extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: _rowMinHeight),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: _rowHorizontalPadding,
+                  horizontal: EasySubwaySpacing.lg,
                   vertical: 8,
                 ),
                 child: Row(
@@ -268,7 +268,7 @@ class _StationSearchResultLineRow extends StatelessWidget {
                       ),
                     ),
                     if (line != null) ...[
-                      const SizedBox(width: 12),
+                      const SizedBox(width: EasySubwaySpacing.md),
                       StationLineBadge(line: line, size: lineMarkDefaultSize),
                     ],
                   ],

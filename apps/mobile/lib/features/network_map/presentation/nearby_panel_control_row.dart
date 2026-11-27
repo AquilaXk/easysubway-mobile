@@ -20,8 +20,9 @@ class NearbyPanelControlRow extends StatelessWidget {
 
   static const _timeStyle = TextStyle(
     color: EasySubwayAccessibleColors.contentSecondary,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: EasySubwayFontWeight.regular,
+    fontFeatures: [FontFeature.tabularFigures()],
   );
 
   @override
@@ -29,7 +30,7 @@ class NearbyPanelControlRow extends StatelessWidget {
     final time = receivedAtLabel;
     final refresh = onRefresh;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: EasySubwaySpacing.xl),
+      padding: const EdgeInsets.symmetric(horizontal: EasySubwaySpacing.lg),
       child: Row(
         children: [
           toggle,

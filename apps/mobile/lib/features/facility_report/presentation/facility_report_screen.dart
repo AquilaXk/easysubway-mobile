@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../accessible_design.dart';
 import '../../../app/easy_subway_family_app_bar.dart';
+import '../../../design_tokens.dart';
 import '../../../mobile_error_reporter.dart';
 import '../application/facility_report_controller.dart';
 import '../application/facility_report_state.dart';
@@ -27,7 +28,7 @@ const _facilityReportUploadDisclosureTitle = '사진·위치 확인';
 const _facilityReportUploadDisclosurePurpose = '사진과 제보 위치는 시설 제보 확인에만 사용됩니다.';
 const _facilityReportUploadDisclosureScope =
     '제보 내용은 접수 담당자에게 전달되며 앱 사용자에게 공개되지 않습니다.';
-const _facilityReportPagePadding = EdgeInsets.only(bottom: 32);
+const _facilityReportPagePadding = EdgeInsets.only(bottom: 24);
 const _facilityReportContentPadding = EdgeInsets.symmetric(horizontal: 20);
 
 class FacilityReportScreen extends StatefulWidget {
@@ -416,11 +417,28 @@ class _FacilityReportScreenState extends State<FacilityReportScreen> {
                   ),
                 ),
               ],
-              const SizedBox(height: 24),
-              Padding(
-                padding: _facilityReportContentPadding,
+            ],
+          ),
+        ),
+      ),
+      bottomNavigationBar: ColoredBox(
+        color: EasySubwayAccessibleColors.surface,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Divider(
+              height: 1,
+              thickness: 1,
+              color: EasySubwayAccessibleColors.line,
+            ),
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: EasySubwaySpacing.xl - EasySubwaySpacing.xs,
+                  vertical: EasySubwaySpacing.md,
+                ),
                 child: SizedBox(
-                  height: EasySubwayTouchTarget.primary,
                   width: double.infinity,
                   child: FilledButton.icon(
                     key: const Key('facilityReportSubmitButton'),
@@ -429,6 +447,7 @@ class _FacilityReportScreenState extends State<FacilityReportScreen> {
                       minimumSize: const Size.fromHeight(
                         EasySubwayTouchTarget.primary,
                       ),
+                      backgroundColor: EasySubwayAccessibleColors.primary,
                       shape: const RoundedRectangleBorder(
                         borderRadius: facilityReportCardRadius,
                       ),
@@ -448,8 +467,8 @@ class _FacilityReportScreenState extends State<FacilityReportScreen> {
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

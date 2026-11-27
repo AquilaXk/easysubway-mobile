@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../../accessible_design.dart';
 import '../../../core/format/date_time_labels.dart';
+import '../../../design_tokens.dart';
 import '../../../mobile_error_reporter.dart';
 import '../data/server_station_timetable_repository.dart';
 import '../domain/station_line.dart';
@@ -990,47 +991,51 @@ class _StationTimetableScreenState extends State<StationTimetableScreen>
   };
 
   /// 요일 탭과 필터 칩. 큰 글자에서 한 줄에 다 들어가지 않으면 필터 칩이 다음
-  /// 줄로 내려가 잘리지 않는다.
+  /// 줄로 내려가 잘리지 않고 위쪽 선택 밑줄과도 간격을 둔다.
   Widget _buildDayAndFilterBar() {
-    return Container(
+    return ColoredBox(
       color: EasySubwayAccessibleColors.surface,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              for (final dayType in StationTimetableDayType.values)
-                _buildDayTab(dayType),
-            ],
-          ),
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 6,
-            children: [
-              _buildFilterCapsule(
-                label: '첫·막차',
-                isSelected: _filterFirstLast,
-                onTap: () {
-                  setState(() {
-                    _filterFirstLast = !_filterFirstLast;
-                  });
-                },
-              ),
-              _buildFilterCapsule(
-                label: '급행',
-                isSelected: _filterExpress,
-                onTap: () {
-                  setState(() {
-                    _filterExpress = !_filterExpress;
-                  });
-                },
-              ),
-            ],
-          ),
-        ],
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: EasySubwaySpacing.sm,
+          runSpacing: EasySubwaySpacing.sm,
+          children: [
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                for (final dayType in StationTimetableDayType.values)
+                  _buildDayTab(dayType),
+              ],
+            ),
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 6,
+              children: [
+                _buildFilterCapsule(
+                  label: '첫·막차',
+                  isSelected: _filterFirstLast,
+                  onTap: () {
+                    setState(() {
+                      _filterFirstLast = !_filterFirstLast;
+                    });
+                  },
+                ),
+                _buildFilterCapsule(
+                  label: '급행',
+                  isSelected: _filterExpress,
+                  onTap: () {
+                    setState(() {
+                      _filterExpress = !_filterExpress;
+                    });
+                  },
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1116,30 +1121,37 @@ class _StationTimetableScreenState extends State<StationTimetableScreen>
           child: Center(
             widthFactor: 1.0,
             heightFactor: 1.0,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
+            child: DecoratedBox(
+              decoration: ShapeDecoration(
                 color: isSelected
                     ? EasySubwayAccessibleColors.surfaceBrandChrome
                     : EasySubwayAccessibleColors.surface,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: isSelected
-                      ? EasySubwayAccessibleColors.primary
-                      : EasySubwayAccessibleColors.line,
-                  width: 1,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(EasySubwayRadius.control),
+                  side: BorderSide(
+                    color: isSelected
+                        ? EasySubwayAccessibleColors.primary
+                        : EasySubwayAccessibleColors.line,
+                    width: 1,
+                  ),
                 ),
               ),
-              child: Text(
-                label,
-                style: TextStyle(
-                  color: isSelected
-                      ? EasySubwayAccessibleColors.primary
-                      : EasySubwayAccessibleColors.secondaryText,
-                  fontSize: 13,
-                  fontWeight: isSelected
-                      ? EasySubwayFontWeight.emphasis
-                      : EasySubwayFontWeight.regular,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: isSelected
+                        ? EasySubwayAccessibleColors.primary
+                        : EasySubwayAccessibleColors.secondaryText,
+                    fontSize: 13,
+                    fontWeight: isSelected
+                        ? EasySubwayFontWeight.emphasis
+                        : EasySubwayFontWeight.regular,
+                  ),
                 ),
               ),
             ),
@@ -1318,47 +1330,68 @@ class _StationTimetableScreenState extends State<StationTimetableScreen>
         _selectedDirectionFilter == direction.name ||
         (_selectedDirectionFilter == null && _directionName == direction.name);
 
-    return ChoiceChip(
-      key: Key('stationTimetableDirection-${direction.name}'),
-      materialTapTargetSize: MaterialTapTargetSize.padded,
-      label: ConstrainedBox(
-        constraints: const BoxConstraints(
-          minWidth: EasySubwayTouchTarget.iconOnly,
-          minHeight: EasySubwayTouchTarget.iconOnly,
+    return Theme(
+      data: Theme.of(context).copyWith(
+        canvasColor: EasySubwayAccessibleColors.surfaceSubtle,
+        chipTheme: Theme.of(context).chipTheme.copyWith(
+          backgroundColor: EasySubwayAccessibleColors.surfaceSubtle,
+          selectedColor: EasySubwayAccessibleColors.surfaceSubtle,
+          surfaceTintColor: Colors.transparent,
         ),
-        child: Align(
-          alignment: Alignment.center,
-          widthFactor: 1.0,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-            child: Text(
-              displayName,
-              textAlign: TextAlign.center,
-              softWrap: true,
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: EasySubwayFontWeight.emphasis,
-                color: EasySubwayAccessibleColors.text,
+      ),
+      child: ChoiceChip(
+        key: Key('stationTimetableDirection-${direction.name}'),
+        materialTapTargetSize: MaterialTapTargetSize.padded,
+        label: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minWidth: EasySubwayTouchTarget.iconOnly,
+            minHeight: EasySubwayTouchTarget.iconOnly,
+          ),
+          child: Align(
+            alignment: Alignment.center,
+            widthFactor: 1.0,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+              child: Text(
+                displayName,
+                textAlign: TextAlign.center,
+                softWrap: true,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: isSelected
+                      ? EasySubwayFontWeight.emphasis
+                      : EasySubwayFontWeight.regular,
+                  color: isSelected
+                      ? EasySubwayAccessibleColors.text
+                      : EasySubwayAccessibleColors.secondaryText,
+                ),
               ),
             ),
           ),
         ),
+        selected: isSelected,
+        onSelected: (_) {
+          setState(() {
+            _directionName = direction.name;
+            _selectedDirectionFilter =
+                _selectedDirectionFilter == direction.name
+                ? null
+                : direction.name;
+          });
+        },
+        color: const WidgetStatePropertyAll(
+          EasySubwayAccessibleColors.surfaceSubtle,
+        ),
+        backgroundColor: EasySubwayAccessibleColors.surfaceSubtle,
+        selectedColor: EasySubwayAccessibleColors.surfaceSubtle,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        pressElevation: 0,
+        side: BorderSide.none,
+        padding: EdgeInsets.zero,
+        labelPadding: EdgeInsets.zero,
+        showCheckmark: false,
       ),
-      selected: isSelected,
-      onSelected: (_) {
-        setState(() {
-          _directionName = direction.name;
-          _selectedDirectionFilter = _selectedDirectionFilter == direction.name
-              ? null
-              : direction.name;
-        });
-      },
-      backgroundColor: Colors.transparent,
-      selectedColor: Colors.transparent,
-      side: BorderSide.none,
-      padding: EdgeInsets.zero,
-      labelPadding: EdgeInsets.zero,
-      showCheckmark: false,
     );
   }
 
@@ -1713,7 +1746,12 @@ class _StationTimetableScreenState extends State<StationTimetableScreen>
       label: departure.semanticLabel,
       child: ExcludeSemantics(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+          padding: EdgeInsets.symmetric(
+            horizontal: MediaQuery.textScalerOf(context).scale(13) > 18
+                ? 12
+                : 16,
+            vertical: 11,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1727,99 +1765,124 @@ class _StationTimetableScreenState extends State<StationTimetableScreen>
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: EasySubwayFontWeight.regular,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                       color: isPast
                           ? EasySubwayAccessibleColors.mutedText
                           : EasySubwayAccessibleColors.text,
                     ),
                   ),
                   if (isFirst)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 5,
-                        vertical: 1.5,
-                      ),
-                      decoration: BoxDecoration(
+                    DecoratedBox(
+                      decoration: ShapeDecoration(
                         color: EasySubwayAccessibleColors.surfaceBrandChrome,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: EasySubwayAccessibleColors.primary,
-                          width: 0.8,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(
+                            EasySubwayRadius.control,
+                          ),
+                          side: const BorderSide(
+                            color: EasySubwayAccessibleColors.primary,
+                            width: 0.8,
+                          ),
                         ),
                       ),
-                      child: const Text(
-                        '첫차',
-                        style: TextStyle(
-                          color: EasySubwayAccessibleColors.primary,
-                          fontSize: 10,
-                          fontWeight: EasySubwayFontWeight.emphasis,
-                          height: 1.1,
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 1.5,
+                        ),
+                        child: Text(
+                          '첫차',
+                          style: TextStyle(
+                            color: EasySubwayAccessibleColors.primary,
+                            fontSize: 10,
+                            fontWeight: EasySubwayFontWeight.emphasis,
+                            height: 1.1,
+                          ),
                         ),
                       ),
                     ),
                   if (isLast)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 5,
-                        vertical: 1.5,
-                      ),
-                      decoration: BoxDecoration(
+                    DecoratedBox(
+                      decoration: ShapeDecoration(
                         color: EasySubwayAccessibleColors.surfaceSubtle,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: EasySubwayAccessibleColors.red,
-                          width: 0.8,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(
+                            EasySubwayRadius.control,
+                          ),
+                          side: const BorderSide(
+                            color: EasySubwayAccessibleColors.red,
+                            width: 0.8,
+                          ),
                         ),
                       ),
-                      child: const Text(
-                        '막차',
-                        style: TextStyle(
-                          color: EasySubwayAccessibleColors.red,
-                          fontSize: 10,
-                          fontWeight: EasySubwayFontWeight.emphasis,
-                          height: 1.1,
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 1.5,
+                        ),
+                        child: Text(
+                          '막차',
+                          style: TextStyle(
+                            color: EasySubwayAccessibleColors.red,
+                            fontSize: 10,
+                            fontWeight: EasySubwayFontWeight.emphasis,
+                            height: 1.1,
+                          ),
                         ),
                       ),
                     ),
                   if (departure.isExpress)
                     ServicePatternBadge(departure: departure),
-                  if (isNext)
-                    Builder(
-                      builder: (context) {
-                        final countdown = _formatStationDepartureCountdown(
-                          departure.seconds,
-                          effectiveNow,
-                        );
-                        final isImminent =
-                            countdown == '곧 도착' || countdown == '진입';
-                        final isWarning =
-                            !isImminent &&
-                            (countdown == '1분 뒤 도착' ||
-                                countdown == '2분 뒤 도착' ||
-                                countdown == '3분 뒤 도착' ||
-                                countdown.startsWith('1분') ||
-                                countdown.startsWith('2분') ||
-                                countdown.startsWith('3분'));
-                        final Color countdownColor = isImminent
-                            ? EasySubwayColorPrimitives.statusDanger
-                            : (isWarning
-                                  ? EasySubwayAccessibleColors.amber
-                                  : EasySubwayAccessibleColors.secondaryText);
-                        final FontWeight countdownWeight =
-                            (isImminent || isWarning)
-                            ? EasySubwayFontWeight.emphasis
-                            : EasySubwayFontWeight.regular;
-                        return Text(
-                          countdown,
-                          style: TextStyle(
-                            color: countdownColor,
-                            fontSize: 13,
-                            fontWeight: countdownWeight,
-                          ),
-                        );
-                      },
-                    ),
                 ],
               ),
+              if (isNext)
+                Builder(
+                  builder: (context) {
+                    final countdown = _formatStationDepartureCountdown(
+                      departure.seconds,
+                      effectiveNow,
+                    );
+                    final isImminent = countdown == '곧 도착' || countdown == '진입';
+                    final isWarning =
+                        !isImminent &&
+                        (countdown == '1분 뒤 도착' ||
+                            countdown == '2분 뒤 도착' ||
+                            countdown == '3분 뒤 도착' ||
+                            countdown.startsWith('1분') ||
+                            countdown.startsWith('2분') ||
+                            countdown.startsWith('3분'));
+                    final Color countdownColor = isImminent
+                        ? EasySubwayColorPrimitives.statusDanger
+                        : (isWarning
+                              ? EasySubwayAccessibleColors.amber
+                              : EasySubwayAccessibleColors.secondaryText);
+                    final FontWeight countdownWeight = (isImminent || isWarning)
+                        ? EasySubwayFontWeight.emphasis
+                        : EasySubwayFontWeight.regular;
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 3),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            countdown,
+                            maxLines: 1,
+                            style: TextStyle(
+                              color: countdownColor,
+                              fontSize: 13,
+                              fontWeight: countdownWeight,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
               const SizedBox(height: 3),
               Text(
                 dest,

@@ -43,34 +43,43 @@ class JourneyCriterionTabBar extends StatelessWidget {
           bottom: BorderSide(color: EasySubwayAccessibleColors.line),
         ),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Expanded(
-            child: Wrap(
-              spacing: EasySubwaySpacing.lg,
-              children: [
-                for (final tab in tabs)
-                  _tab(
-                    key: Key('journey-criterion-${tab.criterion.name}'),
-                    label: tab.label,
-                    selected: tab.criterion == selected,
-                    onTap: switch (onSelect) {
-                      final select? => () => select(tab),
-                      null => null,
-                    },
-                  ),
-              ],
-            ),
-          ),
-          _tab(
-            key: const Key('journey-last-train-tab'),
-            label: '막차',
-            icon: Icons.schedule,
-            selected: lastTrainSelected,
-            onTap: onLastTrain,
-          ),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isScaledUp = MediaQuery.textScalerOf(context).scale(17) > 22;
+          final innerSpacing = (!isScaledUp && constraints.maxWidth >= 340)
+              ? EasySubwaySpacing.sm
+              : EasySubwaySpacing.lg;
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Wrap(
+                  spacing: innerSpacing,
+                  children: [
+                    for (final tab in tabs)
+                      _tab(
+                        key: Key('journey-criterion-${tab.criterion.name}'),
+                        label: tab.label,
+                        selected: tab.criterion == selected,
+                        onTap: switch (onSelect) {
+                          final select? => () => select(tab),
+                          null => null,
+                        },
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: EasySubwaySpacing.sm),
+              _tab(
+                key: const Key('journey-last-train-tab'),
+                label: '막차',
+                icon: Icons.schedule,
+                selected: lastTrainSelected,
+                onTap: onLastTrain,
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -168,6 +177,7 @@ class JourneyResultSummaryView extends StatelessWidget {
     height: 1.2,
     fontWeight: EasySubwayFontWeight.emphasis,
     color: EasySubwayAccessibleColors.text,
+    fontFeatures: [FontFeature.tabularFigures()],
   );
   static const _unit = TextStyle(
     fontSize: 20,
@@ -177,6 +187,7 @@ class JourneyResultSummaryView extends StatelessWidget {
   static const _line = TextStyle(
     fontSize: 18,
     color: EasySubwayAccessibleColors.text,
+    fontFeatures: [FontFeature.tabularFigures()],
   );
 
   @override
@@ -232,18 +243,22 @@ class JourneyResultSummaryView extends StatelessWidget {
         if (showStairFree) ...[
           const SizedBox(height: 8),
           ExcludeSemantics(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
+            child: DecoratedBox(
+              decoration: ShapeDecoration(
                 color: EasySubwayAccessibleColors.statusSuccessSurface,
-                borderRadius: BorderRadius.circular(4),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(EasySubwayRadius.control),
+                ),
               ),
-              child: const Text(
-                journeyStairFreeCategoryLabel,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: EasySubwayFontWeight.emphasis,
-                  color: EasySubwayAccessibleColors.mint,
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                child: Text(
+                  journeyStairFreeCategoryLabel,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: EasySubwayFontWeight.emphasis,
+                    color: EasySubwayAccessibleColors.mint,
+                  ),
                 ),
               ),
             ),
@@ -280,10 +295,12 @@ class JourneySegmentBar extends StatelessWidget {
     fontSize: 13,
     fontWeight: EasySubwayFontWeight.markGlyph,
     color: EasySubwayColorPrimitives.neutralWhite,
+    fontFeatures: [FontFeature.tabularFigures()],
   );
   static const _timeStyle = TextStyle(
     fontSize: 15,
     color: EasySubwayAccessibleColors.text,
+    fontFeatures: [FontFeature.tabularFigures()],
   );
   static const _stationStyle = TextStyle(
     fontSize: 15,

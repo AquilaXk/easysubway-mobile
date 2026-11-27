@@ -41,11 +41,13 @@ class FacilityReportStatusPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
+    return DecoratedBox(
+      decoration: ShapeDecoration(
         color: EasySubwayAccessibleColors.surface,
-        borderRadius: facilityReportCardRadius,
-        border: Border.all(color: EasySubwayAccessibleColors.line),
+        shape: RoundedRectangleBorder(
+          borderRadius: facilityReportCardRadius,
+          side: const BorderSide(color: EasySubwayAccessibleColors.line),
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -195,22 +197,34 @@ class FacilityReportSectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return ColoredBox(
       color: EasySubwayAccessibleColors.scaffoldSurface,
-      child: SizedBox(
-        width: double.infinity,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 10),
-          child: Semantics(
-            header: true,
-            child: Text(
-              title,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: EasySubwayAccessibleColors.secondaryText,
-                fontWeight: EasySubwayFontWeight.emphasis,
-                height: 1.25,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Divider(
+            height: 1,
+            thickness: 1,
+            color: EasySubwayAccessibleColors.borderSubtle,
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
+            child: Semantics(
+              header: true,
+              child: Text(
+                title,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: EasySubwayAccessibleColors.secondaryText,
+                  fontWeight: EasySubwayFontWeight.emphasis,
+                  height: 1.25,
+                ),
               ),
             ),
           ),
-        ),
+          const Divider(
+            height: 1,
+            thickness: 1,
+            color: EasySubwayAccessibleColors.borderSubtle,
+          ),
+        ],
       ),
     );
   }
@@ -250,13 +264,19 @@ class FacilityReportTypeRow extends StatelessWidget {
           enabled: onTap != null,
           minVerticalPadding: 12,
           contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-          tileColor: EasySubwayAccessibleColors.surface,
-          leading: Icon(option.icon, color: textColor, size: 26),
+          tileColor: selected
+              ? EasySubwayAccessibleColors.surfaceBrandChrome
+              : EasySubwayAccessibleColors.surface,
+          leading: Icon(option.icon, color: textColor, size: 24),
           title: Text(
             option.label,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyLarge?.copyWith(color: textColor, height: 1.25),
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+              color: textColor,
+              fontWeight: selected
+                  ? EasySubwayFontWeight.emphasis
+                  : EasySubwayFontWeight.regular,
+              height: 1.25,
+            ),
           ),
           trailing: selected
               ? const Icon(

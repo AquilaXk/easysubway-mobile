@@ -66,56 +66,68 @@ class NewNotificationBar extends StatelessWidget {
               ),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 48),
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 14, right: 22),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.notifications_none,
-                        size: 20,
-                        color: EasySubwayAccessibleColors.noticeBarAccent,
+                child: Builder(
+                  builder: (context) {
+                    final isScaledUp =
+                        MediaQuery.textScalerOf(context).scale(15) > 20;
+                    return Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: isScaledUp ? 10 : 8,
                       ),
-                      const SizedBox(width: 10),
-                      const Expanded(
-                        child: Text(
-                          '새로운 알림이 있어요',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: EasySubwayAccessibleColors.noticeBarText,
-                            fontSize: 15,
-                            fontWeight: EasySubwayFontWeight.emphasis,
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.notifications_none,
+                            size: 20,
+                            color: EasySubwayAccessibleColors.noticeBarAccent,
                           ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      IntrinsicWidth(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: const [
-                            Text(
-                              '알림 보기',
-                              style: TextStyle(
-                                color:
-                                    EasySubwayAccessibleColors.noticeBarAccent,
-                                fontSize: 13,
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              '새로운 알림이 있어요',
+                              maxLines: isScaledUp ? 2 : 1,
+                              softWrap: isScaledUp,
+                              overflow: isScaledUp
+                                  ? TextOverflow.visible
+                                  : TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: EasySubwayAccessibleColors.noticeBarText,
+                                fontSize: 15,
                                 fontWeight: EasySubwayFontWeight.emphasis,
                               ),
                             ),
-                            SizedBox(height: 3),
-                            SizedBox(
-                              height: 1,
-                              child: ColoredBox(
-                                color:
-                                    EasySubwayAccessibleColors.noticeBarAccent,
-                              ),
+                          ),
+                          const SizedBox(width: 10),
+                          IntrinsicWidth(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: const [
+                                Text(
+                                  '알림 보기',
+                                  style: TextStyle(
+                                    color: EasySubwayAccessibleColors
+                                        .noticeBarAccent,
+                                    fontSize: 13,
+                                    fontWeight: EasySubwayFontWeight.emphasis,
+                                  ),
+                                ),
+                                SizedBox(height: 3),
+                                SizedBox(
+                                  height: 1,
+                                  child: ColoredBox(
+                                    color: EasySubwayAccessibleColors
+                                        .noticeBarAccent,
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
               ),
             ),

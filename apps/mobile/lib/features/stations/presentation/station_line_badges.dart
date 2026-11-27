@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../accessible_design.dart';
 import '../../../core/ui/line_mark.dart';
+import '../../../design_tokens.dart';
 import '../domain/station_line.dart';
 
 class StationLineBadges extends StatelessWidget {
@@ -75,6 +76,12 @@ class StationLineBadge extends StatelessWidget {
       );
       final cachePx = (markSize * MediaQuery.devicePixelRatioOf(context))
           .round();
+      Widget buildFallbackMark() => LineMark(
+        label: badgeText,
+        color: line.badgeColor,
+        size: size,
+        maxTextScale: maxTextScale,
+      );
       final image = Image.asset(
         assetPath,
         width: markSize,
@@ -83,6 +90,13 @@ class StationLineBadge extends StatelessWidget {
         filterQuality: FilterQuality.medium,
         cacheWidth: cachePx,
         cacheHeight: cachePx,
+        frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+          if (wasSynchronouslyLoaded || frame != null) {
+            return child;
+          }
+          return buildFallbackMark();
+        },
+        errorBuilder: (context, error, stackTrace) => buildFallbackMark(),
       );
       return SizedBox(
         key: Key('stationLineBadge-${line.id}'),
@@ -136,7 +150,7 @@ class StationLineBadgeTab extends StatelessWidget {
       child: InkWell(
         key: Key('stationLineBadgeTab-${line.id}'),
         onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(EasySubwayRadius.control),
         child: SizedBox(
           height: 48,
           child: ConstrainedBox(
@@ -154,15 +168,21 @@ class StationLineBadgeTab extends StatelessWidget {
                     ),
                   ),
                   Positioned(
-                    bottom: 2,
-                    child: Container(
-                      width: isSingleChar ? 30 : 42,
-                      height: 2,
-                      decoration: BoxDecoration(
-                        color: selected
-                            ? EasySubwayAccessibleColors.interactionPrimary
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(1),
+                    bottom: 1,
+                    child: SizedBox(
+                      width: isSingleChar ? 32 : 44,
+                      height: 3,
+                      child: DecoratedBox(
+                        decoration: ShapeDecoration(
+                          color: selected
+                              ? lineInkOnWhite(line.badgeColor)
+                              : Colors.transparent,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(
+                              EasySubwayRadius.control,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),

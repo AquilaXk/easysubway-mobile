@@ -155,7 +155,7 @@ class NearbyPanelColumns extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (var index = 0; index < columns.length; index++) ...[
-            if (index > 0) const SizedBox(width: EasySubwaySpacing.md),
+            if (index > 0) const SizedBox(width: EasySubwaySpacing.sm),
             Expanded(
               child: _NearbyDirectionCard(
                 column: columns[index],
@@ -197,11 +197,9 @@ class _NearbyDirectionCard extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              EasySubwaySpacing.lg,
-              EasySubwaySpacing.md,
-              EasySubwaySpacing.md,
-              EasySubwaySpacing.md,
+            padding: const EdgeInsets.symmetric(
+              horizontal: 10,
+              vertical: EasySubwaySpacing.md,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -212,7 +210,7 @@ class _NearbyDirectionCard extends StatelessWidget {
                     showChevron: onTap != null,
                   ),
                   const Divider(
-                    height: EasySubwaySpacing.lg,
+                    height: EasySubwaySpacing.md,
                     color: EasySubwayAccessibleColors.borderSubtle,
                   ),
                 ],
