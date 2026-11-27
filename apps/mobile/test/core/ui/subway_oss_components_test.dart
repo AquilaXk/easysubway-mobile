@@ -1,0 +1,284 @@
+import 'dart:io' show Directory, File;
+import 'dart:ui' as ui;
+
+import 'package:easysubway_mobile/accessible_design.dart';
+import 'package:easysubway_mobile/core/ui/app_svg_icon.dart';
+import 'package:easysubway_mobile/core/ui/subway_badge.dart';
+import 'package:easysubway_mobile/core/ui/subway_segmented_tabs.dart';
+import 'package:easysubway_mobile/core/ui/subway_tile_group.dart';
+import 'package:easysubway_mobile/features/journey/presentation/result/journey_result_view_model.dart';
+import 'package:easysubway_mobile/features/journey/presentation/result/journey_result_widgets.dart';
+import 'package:easysubway_mobile/features/network_map/presentation/nearby_direction_title.dart';
+import 'package:easysubway_mobile/features/network_map/presentation/nearby_timetable_panel.dart';
+import 'package:easysubway_mobile/generated/journey_v3/journey_v3_contract.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  testWidgets('AppSvgIcon.tabler가 vendored Tabler SVG를 렌더한다', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: Row(
+            children: [
+              AppSvgIcon.tabler('wheelchair'),
+              AppSvgIcon.tabler('walk'),
+              AppSvgIcon.tabler('train'),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(find.byType(SvgPicture), findsNWidgets(3));
+  });
+
+  testWidgets('SubwayBadge 변형이 라벨과 Tabler 아이콘을 함께 표시한다', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              SubwayBadge.good(label: '계단 없는 경로', iconName: 'wheelchair'),
+              SubwayBadge.primary(label: '추천'),
+              SubwayBadge.warn(label: '점검'),
+              SubwayBadge.danger(label: '고장'),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(find.text('계단 없는 경로'), findsOneWidget);
+    expect(find.text('추천'), findsOneWidget);
+    expect(find.byType(SvgPicture), findsOneWidget);
+  });
+
+  testWidgets('SubwayTileGroup과 SubwayTile은 최소 터치 높이와 탭 콜백을 지킨다', (
+    tester,
+  ) async {
+    var tapped = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SubwayTileGroup(
+            header: '경로 안내',
+            children: [
+              SubwayTile(
+                leadingIconName: 'clock',
+                title: '출발 시각 선택',
+                subtitle: '지금 또는 예약 시각',
+                onTap: () => tapped = true,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(
+      tester.getSize(find.byType(SubwayTile)).height,
+      greaterThanOrEqualTo(52),
+    );
+    await tester.tap(find.text('출발 시각 선택'));
+    expect(tapped, isTrue);
+  });
+
+  testWidgets('SubwaySegmentedTabs는 Semantics selected와 2.0배 줄바꿈을 유지한다', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    var current = 'standard';
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2.0)),
+          child: StatefulBuilder(
+            builder: (context, setState) => Scaffold(
+              body: SubwaySegmentedTabs<String>(
+                minHeight: 60,
+                options: const [
+                  SubwaySegmentOption(
+                    value: 'slow',
+                    label: '느린 걸음',
+                    iconName: 'accessible',
+                    itemKey: Key('seg-slow'),
+                  ),
+                  SubwaySegmentOption(
+                    value: 'standard',
+                    label: '표준 걸음',
+                    iconName: 'walk',
+                    itemKey: Key('seg-standard'),
+                  ),
+                ],
+                selectedValue: current,
+                onChanged: (value) => setState(() => current = value),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(
+      tester
+          .getSemantics(find.byKey(const Key('seg-standard')))
+          .flagsCollection
+          .isSelected,
+      ui.Tristate.isTrue,
+    );
+    await tester.tap(find.byKey(const Key('seg-slow')));
+    await tester.pump();
+    expect(current, 'slow');
+    expect(tester.takeException(), isNull);
+    semantics.dispose();
+  });
+
+  testWidgets('JourneySegmentBar 도보 구간은 60초 이상이면 도보 아이콘 배지를 표시한다', (
+    tester,
+  ) async {
+    final now = DateTime.utc(2026, 11, 27, 5, 0);
+    final vm = JourneyResultViewModel.fromJourney(
+      Journey(
+        journeyId: 'j-walk',
+        status: JourneyStatus.found,
+        planSource: JourneyPlanSource.serverTimetableRaptor,
+        plannedDepartureTime: now,
+        plannedArrivalTime: now.add(const Duration(minutes: 15)),
+        realtimeDepartureTime: null,
+        realtimeArrivalTime: null,
+        durationSeconds: 900,
+        transferCount: 0,
+        walkingDistanceMeters: 200,
+        fare: const JourneyFare(
+          status: JourneyFareStatus.available,
+          adultCardWon: 1400,
+          sourceSnapshotIds: [],
+        ),
+        timeSource: JourneyTimeSource.timetable,
+        accessibility: const JourneyAccessibility(
+          result: JourneyAccessibilityResult.verified,
+          stairFree: true,
+          reasonCodes: [],
+        ),
+        legs: [
+          const JourneyEntryLeg(
+            fromStationId: 'st-sadang',
+            durationSeconds: 180,
+          ),
+          JourneyRideLeg(
+            lineId: '2',
+            tripId: 't-2',
+            directionStationId: 'st-gangnam',
+            fromStationId: 'st-sadang',
+            toStationId: 'st-gangnam',
+            plannedDepartureTime: now.add(const Duration(minutes: 3)),
+            plannedArrivalTime: now.add(const Duration(minutes: 13)),
+            realtimeDepartureTime: null,
+            realtimeArrivalTime: null,
+            servicePattern: JourneyServicePattern.local,
+            stops: [
+              JourneyRideStop(
+                stationId: 'st-sadang',
+                plannedArrivalTime: null,
+                plannedDepartureTime: now.add(const Duration(minutes: 3)),
+                realtimeArrivalTime: null,
+                realtimeDepartureTime: null,
+              ),
+              JourneyRideStop(
+                stationId: 'st-gangnam',
+                plannedArrivalTime: now.add(const Duration(minutes: 13)),
+                plannedDepartureTime: null,
+                realtimeArrivalTime: null,
+                realtimeDepartureTime: null,
+              ),
+            ],
+          ),
+          const JourneyExitLeg(
+            fromStationId: 'st-gangnam',
+            durationSeconds: 120,
+          ),
+        ],
+      ),
+      stationName: (id) => id == 'st-sadang' ? '사당' : '강남',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.all(16),
+            child: JourneySegmentBar(
+              semanticsLabel: vm.segmentsSemanticsLabel,
+              segments: vm.segments,
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.byType(SvgPicture), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('NearbyTimetablePanel은 3분 초과 시간표 카운트다운에 빨강 경고색을 쓰지 않는다', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: NearbyTimetablePanel(
+            data: const NearbyTimetablePanelData(
+              directions: [
+                NearbyTimetableDirectionData(
+                  name: '성수',
+                  departures: [
+                    NearbyTimetableDepartureData(
+                      directionName: '성수',
+                      destination: '성수',
+                      timeLabel: '13:00',
+                      seconds: 13 * 3600,
+                      semanticLabel: '성수 방면 성수행 13:00 출발',
+                      isExpress: false,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            leftName: '건대입구',
+            rightName: '왕십리',
+            expressBadgeBuilder: () => const SizedBox.shrink(),
+            now: DateTime.utc(2026, 11, 27, 0, 0),
+          ),
+        ),
+      ),
+    );
+    final countdownText = tester.widget<Text>(find.text('4시간'));
+    expect(countdownText.style?.color, NearbyArrivalRow.calmEtaStyle.color);
+    expect(
+      countdownText.style?.color,
+      isNot(EasySubwayAccessibleColors.statusDestructive),
+    );
+  });
+
+  test('lib/에서 참조하는 모든 AppSvgIcon.tabler 자산이 실제로 존재한다', () {
+    final pattern = RegExp(r"AppSvgIcon\.tabler\(\s*'([^']+)'");
+    final referenced = <String>{};
+    for (final entity in Directory('lib').listSync(recursive: true)) {
+      if (entity is! File || !entity.path.endsWith('.dart')) continue;
+      final content = entity.readAsStringSync();
+      for (final match in pattern.allMatches(content)) {
+        referenced.add(match.group(1)!);
+      }
+    }
+    expect(referenced, isNotEmpty);
+    final missing = <String>[];
+    for (final name in referenced) {
+      final svgFile = File('assets/icons/tabler/$name.svg');
+      if (!svgFile.existsSync() ||
+          !svgFile.readAsStringSync().contains('<svg')) {
+        missing.add(name);
+      }
+    }
+    expect(
+      missing,
+      isEmpty,
+      reason: 'Missing vendored Tabler SVG assets: $missing',
+    );
+  });
+}
