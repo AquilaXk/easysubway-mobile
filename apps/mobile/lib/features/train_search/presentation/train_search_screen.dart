@@ -384,20 +384,17 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
     required bool isDeparture,
   }) {
     final stackField = MediaQuery.textScalerOf(context).scale(16) > 26;
-    final leadingIcon = SizedBox(
-      width: 24,
-      height: 24,
-      child: Center(
-        child: SvgPicture.asset(
-          isDeparture ? 'assets/icons/depart.svg' : 'assets/icons/arrive.svg',
-          width: 22,
-          height: 22,
-          colorFilter: ColorFilter.mode(
-            isDeparture
-                ? EasySubwayAccessibleColors.mint
-                : EasySubwayAccessibleColors.red,
-            BlendMode.srcIn,
-          ),
+    final leadingIcon = Padding(
+      padding: const EdgeInsets.all(1),
+      child: SvgPicture.asset(
+        isDeparture ? 'assets/icons/depart.svg' : 'assets/icons/arrive.svg',
+        width: 22,
+        height: 22,
+        colorFilter: ColorFilter.mode(
+          isDeparture
+              ? EasySubwayAccessibleColors.mint
+              : EasySubwayAccessibleColors.red,
+          BlendMode.srcIn,
         ),
       ),
     );
