@@ -20,18 +20,25 @@ const Size kStationPopoverDesignSize = Size(232, 168);
 const Offset kStationPopoverTailTip = Offset(116, 168);
 
 const Offset _fanPivot = Offset(116, 114);
-const double _outerFanRadius = 109;
-const double _innerFanRadius = 54;
+const Offset _compactFanPivot = Offset(116, 126);
+const double _outerFanRadius = 108.5;
+const double _innerFanRadius = 53.5;
 const double _outerBubbleRadius = 113;
-const double _hubTop = 104;
-const double _hubBottom = 156;
-const double _hubLeft = 4;
-const double _hubRight = 228;
-const double _tailHalfBase = 9;
+const double _wedgeCornerRadius = 5.0;
+const double _hubTop = 105;
+const double _hubBottom = 152;
+const double _hubLeft = 3.4;
+const double _hubRight = 228.6;
+const double _tailHalfBase = 12;
 const double _hitBoxWidth = 54;
 const double _hitBoxHeight = 50;
 
 double _degToRad(double degrees) => degrees * (math.pi / 180.0);
+
+Offset _polar(Offset center, double radius, double angleRad) => Offset(
+  center.dx + radius * math.cos(angleRad),
+  center.dy + radius * math.sin(angleRad),
+);
 
 class _FanSlotSpec {
   const _FanSlotSpec({
@@ -68,28 +75,84 @@ class _FanSlotSpec {
 
   double get midRad => _degToRad(startDeg + sweepDeg / 2);
 
-  Offset get center {
-    const midRadius = 84.5;
-    return Offset(
-      _fanPivot.dx + midRadius * math.cos(midRad),
-      _fanPivot.dy + midRadius * math.sin(midRad),
-    );
+  Offset centerFor(Offset pivot) {
+    const midRadius = 83.5;
+    return _polar(pivot, midRadius, midRad);
   }
 
-  Path buildWedgePath() {
-    final outerRect = Rect.fromCircle(
-      center: _fanPivot,
-      radius: _outerFanRadius,
-    );
-    final innerRect = Rect.fromCircle(
-      center: _fanPivot,
-      radius: _innerFanRadius,
-    );
+  Path buildWedgePath(Offset pivot) {
+    final outerRect = Rect.fromCircle(center: pivot, radius: _outerFanRadius);
+    final innerRect = Rect.fromCircle(center: pivot, radius: _innerFanRadius);
     final startRad = _degToRad(startDeg);
     final sweepRad = _degToRad(sweepDeg);
+    final endRad = startRad + sweepRad;
+    final outerInset = _wedgeCornerRadius / _outerFanRadius;
+    final innerInset = _wedgeCornerRadius / _innerFanRadius;
+
+    final pOutStart = _polar(pivot, _outerFanRadius, startRad);
+    final pOutStartInset = _polar(
+      pivot,
+      _outerFanRadius,
+      startRad + outerInset,
+    );
+    final pOutEnd = _polar(pivot, _outerFanRadius, endRad);
+    final pOutEndInsetRad = _polar(
+      pivot,
+      _outerFanRadius - _wedgeCornerRadius,
+      endRad,
+    );
+    final pInEnd = _polar(pivot, _innerFanRadius, endRad);
+    final pInEndInset = _polar(pivot, _innerFanRadius, endRad - innerInset);
+    final pInEndInsetRad = _polar(
+      pivot,
+      _innerFanRadius + _wedgeCornerRadius,
+      endRad,
+    );
+    final pInStart = _polar(pivot, _innerFanRadius, startRad);
+    final pInStartInsetRad = _polar(
+      pivot,
+      _innerFanRadius + _wedgeCornerRadius,
+      startRad,
+    );
+
     return Path()
-      ..arcTo(outerRect, startRad, sweepRad, true)
-      ..arcTo(innerRect, startRad + sweepRad, -sweepRad, false)
+      ..moveTo(pOutStartInset.dx, pOutStartInset.dy)
+      ..arcTo(
+        outerRect,
+        startRad + outerInset,
+        sweepRad - 2 * outerInset,
+        false,
+      )
+      ..quadraticBezierTo(
+        pOutEnd.dx,
+        pOutEnd.dy,
+        pOutEndInsetRad.dx,
+        pOutEndInsetRad.dy,
+      )
+      ..lineTo(pInEndInsetRad.dx, pInEndInsetRad.dy)
+      ..quadraticBezierTo(pInEnd.dx, pInEnd.dy, pInEndInset.dx, pInEndInset.dy)
+      ..arcTo(
+        innerRect,
+        endRad - innerInset,
+        -(sweepRad - 2 * innerInset),
+        false,
+      )
+      ..quadraticBezierTo(
+        pInStart.dx,
+        pInStart.dy,
+        pInStartInsetRad.dx,
+        pInStartInsetRad.dy,
+      )
+      ..lineTo(
+        _polar(pivot, _outerFanRadius - _wedgeCornerRadius, startRad).dx,
+        _polar(pivot, _outerFanRadius - _wedgeCornerRadius, startRad).dy,
+      )
+      ..quadraticBezierTo(
+        pOutStart.dx,
+        pOutStart.dy,
+        pOutStartInset.dx,
+        pOutStartInset.dy,
+      )
       ..close();
   }
 }
@@ -145,60 +208,115 @@ const List<_FanSlotSpec> _fanSlots = [
   ),
 ];
 
+Offset _pivotFor({required bool hasStationActions}) =>
+    hasStationActions ? _fanPivot : _compactFanPivot;
+
+void _appendSpeechTail(
+  Path path, {
+  required double bottomY,
+  required double tailCx,
+  required double tailTipY,
+}) {
+  final tailHeight = tailTipY - bottomY;
+  path
+    ..lineTo(tailCx + _tailHalfBase, bottomY)
+    ..cubicTo(
+      tailCx + _tailHalfBase * 0.52,
+      bottomY,
+      tailCx + 3.2,
+      bottomY + tailHeight * 0.48,
+      tailCx + 0.9,
+      tailTipY - 1.1,
+    )
+    ..quadraticBezierTo(tailCx, tailTipY, tailCx - 0.9, tailTipY - 1.1)
+    ..cubicTo(
+      tailCx - 3.2,
+      bottomY + tailHeight * 0.48,
+      tailCx - _tailHalfBase * 0.52,
+      bottomY,
+      tailCx - _tailHalfBase,
+      bottomY,
+    );
+}
+
 Path _buildUnifiedBubblePath({required bool hasStationActions}) {
-  final outerRect = Rect.fromCircle(
-    center: _fanPivot,
-    radius: _outerBubbleRadius,
-  );
-  const bgStartDeg = -174.0;
-  const bgSweepDeg = 168.0;
+  final pivot = _pivotFor(hasStationActions: hasStationActions);
+  final outerRect = Rect.fromCircle(center: pivot, radius: _outerBubbleRadius);
+  final bgStartDeg = hasStationActions ? -175.0 : -173.0;
+  final bgSweepDeg = hasStationActions ? 170.0 : 166.0;
   final startRad = _degToRad(bgStartDeg);
   final sweepRad = _degToRad(bgSweepDeg);
   final endRad = startRad + sweepRad;
-  final leftShoulderX = _fanPivot.dx + _outerBubbleRadius * math.cos(startRad);
-  final leftShoulderY = _fanPivot.dy + _outerBubbleRadius * math.sin(startRad);
-  final rightShoulderX = _fanPivot.dx + _outerBubbleRadius * math.cos(endRad);
-  final rightShoulderY = _fanPivot.dy + _outerBubbleRadius * math.sin(endRad);
+  final leftShoulderX = pivot.dx + _outerBubbleRadius * math.cos(startRad);
+  final leftShoulderY = pivot.dy + _outerBubbleRadius * math.sin(startRad);
+  final rightShoulderX = pivot.dx + _outerBubbleRadius * math.cos(endRad);
+  final rightShoulderY = pivot.dy + _outerBubbleRadius * math.sin(endRad);
 
   final tailCx = kStationPopoverTailTip.dx;
   final tailTipY = kStationPopoverTailTip.dy;
-  const cornerR = EasySubwayRadius.control;
+  const dockCornerR = 14.0;
 
   final path = Path()..arcTo(outerRect, startRad, sweepRad, true);
 
   if (hasStationActions) {
     path
-      ..lineTo(_hubRight, _hubBottom - cornerR)
+      ..cubicTo(
+        rightShoulderX + 0.1,
+        rightShoulderY + 12,
+        _hubRight,
+        _hubBottom - 20,
+        _hubRight,
+        _hubBottom - dockCornerR,
+      )
       ..quadraticBezierTo(
         _hubRight,
         _hubBottom,
-        _hubRight - cornerR,
+        _hubRight - dockCornerR,
         _hubBottom,
-      )
-      ..lineTo(tailCx + _tailHalfBase, _hubBottom)
-      ..lineTo(tailCx, tailTipY)
-      ..lineTo(tailCx - _tailHalfBase, _hubBottom)
-      ..lineTo(_hubLeft + cornerR, _hubBottom)
-      ..quadraticBezierTo(_hubLeft, _hubBottom, _hubLeft, _hubBottom - cornerR)
-      ..lineTo(leftShoulderX, leftShoulderY);
-  } else {
-    const compactBottom = _hubBottom - 6;
-    const shoulderTangentLead = 34.0;
+      );
+    _appendSpeechTail(
+      path,
+      bottomY: _hubBottom,
+      tailCx: tailCx,
+      tailTipY: tailTipY,
+    );
     path
-      ..cubicTo(
-        rightShoulderX - math.sin(endRad) * shoulderTangentLead,
-        rightShoulderY + math.cos(endRad) * shoulderTangentLead,
-        tailCx + _tailHalfBase + 46,
-        compactBottom,
-        tailCx + _tailHalfBase + 16,
-        compactBottom,
+      ..lineTo(_hubLeft + dockCornerR, _hubBottom)
+      ..quadraticBezierTo(
+        _hubLeft,
+        _hubBottom,
+        _hubLeft,
+        _hubBottom - dockCornerR,
       )
-      ..lineTo(tailCx + _tailHalfBase, compactBottom)
-      ..lineTo(tailCx, tailTipY)
-      ..lineTo(tailCx - _tailHalfBase, compactBottom)
-      ..lineTo(tailCx - _tailHalfBase - 16, compactBottom)
       ..cubicTo(
-        tailCx - _tailHalfBase - 46,
+        _hubLeft,
+        _hubBottom - 20,
+        leftShoulderX - 0.1,
+        leftShoulderY + 12,
+        leftShoulderX,
+        leftShoulderY,
+      );
+  } else {
+    const compactBottom = 148.0;
+    const shoulderTangentLead = 28.0;
+    path.cubicTo(
+      rightShoulderX - math.sin(endRad) * shoulderTangentLead,
+      rightShoulderY + math.cos(endRad) * shoulderTangentLead,
+      tailCx + _tailHalfBase + 44,
+      compactBottom,
+      tailCx + _tailHalfBase + 14,
+      compactBottom,
+    );
+    _appendSpeechTail(
+      path,
+      bottomY: compactBottom,
+      tailCx: tailCx,
+      tailTipY: tailTipY,
+    );
+    path
+      ..lineTo(tailCx - _tailHalfBase - 14, compactBottom)
+      ..cubicTo(
+        tailCx - _tailHalfBase - 44,
         compactBottom,
         leftShoulderX + math.sin(startRad) * shoulderTangentLead,
         leftShoulderY - math.cos(startRad) * shoulderTangentLead,
@@ -251,10 +369,13 @@ class StationPopoverMenu extends StatelessWidget {
     final name = stationName?.trim() ?? '';
     final hasStationName = name.isNotEmpty;
     final hasStationActions = onRealtime != null || onTimetable != null;
+    final pivot = _pivotFor(hasStationActions: hasStationActions);
     final bubblePath = _buildUnifiedBubblePath(
       hasStationActions: hasStationActions,
     );
-    final wedgePaths = [for (final spec in _fanSlots) spec.buildWedgePath()];
+    final wedgePaths = [
+      for (final spec in _fanSlots) spec.buildWedgePath(pivot),
+    ];
 
     return Semantics(
       container: true,
@@ -299,12 +420,13 @@ class StationPopoverMenu extends StatelessWidget {
                         ),
                       ),
                     ),
-                    for (final spec in _fanSlots) _buildFanSlotButton(spec),
+                    for (final spec in _fanSlots)
+                      _buildFanSlotButton(spec, pivot),
                     if (hasStationName)
                       Positioned(
-                        left: _fanPivot.dx - 44,
-                        top: hasStationActions ? 74 : 90,
-                        width: 88,
+                        left: pivot.dx - 46,
+                        top: hasStationActions ? 76 : 96,
+                        width: 92,
                         height: 24,
                         child: IgnorePointer(
                           child: ExcludeSemantics(
@@ -315,9 +437,9 @@ class StationPopoverMenu extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(
-                                  color: EasySubwayAccessibleColors
-                                      .contentSecondary,
-                                  fontSize: 12,
+                                  color:
+                                      EasySubwayAccessibleColors.contentPrimary,
+                                  fontSize: 13,
                                   fontWeight: EasySubwayFontWeight.emphasis,
                                 ),
                               ),
@@ -328,9 +450,9 @@ class StationPopoverMenu extends StatelessWidget {
                     if (hasStationActions)
                       Positioned(
                         left: _hubLeft + 4,
-                        top: _hubTop + 2,
+                        top: _hubTop - 1,
                         width: _hubRight - _hubLeft - 8,
-                        height: _hubBottom - _hubTop - 4,
+                        height: _hubBottom - _hubTop + 1,
                         child: _buildStationActionRow(),
                       ),
                   ],
@@ -362,7 +484,7 @@ class StationPopoverMenu extends StatelessWidget {
     }
   }
 
-  Widget _buildFanSlotButton(_FanSlotSpec spec) {
+  Widget _buildFanSlotButton(_FanSlotSpec spec, Offset pivot) {
     final selected = selectedSlots.contains(spec.slot);
     final disabled = disabledSlots.contains(spec.slot);
     final label = selected ? spec.clearLabel : spec.idleLabel;
@@ -377,7 +499,7 @@ class StationPopoverMenu extends StatelessWidget {
         : selected
         ? spec.selectedInk
         : spec.idleIconInk;
-    final center = spec.center;
+    final center = spec.centerFor(pivot);
 
     return Positioned(
       left: center.dx - _hitBoxWidth / 2,
@@ -531,9 +653,34 @@ class _FanMenuPainter extends CustomPainter {
     final bubbleStroke = Paint()
       ..color = EasySubwayAccessibleColors.interactionSecondaryBorder
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2;
+      ..strokeWidth = 1.1;
 
     canvas.drawPath(bubblePath, bubbleFill);
+
+    if (hasStationActions) {
+      canvas.save();
+      canvas.clipPath(bubblePath);
+      canvas.drawRect(
+        Rect.fromLTRB(
+          0,
+          _hubTop,
+          kStationPopoverDesignSize.width,
+          kStationPopoverDesignSize.height,
+        ),
+        Paint()
+          ..color = EasySubwayAccessibleColors.surfaceSubtle
+          ..style = PaintingStyle.fill,
+      );
+      canvas.drawLine(
+        const Offset(0, _hubTop),
+        Offset(kStationPopoverDesignSize.width, _hubTop),
+        Paint()
+          ..color = EasySubwayAccessibleColors.borderSubtle
+          ..strokeWidth = 1.0,
+      );
+      canvas.restore();
+    }
+
     canvas.drawPath(bubblePath, bubbleStroke);
 
     for (var i = 0; i < _fanSlots.length; i++) {
@@ -564,32 +711,7 @@ class _FanMenuPainter extends CustomPainter {
         Paint()
           ..color = strokeColor
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.0,
-      );
-    }
-
-    if (hasStationActions) {
-      final dockRect = RRect.fromRectAndRadius(
-        const Rect.fromLTRB(
-          _hubLeft + 4,
-          _hubTop + 2,
-          _hubRight - 4,
-          _hubBottom - 3,
-        ),
-        const Radius.circular(EasySubwayRadius.control - 2),
-      );
-      canvas.drawRRect(
-        dockRect,
-        Paint()
-          ..color = EasySubwayAccessibleColors.surfaceBrandChrome
-          ..style = PaintingStyle.fill,
-      );
-      canvas.drawLine(
-        const Offset(_hubLeft + 12, _hubTop + 2),
-        const Offset(_hubRight - 12, _hubTop + 2),
-        Paint()
-          ..color = EasySubwayAccessibleColors.borderSubtle
-          ..strokeWidth = 1.0,
+          ..strokeWidth = 0.9,
       );
     }
   }

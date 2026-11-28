@@ -422,12 +422,12 @@ class _WalkSegmentConnector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final badgeSize = (barHeight * 0.68).clamp(20.0, 26.0);
+    final badgeSize = (barHeight * 0.64).clamp(20.0, 26.0);
     final iconSize = (badgeSize * 0.58).roundToDouble();
     final minWidth = showIcon
-        ? badgeSize + 6.0
+        ? badgeSize + 10.0
         : JourneySegmentBar._walkMinWidth;
-    final badgeHalfGap = badgeSize / 2 + 2.0;
+    final badgeHalfGap = badgeSize / 2 + 1.0;
     return ConstrainedBox(
       constraints: BoxConstraints(minWidth: minWidth),
       child: SizedBox(
@@ -490,11 +490,11 @@ class _WalkConnectorPainter extends CustomPainter {
       return;
     }
     final cx = size.width / 2;
-    const dotStep = 5.0;
-    for (var x = cx - badgeHalfGap - 2; x >= 2.0; x -= dotStep) {
+    const dotStep = 4.5;
+    for (var x = cx - badgeHalfGap - 1.5; x >= 1.5; x -= dotStep) {
       canvas.drawCircle(Offset(x, y), 1.3, paint);
     }
-    for (var x = cx + badgeHalfGap + 2; x <= size.width - 2.0; x += dotStep) {
+    for (var x = cx + badgeHalfGap + 1.5; x <= size.width - 1.5; x += dotStep) {
       canvas.drawCircle(Offset(x, y), 1.3, paint);
     }
   }

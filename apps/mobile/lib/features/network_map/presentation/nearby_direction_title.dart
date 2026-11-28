@@ -87,7 +87,16 @@ class NearbyArrivalRow extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 4),
       child: NearbyDirectionRowLayout(
         leading: Text(destination, style: destinationStyle),
-        trailing: Text(eta, style: isUrgent ? etaStyle : calmEtaStyle),
+        trailing: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            eta,
+            maxLines: 1,
+            softWrap: false,
+            style: isUrgent ? etaStyle : calmEtaStyle,
+          ),
+        ),
       ),
     );
   }

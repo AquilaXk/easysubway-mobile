@@ -406,11 +406,17 @@ class _NearbyTimetableDepartureView extends StatelessWidget {
           if (departure.isExpress) expressBadgeBuilder(),
         ],
       ),
-      trailing: Text(
-        _formatCountdownFromSeconds(diffSeconds),
-        style: isUrgent
-            ? NearbyArrivalRow.etaStyle
-            : NearbyArrivalRow.calmEtaStyle,
+      trailing: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text(
+          _formatCountdownFromSeconds(diffSeconds),
+          maxLines: 1,
+          softWrap: false,
+          style: isUrgent
+              ? NearbyArrivalRow.etaStyle
+              : NearbyArrivalRow.calmEtaStyle,
+        ),
       ),
     );
   }

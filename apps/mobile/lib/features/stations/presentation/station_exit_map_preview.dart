@@ -566,7 +566,7 @@ class _MapMessagePanel extends StatelessWidget {
       child: Container(
         key: const Key('stationExitMapPreview'),
         constraints: const BoxConstraints(minHeight: 144),
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
         decoration: BoxDecoration(
           color: EasySubwayAccessibleColors.surface,
           borderRadius: BorderRadius.circular(8),
@@ -595,13 +595,18 @@ class _MapMessagePanel extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    message,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: EasySubwayFontWeight.regular,
-                      color: EasySubwayAccessibleColors.text,
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      message,
+                      maxLines: 1,
+                      softWrap: false,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: EasySubwayFontWeight.regular,
+                        color: EasySubwayAccessibleColors.text,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 4),

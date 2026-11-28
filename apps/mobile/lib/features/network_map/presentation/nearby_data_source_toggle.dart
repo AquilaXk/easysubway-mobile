@@ -35,114 +35,155 @@ class NearbyDataSourceToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scaler = MediaQuery.textScalerOf(context);
-    final stackVertically = scaler.scale(13) >= 19;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final neededWidth = _measureHorizontalWidth(scaler);
+        final stackVertically =
+            scaler.scale(13) >= 19 ||
+            (constraints.hasBoundedWidth && constraints.maxWidth < neededWidth);
 
-    if (stackVertically) {
-      return Semantics(
-        key: const Key('networkMapNearbyDataSourceToggle'),
-        container: true,
-        child: Container(
-          key: const Key('networkMapNearbyDataSourceToggleTrack'),
-          decoration: ShapeDecoration(
-            color: EasySubwayAccessibleColors.surfaceSubtle,
-            shape: RoundedRectangleBorder(
-              borderRadius: _trackRadius,
-              side: const BorderSide(
-                color: EasySubwayAccessibleColors.borderSubtle,
+        if (stackVertically) {
+          final column = Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildStackedSegment(
+                label: '실시간',
+                iconName: 'clock',
+                selected: isRealtime,
+                showIcon: true,
               ),
-            ),
-          ),
-          padding: const EdgeInsets.all(2),
-          child: IntrinsicWidth(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildStackedSegment(
-                  label: '실시간',
-                  iconName: 'clock',
-                  selected: isRealtime,
-                  showIcon: false,
-                ),
-                const SizedBox(height: 2),
-                _buildStackedSegment(
-                  label: '시간표',
-                  iconName: 'calendar',
-                  selected: !isRealtime,
-                  showIcon: false,
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    return ConstrainedBox(
-      key: const Key('networkMapNearbyDataSourceToggle'),
-      constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Container(
-            key: const Key('networkMapNearbyDataSourceToggleTrack'),
-            decoration: ShapeDecoration(
-              color: EasySubwayAccessibleColors.surfaceSubtle,
-              shape: RoundedRectangleBorder(
-                borderRadius: _trackRadius,
-                side: const BorderSide(
-                  color: EasySubwayAccessibleColors.borderSubtle,
+              const SizedBox(height: 2),
+              _buildStackedSegment(
+                label: '시간표',
+                iconName: 'calendar',
+                selected: !isRealtime,
+                showIcon: true,
+              ),
+            ],
+          );
+          return Semantics(
+            key: const Key('networkMapNearbyDataSourceToggle'),
+            container: true,
+            child: Container(
+              key: const Key('networkMapNearbyDataSourceToggleTrack'),
+              width: constraints.hasBoundedWidth ? constraints.maxWidth : null,
+              decoration: ShapeDecoration(
+                color: EasySubwayAccessibleColors.surfaceSubtle,
+                shape: RoundedRectangleBorder(
+                  borderRadius: _trackRadius,
+                  side: const BorderSide(
+                    color: EasySubwayAccessibleColors.borderSubtle,
+                  ),
                 ),
               ),
+              padding: const EdgeInsets.all(2),
+              child: constraints.hasBoundedWidth
+                  ? column
+                  : IntrinsicWidth(child: column),
             ),
-            padding: const EdgeInsets.all(2),
-            child: ExcludeSemantics(
-              child: IntrinsicWidth(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _SegmentVisual(
-                      segmentKey: const ValueKey(
-                        'networkMapNearbyDataSourceToggleSegment-실시간',
-                      ),
-                      label: '실시간',
-                      iconName: 'clock',
-                      selected: isRealtime,
-                      enabled: enabled,
-                      showIcon: true,
-                      radius: _segmentRadius,
+          );
+        }
+
+        return ConstrainedBox(
+          key: const Key('networkMapNearbyDataSourceToggle'),
+          constraints: const BoxConstraints(
+            minHeight: kMinInteractiveDimension,
+          ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Container(
+                key: const Key('networkMapNearbyDataSourceToggleTrack'),
+                decoration: ShapeDecoration(
+                  color: EasySubwayAccessibleColors.surfaceSubtle,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: _trackRadius,
+                    side: const BorderSide(
+                      color: EasySubwayAccessibleColors.borderSubtle,
                     ),
-                    _SegmentVisual(
-                      segmentKey: const ValueKey(
-                        'networkMapNearbyDataSourceToggleSegment-시간표',
+                  ),
+                ),
+                padding: const EdgeInsets.all(2),
+                child: ExcludeSemantics(
+                  child: IntrinsicWidth(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _SegmentVisual(
+                          segmentKey: const ValueKey(
+                            'networkMapNearbyDataSourceToggleSegment-실시간',
+                          ),
+                          label: '실시간',
+                          iconName: 'clock',
+                          selected: isRealtime,
+                          enabled: enabled,
+                          showIcon: true,
+                          radius: _segmentRadius,
+                        ),
+                        _SegmentVisual(
+                          segmentKey: const ValueKey(
+                            'networkMapNearbyDataSourceToggleSegment-시간표',
+                          ),
+                          label: '시간표',
+                          iconName: 'calendar',
+                          selected: !isRealtime,
+                          enabled: enabled,
+                          showIcon: true,
+                          radius: _segmentRadius,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Positioned.fill(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _buildHitTarget(
+                        label: '실시간',
+                        selected: isRealtime,
                       ),
-                      label: '시간표',
-                      iconName: 'calendar',
-                      selected: !isRealtime,
-                      enabled: enabled,
-                      showIcon: true,
-                      radius: _segmentRadius,
+                    ),
+                    Expanded(
+                      child: _buildHitTarget(
+                        label: '시간표',
+                        selected: !isRealtime,
+                      ),
                     ),
                   ],
                 ),
               ),
-            ),
+            ],
           ),
-          Positioned.fill(
-            child: Row(
-              children: [
-                Expanded(
-                  child: _buildHitTarget(label: '실시간', selected: isRealtime),
-                ),
-                Expanded(
-                  child: _buildHitTarget(label: '시간표', selected: !isRealtime),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
+  }
+
+  static double _measureHorizontalWidth(TextScaler scaler) {
+    const textStyle = TextStyle(
+      fontSize: 13,
+      fontWeight: EasySubwayFontWeight.emphasis,
+      height: 1.2,
+    );
+    final iconSize = scaler.scale(14).clamp(14.0, 22.0);
+    var total = 6.0; // outer border + track padding
+    for (final label in const ['실시간', '시간표']) {
+      final painter = TextPainter(
+        text: const TextSpan(text: '', style: textStyle),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+        maxLines: 1,
+      );
+      painter.text = TextSpan(text: label, style: textStyle);
+      painter.layout();
+      // segment horizontal padding (20) + icon + icon gap (4) + label
+      total += painter.width + iconSize + 24.0;
+      painter.dispose();
+    }
+    return total;
   }
 
   Widget _buildHitTarget({required String label, required bool selected}) {
@@ -206,7 +247,7 @@ class _SegmentVisual extends StatelessWidget {
     required this.enabled,
     required this.showIcon,
     required this.radius,
-    this.padding = const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+    this.padding = const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
   });
 
   final Key segmentKey;
@@ -248,7 +289,13 @@ class _SegmentVisual extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           if (showIcon) ...[
-            AppSvgIcon.tabler(iconName, size: 13, color: foreground),
+            AppSvgIcon.tabler(
+              iconName,
+              size: MediaQuery.textScalerOf(
+                context,
+              ).scale(14).clamp(14.0, 22.0),
+              color: foreground,
+            ),
             const SizedBox(width: 4),
           ],
           Text(

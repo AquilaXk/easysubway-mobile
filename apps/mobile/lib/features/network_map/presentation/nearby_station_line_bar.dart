@@ -92,16 +92,23 @@ class NearbyStationLineBar extends StatelessWidget {
         final fullWidth = constraints.maxWidth;
         final margin = fullWidth * 0.03476;
         final barWidth = fullWidth - margin * 2;
-        final barHeight = barWidth * 28 / 348;
+        final baseBarHeight = barWidth * 28 / 348;
         final nameLen = stationName.length;
         final centerWidthRatio = nameLen >= 7
             ? 0.48
             : (nameLen >= 5 ? 0.43 : 0.37069);
         final centerWidth = barWidth * centerWidthRatio;
-        final endRadius = barHeight / 2;
         final capsuleWidth = centerWidth;
         final baseCenterWidth = barWidth * 0.37069;
         final capsuleHeight = baseCenterWidth * 41 / 129;
+        final scaledSideFont = MediaQuery.textScalerOf(context).scale(14.0);
+        final barHeight = scaledSideFont > 15.0
+            ? math.max(
+                baseBarHeight,
+                math.min(capsuleHeight - 7.0, scaledSideFont + 6.0),
+              )
+            : baseBarHeight;
+        final endRadius = barHeight / 2;
         final hitHeight = capsuleHeight < 48.0 ? 48.0 : capsuleHeight;
         final effectiveTextScale = scaledLineMarkSize(
           context,
@@ -123,7 +130,7 @@ class NearbyStationLineBar extends StatelessWidget {
             ? '현재역 $stationName'
             : '현재역 $badgeText $stationName';
         final bar = Padding(
-          padding: const EdgeInsets.only(top: 18),
+          padding: const EdgeInsets.only(top: 10),
           child: Center(
             child: SizedBox(
               width: barWidth,
@@ -151,6 +158,7 @@ class NearbyStationLineBar extends StatelessWidget {
                           child: _SideName(
                             name: leftName,
                             semanticsPrefix: '이전역',
+                            maxTrackHeight: barHeight,
                             onTap: onLeftNameTap,
                           ),
                         ),
@@ -225,6 +233,7 @@ class NearbyStationLineBar extends StatelessWidget {
                           child: _SideName(
                             name: rightName,
                             semanticsPrefix: '다음역',
+                            maxTrackHeight: barHeight,
                             onTap: onRightNameTap,
                           ),
                         ),
@@ -282,6 +291,7 @@ class _SideName extends StatelessWidget {
   const _SideName({
     required this.name,
     required this.semanticsPrefix,
+    required this.maxTrackHeight,
     this.onTap,
   });
 
@@ -293,6 +303,7 @@ class _SideName extends StatelessWidget {
 
   final String? name;
   final String semanticsPrefix;
+  final double maxTrackHeight;
   final VoidCallback? onTap;
 
   @override
@@ -314,7 +325,12 @@ class _SideName extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           textAlign: isLeft ? TextAlign.left : TextAlign.right,
-          textScaler: _fittingScaler(context, value, constraints.maxWidth),
+          textScaler: _fittingScaler(
+            context,
+            value,
+            constraints.maxWidth,
+            maxTrackHeight - 4.0,
+          ),
           style: _style,
         ),
       ),
@@ -372,6 +388,7 @@ class _SideName extends StatelessWidget {
     BuildContext context,
     String value,
     double maxWidth,
+    double maxHeight,
   ) {
     final scaler = MediaQuery.textScalerOf(context);
     final scale = scaler.scale(_style.fontSize!) / _style.fontSize!;
@@ -385,12 +402,19 @@ class _SideName extends StatelessWidget {
       maxLines: 1,
     )..layout();
     final scaledWidth = painter.width;
+    final scaledHeight = painter.height;
     painter.dispose();
-    if (scaledWidth <= maxWidth) {
+    final widthRatio = scaledWidth > maxWidth ? maxWidth / scaledWidth : 1.0;
+    final heightRatio =
+        maxHeight.isFinite && maxHeight > 0 && scaledHeight > maxHeight
+        ? maxHeight / scaledHeight
+        : 1.0;
+    final fitRatio = math.min(widthRatio, heightRatio);
+    if (fitRatio >= 1.0) {
       return scaler;
     }
     // 글자 폭은 배율에 정확히 비례하지 않아(자간·반올림) 약간 여유를 둔다.
-    final fitting = scale * maxWidth / scaledWidth * _fitMargin;
+    final fitting = scale * fitRatio * _fitMargin;
     return scaler.clamp(maxScaleFactor: fitting < 1 ? 1 : fitting);
   }
 

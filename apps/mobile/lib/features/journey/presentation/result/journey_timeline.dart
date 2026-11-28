@@ -74,7 +74,11 @@ class JourneyTimeline extends StatelessWidget {
                   railWidth: railWidth,
                   rail: const _RailSpec.walk(),
                   showDivider: true,
-                  content: _transferContent(node),
+                  content: _transferContent(
+                    context,
+                    node,
+                    railWidth: railWidth,
+                  ),
                 ),
               ],
               JourneyDepartureNode(
@@ -95,7 +99,10 @@ class JourneyTimeline extends StatelessWidget {
                       ),
                     ),
                     showDivider: index > 0,
+                    topPadding: 19.0,
                     content: _endpointWalkContent(
+                      context,
+                      railWidth: railWidth,
                       stationTitle: '$stationHeading 출발',
                       walkLabel: walkLabel,
                       semanticsLabel: semanticsLabel,
@@ -120,7 +127,10 @@ class JourneyTimeline extends StatelessWidget {
                       ),
                     ),
                     showDivider: index > 0,
+                    topPadding: 19.0,
                     content: _endpointWalkContent(
+                      context,
+                      railWidth: railWidth,
                       stationTitle: '$stationHeading 도착',
                       walkLabel: walkLabel,
                       semanticsLabel: semanticsLabel,
@@ -139,7 +149,53 @@ class JourneyTimeline extends StatelessWidget {
     );
   }
 
-  Widget _endpointWalkContent({
+  Widget _scaledWalkRow(
+    BuildContext context,
+    String walkLabel, {
+    required double railWidth,
+    String? waitLabel,
+  }) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final fontSize = scaler.scale(_secondaryStyle.fontSize!);
+    final desiredIconSize = fontSize.clamp(16.0, 26.0);
+    final viewportWidth = MediaQuery.maybeSizeOf(context)?.width ?? 390.0;
+    final available = viewportWidth - railWidth - 92.0;
+    final iconSize = fontSize > 36.0
+        ? 14.0
+        : available < desiredIconSize + 24.0
+        ? math.min(desiredIconSize, math.max(12.0, available - 6.0))
+        : desiredIconSize;
+    final gap = iconSize < 16.0 ? 4.0 : 6.0;
+    final lineHeight = fontSize * (_secondaryStyle.height ?? 1.5);
+    final topPad = math.max(0.0, (lineHeight - iconSize) / 2);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: EdgeInsets.only(top: topPad),
+          child: AppSvgIcon.tabler(
+            'walk',
+            size: iconSize,
+            color: EasySubwayAccessibleColors.contentSecondary,
+          ),
+        ),
+        SizedBox(width: gap),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(walkLabel, style: _secondaryStyle),
+              if (waitLabel != null) Text(waitLabel, style: _secondaryStyle),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _endpointWalkContent(
+    BuildContext context, {
+    required double railWidth,
     required String stationTitle,
     required String walkLabel,
     required String semanticsLabel,
@@ -157,21 +213,7 @@ class JourneyTimeline extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 2),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Padding(
-                  padding: EdgeInsets.only(top: 4),
-                  child: AppSvgIcon.tabler(
-                    'walk',
-                    size: 16,
-                    color: EasySubwayAccessibleColors.contentSecondary,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(child: Text(walkLabel, style: _secondaryStyle)),
-              ],
-            ),
+            _scaledWalkRow(context, walkLabel, railWidth: railWidth),
           ],
         ),
       ),
@@ -188,6 +230,7 @@ class JourneyTimeline extends StatelessWidget {
     final lineColor = journeyLineColor(node.lineId);
     final ride = _Track.solid(lineColor);
     final expanded = isRideExpanded(node.legIndex);
+    final stationTapTop = onOpenStation != null ? 7.0 : 19.0;
     return [
       _row(
         railWidth: railWidth,
@@ -201,12 +244,15 @@ class JourneyTimeline extends StatelessWidget {
           ),
         ),
         showDivider: !isFirst,
+        topPadding: stationTapTop,
+        bottomPadding: EasySubwaySpacing.sm,
         content: _boardingContent(node, lineColor),
       ),
       _row(
         railWidth: railWidth,
         rail: _RailSpec(above: ride, below: ride),
-        showDivider: true,
+        topPadding: EasySubwaySpacing.xs,
+        bottomPadding: EasySubwaySpacing.xs,
         content: _stopsToggle(node, expanded),
       ),
       if (expanded)
@@ -227,7 +273,7 @@ class JourneyTimeline extends StatelessWidget {
             time: node.arrivalTime,
           ),
         ),
-        showDivider: true,
+        topPadding: stationTapTop,
         content: _alightingContent(node),
       ),
     ];
@@ -366,39 +412,22 @@ class JourneyTimeline extends StatelessWidget {
     );
   }
 
-  Widget _transferContent(JourneyTransferNode node) {
+  Widget _transferContent(
+    BuildContext context,
+    JourneyTransferNode node, {
+    required double railWidth,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Semantics(
           label: node.semanticsLabel,
           child: ExcludeSemantics(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Padding(
-                      padding: EdgeInsets.only(top: 4),
-                      child: AppSvgIcon.tabler(
-                        'walk',
-                        size: 16,
-                        color: EasySubwayAccessibleColors.contentSecondary,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(node.walkLabel, style: _secondaryStyle),
-                    ),
-                  ],
-                ),
-                if (node.waitLabel case final wait?)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 22),
-                    child: Text(wait, style: _secondaryStyle),
-                  ),
-              ],
+            child: _scaledWalkRow(
+              context,
+              node.walkLabel,
+              railWidth: railWidth,
+              waitLabel: node.waitLabel,
             ),
           ),
         ),
@@ -418,7 +447,11 @@ class JourneyTimeline extends StatelessWidget {
     required Widget content,
     bool showDivider = false,
     double contentPadding = EasySubwaySpacing.md,
+    double? topPadding,
+    double? bottomPadding,
   }) {
+    final resolvedTop = topPadding ?? contentPadding;
+    final resolvedBottom = bottomPadding ?? contentPadding;
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -427,7 +460,7 @@ class JourneyTimeline extends StatelessWidget {
             width: railWidth,
             child: ExcludeSemantics(child: _Rail(spec: rail)),
           ),
-          const SizedBox(width: EasySubwaySpacing.md),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -439,7 +472,10 @@ class JourneyTimeline extends StatelessWidget {
                     color: EasySubwayAccessibleColors.line,
                   ),
                 Padding(
-                  padding: EdgeInsets.symmetric(vertical: contentPadding),
+                  padding: EdgeInsets.only(
+                    top: resolvedTop,
+                    bottom: resolvedBottom,
+                  ),
                   child: content,
                 ),
               ],
@@ -523,7 +559,7 @@ class _StationHeading extends StatelessWidget {
     final Widget text = isScaledUp
         ? Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: EasySubwaySpacing.xs,
+            spacing: 6,
             runSpacing: 2,
             children: [
               if (lineName case final name?)
@@ -650,28 +686,26 @@ class _TrainCard extends StatelessWidget {
                 horizontal: EasySubwaySpacing.md,
                 vertical: EasySubwaySpacing.xs + 2,
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+              child: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: EasySubwaySpacing.xs + 2,
+                runSpacing: 2,
                 children: [
                   const AppSvgIcon.tabler(
                     'clock',
                     size: 14,
                     color: EasySubwayAccessibleColors.interactionOnBrand,
                   ),
-                  const SizedBox(width: EasySubwaySpacing.xs + 2),
-                  Flexible(
-                    child: Text(
-                      '${node.departureTime} 출발',
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: EasySubwayFontWeight.emphasis,
-                        color: EasySubwayAccessibleColors.text,
-                        fontFeatures: [FontFeature.tabularFigures()],
-                      ),
+                  Text(
+                    '${node.departureTime} 출발',
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: EasySubwayFontWeight.emphasis,
+                      color: EasySubwayAccessibleColors.text,
+                      fontFeatures: [FontFeature.tabularFigures()],
                     ),
                   ),
-                  if (node.remainingLabel case final remaining?) ...[
-                    const SizedBox(width: EasySubwaySpacing.xs + 2),
+                  if (node.remainingLabel case final remaining?)
                     Text(
                       remaining,
                       key: Key('journey-train-remaining-${node.legIndex}'),
@@ -682,7 +716,6 @@ class _TrainCard extends StatelessWidget {
                         fontFeatures: [FontFeature.tabularFigures()],
                       ),
                     ),
-                  ],
                 ],
               ),
             ),
@@ -832,17 +865,24 @@ class _Rail extends StatelessWidget {
         : _markerDiameter;
     final iconSize = marker.kind == _StepMarkerKind.endpoint ? 14.0 : 16.0;
     return SizedBox.square(
-      dimension: diameter,
-      child: DecoratedBox(
-        decoration: ShapeDecoration(
-          color: EasySubwayAccessibleColors.surface,
-          shape: CircleBorder(side: BorderSide(color: marker.color, width: 2)),
-        ),
-        child: Center(
-          child: AppSvgIcon.tabler(
-            marker.svgIconName!,
-            size: iconSize,
-            color: marker.color,
+      dimension: _markerDiameter,
+      child: Center(
+        child: SizedBox.square(
+          dimension: diameter,
+          child: DecoratedBox(
+            decoration: ShapeDecoration(
+              color: EasySubwayAccessibleColors.surface,
+              shape: CircleBorder(
+                side: BorderSide(color: marker.color, width: 2),
+              ),
+            ),
+            child: Center(
+              child: AppSvgIcon.tabler(
+                marker.svgIconName!,
+                size: iconSize,
+                color: marker.color,
+              ),
+            ),
           ),
         ),
       ),

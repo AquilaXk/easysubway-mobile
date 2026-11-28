@@ -30,54 +30,96 @@ class NearbyPanelControlRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final time = receivedAtLabel;
     final refresh = onRefresh;
+    final timeWidget = time == null
+        ? null
+        : Semantics(
+            label: '${time.spoken} 기준',
+            excludeSemantics: true,
+            child: Text(
+              time.visible,
+              maxLines: 1,
+              softWrap: false,
+              textAlign: TextAlign.end,
+              style: _timeStyle,
+            ),
+          );
+    final refreshWidget = refresh == null
+        ? null
+        : IconButton.outlined(
+            tooltip: '새로고침',
+            onPressed: refresh,
+            style: IconButton.styleFrom(
+              minimumSize: const Size(
+                kMinInteractiveDimension,
+                kMinInteractiveDimension,
+              ),
+              backgroundColor: EasySubwayAccessibleColors.surfaceDefault,
+              side: const BorderSide(
+                color: EasySubwayAccessibleColors.borderSubtle,
+              ),
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(
+                  Radius.circular(EasySubwayRadius.control),
+                ),
+              ),
+              splashFactory: NoSplash.splashFactory,
+            ),
+            icon: const AppSvgIcon.tabler(
+              'refresh',
+              size: 18,
+              color: EasySubwayAccessibleColors.contentSecondary,
+            ),
+          );
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: EasySubwaySpacing.lg),
-      child: Row(
-        children: [
-          toggle,
-          Expanded(
-            child: time == null
-                ? const SizedBox.shrink()
-                : Padding(
-                    padding: const EdgeInsets.only(right: EasySubwaySpacing.sm),
-                    child: Semantics(
-                      label: '${time.spoken} 기준',
-                      excludeSemantics: true,
-                      child: Text(
-                        time.visible,
-                        textAlign: TextAlign.end,
-                        style: _timeStyle,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isScaledUp = MediaQuery.textScalerOf(context).scale(14) >= 22;
+          if (!isScaledUp) {
+            return Row(
+              children: [
+                toggle,
+                if (timeWidget != null)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(
+                        right: EasySubwaySpacing.sm,
                       ),
+                      child: timeWidget,
                     ),
-                  ),
-          ),
-          if (refresh != null)
-            IconButton.outlined(
-              tooltip: '새로고침',
-              onPressed: refresh,
-              style: IconButton.styleFrom(
-                minimumSize: const Size(
-                  kMinInteractiveDimension,
-                  kMinInteractiveDimension,
-                ),
-                backgroundColor: EasySubwayAccessibleColors.surfaceDefault,
-                side: const BorderSide(
-                  color: EasySubwayAccessibleColors.borderSubtle,
-                ),
-                shape: const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(
-                    Radius.circular(EasySubwayRadius.control),
-                  ),
-                ),
-                splashFactory: NoSplash.splashFactory,
+                  )
+                else
+                  const Spacer(),
+                ?refreshWidget,
+              ],
+            );
+          }
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(child: toggle),
+                  if (refreshWidget != null) ...[
+                    const SizedBox(width: EasySubwaySpacing.sm),
+                    refreshWidget,
+                  ],
+                ],
               ),
-              icon: const AppSvgIcon.tabler(
-                'refresh',
-                size: 18,
-                color: EasySubwayAccessibleColors.contentSecondary,
-              ),
-            ),
-        ],
+              if (timeWidget != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: EasySubwaySpacing.xs),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: timeWidget,
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }

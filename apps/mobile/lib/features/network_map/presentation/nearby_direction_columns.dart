@@ -248,8 +248,12 @@ class NearbyPanelMessage extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          for (final line in lines)
-            Text(line, textAlign: TextAlign.center, style: style),
+          for (var i = 0; i < lines.length; i++)
+            Text(
+              lines[i],
+              textAlign: TextAlign.center,
+              style: i == 0 ? style : style.copyWith(fontSize: 12.5),
+            ),
         ],
       ),
     );
