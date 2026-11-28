@@ -9,6 +9,7 @@ import 'package:easysubway_mobile/features/train_search/presentation/train_searc
 import 'package:easysubway_mobile/features/network_map/domain/network_map_models.dart';
 import 'package:easysubway_mobile/app/network_map_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -1330,6 +1331,63 @@ void main() {
     await tester.tap(find.text('운임요금'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('결과 카드 요약과 코레일+ 버튼은 스크린리더 Semantics tap 액션으로도 동작한다', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final launchedUrls = <Uri>[];
+    try {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: TrainSearchScreen(
+            repository: _FakeTrainSearchRepository(),
+            now: () => DateTime.utc(2026, 7, 19, 3),
+            onLaunchUrl: (uri) async {
+              launchedUrls.add(uri);
+              return true;
+            },
+          ),
+        ),
+      );
+      await _selectStations(tester);
+      await _tapSubmit(tester);
+      await tester.pumpAndSettle();
+
+      final korailButton = find.byKey(
+        const Key('trainSearchKorailTalkButton-101'),
+      );
+      final scrollable = find
+          .descendant(
+            of: find.byKey(const Key('trainSearchScrollView')),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(
+        korailButton,
+        200,
+        scrollable: scrollable,
+      );
+      await tester.ensureVisible(korailButton);
+      await tester.pumpAndSettle();
+
+      final korailNode = tester.getSemantics(
+        find.bySemanticsLabel(RegExp('코레일\\+ 열기')),
+      );
+      korailNode.owner!.performAction(korailNode.id, SemanticsAction.tap);
+      await tester.pumpAndSettle();
+      expect(launchedUrls, hasLength(1));
+
+      final summaryNode = tester.getSemantics(
+        find.bySemanticsLabel(RegExp('성인 1인 23,700원')),
+      );
+      summaryNode.owner!.performAction(summaryNode.id, SemanticsAction.tap);
+      await tester.pumpAndSettle();
+      expect(find.text('기차 시간표 · 운임'), findsOneWidget);
+    } finally {
+      semantics.dispose();
+    }
   });
 
   test(

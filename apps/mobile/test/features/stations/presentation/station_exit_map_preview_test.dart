@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:easysubway_mobile/core/external/kakao_map_configuration.dart';
 import 'package:easysubway_mobile/features/stations/domain/station_models.dart';
 import 'package:easysubway_mobile/features/stations/presentation/station_exit_map_preview.dart';
 import 'package:easysubway_mobile/mobile_error_reporter.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kakao_map_sdk/kakao_map_sdk.dart';
 
@@ -834,6 +836,40 @@ void main() {
     expect(oldController.labels.addPoiCount, 0);
     expect(newController.finishCount, 0);
     expect(find.text('네트워크 오류가 발생했습니다.'), findsNothing);
+  });
+
+  testWidgets('기본 sdkInitializer 경로로 다시 시도하면 전역 초기화 상태를 기록한다', (tester) async {
+    const channel = MethodChannel('flutter_kakao_maps_sdk');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final calls = <MethodCall>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    final controller = _FakeKakaoMapController();
+    await _pumpPreview(
+      tester,
+      nativeSdkInitialized: false,
+      nativeMapBuilder: _readyMapBuilder(controller),
+    );
+
+    await tester.tap(find.widgetWithText(TextButton, '다시 시도'));
+    await tester.pumpAndSettle();
+    await pumpUntil(
+      tester,
+      () => controller.labels.addPoiCount >= 1,
+      reason: '기본 sdkInitializer 재시도 후 출구 마커가 구성되어야 한다',
+    );
+
+    expect(calls, hasLength(1));
+    expect(calls.single.method, 'initialize');
+    expect(calls.single.arguments, const {'appKey': 'test-native-map-key'});
+    expect(kakaoMapSdkInitialized, isTrue);
+    expect(find.text('네트워크 오류가 발생했습니다.'), findsNothing);
+    expect(controller.labels.addPoiCount, greaterThanOrEqualTo(1));
   });
 }
 

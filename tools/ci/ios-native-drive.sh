@@ -31,8 +31,18 @@ content_size_for_scale() {
 }
 
 # bootstatus -b는 꺼진 시뮬레이터를 부팅하고 부팅이 끝날 때까지 기다린다.
+# pre-boot 단계와 부팅 경합이 겹치면 CoreSimulator가 이미 Booted 상태라는 405 오류로 종료할 수 있어,
+# 타임아웃이 아닌 "already Booted" 오류에 한해 -b 없이 부팅 완료 상태만 fail-closed로 다시 확인한다.
 platform_await_device() {
-  with_timeout "${simulator_boot_timeout_seconds}" xcrun simctl bootstatus "${simulator}" -b > /dev/null
+  local boot_output status=0
+  boot_output="$(with_timeout "${simulator_boot_timeout_seconds}" xcrun simctl bootstatus "${simulator}" -b 2>&1 >/dev/null)" || status=$?
+  [ "${status}" -eq 0 ] && return 0
+  [ -n "${boot_output}" ] && printf '%s\n' "${boot_output}" >&2
+  if ! is_timeout_exit "${status}" && printf '%s\n' "${boot_output}" | grep -Fq 'Unable to boot device in current state: Booted'; then
+    with_timeout "${simulator_boot_timeout_seconds}" xcrun simctl bootstatus "${simulator}" > /dev/null
+    return $?
+  fi
+  return "${status}"
 }
 
 platform_set_font_scale() {

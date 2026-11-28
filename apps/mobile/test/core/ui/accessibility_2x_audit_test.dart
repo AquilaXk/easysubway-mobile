@@ -2,6 +2,8 @@ import 'dart:ui' show Tristate;
 
 import 'package:easysubway_mobile/core/external/kakao_map_launcher.dart';
 import 'package:easysubway_mobile/features/journey/presentation/journey_search_screen.dart';
+import 'package:easysubway_mobile/features/network_map/data/network_map_owner_labels_cache.dart';
+import 'package:easysubway_mobile/features/network_map/data/network_map_owner_nodes_cache.dart';
 import 'package:easysubway_mobile/features/network_map/domain/network_map_models.dart';
 import 'package:easysubway_mobile/features/network_map/presentation/network_map_chrome_controls.dart';
 import 'package:easysubway_mobile/features/route_draft/domain/route_draft.dart';
@@ -15,6 +17,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/core_screen_sweep_fixtures.dart';
+import '../../support/core_screen_sweep_screens.dart';
+import '../../support/full_tap_target_guideline.dart';
+import '../../support/ios_text_scale.dart';
 import '../../support/journey_result_fixture.dart';
 
 class _TestTimetableRepository implements StationTimetableRepository {
@@ -475,5 +481,121 @@ void main() {
         .getTopLeft(find.byKey(const Key('auditSearchBody')))
         .dy;
     expect(searchBodyTop, greaterThanOrEqualTo(searchBarBottom - 0.5));
+  });
+
+  group('핵심 6화면 실기 규격 큰 글자 스모크 회귀', () {
+    const coreScreenNames = <String>[
+      '홈(노선도)',
+      '좌측 메뉴',
+      '역 검색',
+      '역 상세(출구 지도 안내)',
+      '경로 결과·상세',
+      '알림함',
+    ];
+    final coreScreens = [
+      for (final name in coreScreenNames)
+        sweepScreens.singleWhere((entry) => entry.name == name),
+    ];
+
+    setUp(() {
+      primeNetworkMapOwnerLabelsCacheForTest(const {});
+      primeNetworkMapOwnerNodesCacheForTest(const {});
+    });
+    tearDown(() {
+      resetNetworkMapOwnerLabelsCacheForTest();
+      resetNetworkMapOwnerNodesCacheForTest();
+    });
+
+    for (final profile in [
+      (
+        label: 'Android Pixel 7 2.0x',
+        platform: TargetPlatform.android,
+        physicalSize: const Size(1080, 2400),
+        dpr: 2.625,
+        padding: const FakeViewPadding(top: 63, bottom: 126),
+        textScale: 2.0,
+        guideline: androidTapTargetGuideline,
+        fullGuideline: const FullTapTargetGuideline(androidMinTapTarget),
+      ),
+      (
+        label: 'iOS iPhone 17 Pro AX5 3.12x',
+        platform: TargetPlatform.iOS,
+        physicalSize: const Size(1206, 2622),
+        dpr: 3.0,
+        padding: const FakeViewPadding(top: 177, bottom: 102),
+        textScale: iosAx5TextScale,
+        guideline: iOSTapTargetGuideline,
+        fullGuideline: const FullTapTargetGuideline(iosMinTapTarget),
+      ),
+    ]) {
+      for (final screen in coreScreens) {
+        testWidgets(
+          '${profile.label} - ${screen.name}는 탭 영역·라벨·overflow 기준을 통과한다',
+          variant: TargetPlatformVariant.only(profile.platform),
+          (tester) async {
+            final semantics = tester.ensureSemantics();
+            tester.view.devicePixelRatio = profile.dpr;
+            tester.view.physicalSize = profile.physicalSize;
+            tester.view.padding = profile.padding;
+            tester.platformDispatcher.textScaleFactorTestValue =
+                profile.textScale;
+            addTearDown(() {
+              tester.view.reset();
+              tester.platformDispatcher.clearTextScaleFactorTestValue();
+            });
+
+            try {
+              final navigatorKey = GlobalKey<NavigatorState>();
+              const theme = SweepTheme.standard;
+              await tester.pumpWidget(
+                buildSweepApp(
+                  navigatorKey: navigatorKey,
+                  onboardingState: screen.onboardingState(theme),
+                  stationResults: screen.stationResults,
+                  inboxLoad: screen.inboxLoad,
+                  realtimeRepository: SweepRealtimeRepository(),
+                  onboardingStore: screen.onboardingStore,
+                  dataPackUpdateStateRepository:
+                      screen.dataPackUpdateStateRepository,
+                ),
+              );
+              await tester.pumpAndSettle();
+              await screen.open(
+                SweepScreenContext(
+                  tester: tester,
+                  navigatorKey: navigatorKey,
+                  theme: theme,
+                  onDevice: true,
+                ),
+              );
+              if (screen.name == '역 상세(출구 지도 안내)') {
+                await scrollStationDetailTo(tester, screen.shown);
+              }
+              expect(screen.shown, findsOneWidget);
+              if (screen.name == '경로 결과·상세') {
+                final nextBox = tester.renderObject<RenderBox>(
+                  find.byKey(const Key('journey-departure-bar-next')),
+                );
+                expect(
+                  nextBox.size.height,
+                  greaterThanOrEqualTo(
+                    profile.platform == TargetPlatform.iOS ? 44.0 : 48.0,
+                  ),
+                );
+              }
+              await expectLater(tester, meetsGuideline(profile.guideline));
+              await expectLater(tester, meetsGuideline(profile.fullGuideline));
+              await expectLater(
+                tester,
+                meetsGuideline(labeledTapTargetGuideline),
+              );
+              expect(tester.takeException(), isNull);
+            } finally {
+              semantics.dispose();
+            }
+          },
+        );
+      }
+    }
   });
 }

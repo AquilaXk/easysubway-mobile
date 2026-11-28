@@ -93,6 +93,7 @@ class _JourneySearchScreenState extends State<JourneySearchScreen>
   WalkingPace _walkingPace = WalkingPace.standard;
   JourneyDepartureChoice _departure = const JourneyDepartNow();
   JourneyCriterion? _criterion;
+  final ScrollController _scrollController = ScrollController();
 
   final Map<String, String> _resolvedStationNames = {};
   final Set<String> _expandedRideKeys = {};
@@ -214,6 +215,7 @@ class _JourneySearchScreenState extends State<JourneySearchScreen>
     WidgetsBinding.instance.removeObserver(this);
     _controller.removeListener(_changed);
     _controller.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -227,6 +229,12 @@ class _JourneySearchScreenState extends State<JourneySearchScreen>
       _loadTransferGuides(response);
     }
     setState(() {});
+    if (_lastAnnouncedStatus != JourneySearchStatus.success &&
+        state.status == JourneySearchStatus.success &&
+        _scrollController.hasClients &&
+        _scrollController.offset > 0) {
+      _scrollController.jumpTo(0);
+    }
     if (state.status == _lastAnnouncedStatus) return;
     _lastAnnouncedStatus = state.status;
     final message = <JourneySearchStatus, String Function()>{
@@ -1481,6 +1489,7 @@ class _JourneySearchScreenState extends State<JourneySearchScreen>
       ),
       body: SafeArea(
         child: SingleChildScrollView(
+          controller: _scrollController,
           padding: EdgeInsets.fromLTRB(16, hasResult ? 8 : 16, 16, 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

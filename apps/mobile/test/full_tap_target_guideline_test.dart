@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -441,6 +443,64 @@ void main() {
           1,
         );
         expect(controller.offset, 300);
+        semantics.dispose();
+      },
+    );
+
+    testWidgets(
+      'AppBar+SafeArea 아래 SingleChildScrollView를 offset 0부터 스윕할 때 상단 경계로 잘린 48dp 버튼은 건너뛴다',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        tester.view.devicePixelRatio = 2.625;
+        tester.view.physicalSize = const Size(1080, 2400);
+        tester.view.padding = FakeViewPadding(top: 63, bottom: 126);
+        addTearDown(tester.view.reset);
+
+        // step ~= viewportDimension * 0.5 일 때 48dp 버튼이 첫/두 번째 점프 상단에 걸쳐 40dp만 남도록 배치한다.
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              appBar: AppBar(title: const Text('제목')),
+              body: SafeArea(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: 170),
+                      for (var i = 0; i < 12; i++) ...[
+                        _button('버튼$i', 360, 48),
+                        const SizedBox(height: 12),
+                      ],
+                      const SizedBox(height: 1400),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final scrollable = tester.state<ScrollableState>(
+          find.byType(Scrollable),
+        );
+        final step = math.max(
+          48.0,
+          scrollable.position.viewportDimension * 0.5,
+        );
+        for (
+          var offset = 0.0;
+          offset <= scrollable.position.maxScrollExtent;
+          offset += 8.0
+        ) {
+          scrollable.position.jumpTo(offset);
+          await tester.pump();
+          final evaluation = await _guideline.evaluate(tester);
+          expect(
+            evaluation.passed,
+            isTrue,
+            reason: 'offset=$offset (step=$step): ${evaluation.reason}',
+          );
+        }
         semantics.dispose();
       },
     );

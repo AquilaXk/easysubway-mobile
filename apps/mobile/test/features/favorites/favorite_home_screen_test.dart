@@ -7,6 +7,7 @@ import 'package:easysubway_mobile/core/ui/app_svg_icon.dart';
 import 'package:easysubway_mobile/features/favorites/favorite_facility.dart';
 import 'package:easysubway_mobile/features/favorites/presentation/favorite_home_screen.dart';
 import 'package:easysubway_mobile/features/onboarding/onboarding.dart';
+import 'package:easysubway_mobile/mobile_error_reporter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -378,6 +379,113 @@ void main() {
       expect(removeFinder, findsNothing);
     },
   );
+
+  testWidgets('FavoriteHomeScreen 시설 삭제가 실패하면 오류를 보고하고 화면 이탈 후 완료도 안전하게 처리한다', (
+    tester,
+  ) async {
+    final throwingRepo = _ThrowingFavoriteFacilityRepository([
+      const FavoriteFacility(
+        userId: 'u1',
+        facilityId: 'fac-err',
+        stationId: 'station-gangnam',
+        stationNameKo: '강남',
+        stationNameEn: 'Gangnam',
+        exitId: 'exit-1',
+        type: 'ELEVATOR',
+        name: '1번 출구 엘리베이터',
+        floorFrom: 'B1',
+        floorTo: '1F',
+        description: '',
+        status: 'OPERATIONAL',
+        dataConfidence: 'HIGH',
+        lastUpdatedAt: '2026-09-01',
+        addedAt: '2026-09-01T10:00:00',
+      ),
+    ]);
+    final reported = <FlutterErrorDetails>[];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: FavoriteHomeScreen(
+          favoriteRepository: null,
+          favoriteFacilityRepository: throwingRepo,
+          favoriteRouteRepository: null,
+          onOpenStationDetail: (_) async {},
+          onOpenFacilityReport: (_) async {},
+          onOpenFavoriteRoute: (_) async {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await runWithMobileErrorReporter(
+      (details) => reported.add(details),
+      () async {
+        await tester.tap(
+          find.byKey(const Key('favoriteFacilityRemoveButton-fac-err')),
+        );
+        await tester.pumpAndSettle();
+      },
+    );
+
+    expect(reported, hasLength(1));
+    expect(reported.single.context.toString(), contains('즐겨찾기 시설 삭제'));
+
+    final pendingGate = Completer<void>();
+    final slowRepo = _SlowFavoriteFacilityRepository([
+      const FavoriteFacility(
+        userId: 'u1',
+        facilityId: 'fac-dispose',
+        stationId: 'station-gangnam',
+        stationNameKo: '강남',
+        stationNameEn: 'Gangnam',
+        exitId: 'exit-2',
+        type: 'ELEVATOR',
+        name: '2번 출구 엘리베이터',
+        floorFrom: 'B1',
+        floorTo: '1F',
+        description: '',
+        status: 'OPERATIONAL',
+        dataConfidence: 'HIGH',
+        lastUpdatedAt: '2026-09-01',
+        addedAt: '2026-09-01T10:00:00',
+      ),
+    ], pendingGate);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: FavoriteHomeScreen(
+          key: const ValueKey('dispose-during-remove'),
+          favoriteRepository: null,
+          favoriteFacilityRepository: slowRepo,
+          favoriteRouteRepository: null,
+          onOpenStationDetail: (_) async {},
+          onOpenFacilityReport: (_) async {},
+          onOpenFavoriteRoute: (_) async {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(const Key('favoriteFacilityRemoveButton-fac-dispose')),
+    );
+    await tester.pump();
+    await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
+    pendingGate.complete();
+    await tester.pumpAndSettle();
+    expect(slowRepo.removeCalls, 1);
+  });
+}
+
+class _ThrowingFavoriteFacilityRepository
+    extends _FakeFavoriteFacilityRepository {
+  _ThrowingFavoriteFacilityRepository(super.items);
+
+  @override
+  Future<void> removeFavoriteFacility(String facilityId) async {
+    throw StateError('remove failed');
+  }
 }
 
 class _SlowFavoriteFacilityRepository extends _FakeFavoriteFacilityRepository {

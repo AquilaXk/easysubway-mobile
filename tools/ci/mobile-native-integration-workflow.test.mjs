@@ -143,7 +143,7 @@ const fixture = (name) => readFileSync(path.join(fixtureDir, name), "utf8");
 
 // 스텁 기기 도구(android: adb, ios: xcrun)와 flutter/dart로 실제 스크립트를 실행한다.
 // drives: drive 호출 순서별 { log, exit } (log는 재생할 로그 본문, exit 기본 1).
-// boot: android는 adb getprop sys.boot_completed, ios는 simctl bootstatus 호출 순서별 "1"/"0" (마지막 값을 반복).
+// boot: android는 adb getprop sys.boot_completed, ios는 simctl bootstatus 호출 순서별 "1"/"0"/"already-booted"/"already-booted-timeout" (마지막 값을 반복).
 //   android는 await_device 한 번에 1회 호출한다(BOOT_POLL_LIMIT=1).
 // drives[].results: host driver가 남긴 구조화 결과(reportData). 있으면 FLUTTER_TEST_OUTPUTS_DIR/integration_response_data.json으로 쓴다.
 // binary: "built"는 --use-application-binary 없이 호출된 drive(첫 drive)가 app_binary를 만든 것으로 친다.
@@ -188,7 +188,7 @@ function runDriveScript({ platform = "android", drives = [], boot = ["1"], waitF
         [
           `echo "xcrun $*" >> "${root}/calls"`,
           'case "$2" in',
-          `  bootstatus) n=$(grep -c '^bootstatus$' "${root}/calls" 2>/dev/null); echo bootstatus >> "${root}/calls"; n=$((n + 1)); line=$(sed -n "\${n}p" "${root}/boot"); [ -n "$line" ] || line=$(tail -n 1 "${root}/boot"); [ "$line" = 1 ] ;;`,
+          `  bootstatus) n=$(grep -c '^bootstatus$' "${root}/calls" 2>/dev/null); echo bootstatus >> "${root}/calls"; n=$((n + 1)); line=$(sed -n "\${n}p" "${root}/boot"); [ -n "$line" ] || line=$(tail -n 1 "${root}/boot"); case "$line" in 1) true ;; already-booted) printf "An error was encountered processing the command (domain=com.apple.CoreSimulator.SimError, code=405):\\nUnable to boot device in current state: Booted\\n" >&2; exit 149 ;; already-booted-timeout) printf "Unable to boot device in current state: Booted\\n" >&2; exit 142 ;; *) exit 1 ;; esac ;;`,
           `  ui) if [ -n "$5" ]; then echo "content_size $5" >> "${root}/calls"; [ "$CONTENT_SIZE_STUCK" = 1 ] || echo "$5" > "${root}/content-size"; else cat "${root}/content-size" 2>/dev/null; fi ;;`,
           `  shutdown) echo shutdown >> "${root}/calls" ;;`,
           '  spawn) echo "SIMULATOR LOG" ;;',
@@ -244,6 +244,7 @@ function runDriveScript({ platform = "android", drives = [], boot = ["1"], waitF
     contentSizes: calls.filter((line) => line.startsWith("content_size ")).map((line) => line.slice("content_size ".length)),
     shutdowns: calls.filter((line) => line === "shutdown").length,
     bootstatuses: calls.filter((line) => line === "bootstatus").length,
+    bootstatusArgs: calls.filter((line) => line.startsWith("xcrun simctl bootstatus ")).map((line) => line.slice("xcrun simctl bootstatus ".length)),
     read,
     exists: (name) => existsSync(path.join(evidence, name)),
   };
@@ -924,6 +925,29 @@ test("iOS simulator boot failure is recorded by step and keeps the simulator log
   assert.deepEqual(boot.receipt, iosReceipt("FAIL", { native_test: "NOT_RUN" }, { target: "native_test", step: "boot" }));
   assert.equal(boot.driveCalls, 0);
   assert.equal(boot.read("simulator.log"), "SIMULATOR LOG\n");
+});
+
+test("iOS simulator already-Booted race on bootstatus -b falls back once to bootstatus status check without -b", () => {
+  // run_native_drive calls ensure_device twice: once before format/analyze and once inside drive_scale.
+  // Reusing the "boot" stub entries means the pre-drive check sees the 405 race and recovers ("already-booted", "1"),
+  // and the drive_scale check repeats the trailing "1" line.
+  const racedPass = runIos({ boot: ["already-booted", "1"], drives: [iosPass()] });
+  assert.equal(racedPass.status, 0);
+  assert.deepEqual(racedPass.receipt, iosReceipt("PASS", { native_test: "PASS" }));
+  assert.equal(racedPass.bootstatuses, 3);
+  assert.deepEqual(racedPass.bootstatusArgs, ["iPhone 17 Pro -b", "iPhone 17 Pro", "iPhone 17 Pro -b"]);
+
+  const racedStillFailing = runIos({ boot: ["already-booted", "0"], drives: [iosPass()] });
+  assert.equal(racedStillFailing.status, 1);
+  assert.deepEqual(racedStillFailing.receipt, iosReceipt("FAIL", { native_test: "NOT_RUN" }, { target: "native_test", step: "boot" }));
+  assert.equal(racedStillFailing.bootstatuses, 2);
+  assert.equal(racedStillFailing.driveCalls, 0);
+
+  const timeoutNotRetried = runIos({ boot: ["already-booted-timeout", "1"], drives: [iosPass()] });
+  assert.equal(timeoutNotRetried.status, 1);
+  assert.deepEqual(timeoutNotRetried.receipt, iosReceipt("FAIL", { native_test: "NOT_RUN" }, { target: "native_test", step: "boot" }));
+  assert.equal(timeoutNotRetried.bootstatuses, 1);
+  assert.equal(timeoutNotRetried.driveCalls, 0);
 });
 
 // 실제 CI에서 native_test drive가 빌드 뒤 12분 동안 멈춰 perl alarm(142)으로 끝난 로그다(PR #490 RED 확인 run).

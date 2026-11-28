@@ -66,16 +66,8 @@ class SupportAccessScreen extends StatelessWidget {
       fontWeight: EasySubwayFontWeight.emphasis,
       letterSpacing: -0.3,
     );
-    final appBarTitleStyle =
-        (appBarTheme.titleTextStyle ?? fallbackTitleStyle)?.copyWith(
-          color: appBarForeground,
-        ) ??
-        TextStyle(
-          color: appBarForeground,
-          fontSize: 21,
-          fontWeight: EasySubwayFontWeight.emphasis,
-          letterSpacing: -0.3,
-        );
+    final appBarTitleStyle = (appBarTheme.titleTextStyle ?? fallbackTitleStyle)
+        ?.copyWith(color: appBarForeground);
     final deletionChildren = <Widget>[
       if (userDataDeletionAccessItem != null)
         userDataDeletionAccessItem!
