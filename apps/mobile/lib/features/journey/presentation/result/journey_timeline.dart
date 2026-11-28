@@ -483,27 +483,55 @@ class JourneyTimeline extends StatelessWidget {
         final baseStyle = DefaultTextStyle.of(
           context,
         ).style.merge(_secondaryStyle);
-        final maxLabelWidth = node.intermediateStops.isEmpty
-            ? contentWidth
-            : contentWidth - 18.0;
+        final hasChevron = node.intermediateStops.isNotEmpty;
+        final maxLabelWidth = hasChevron ? contentWidth - 18.0 : contentWidth;
         final fits = _fitsTimelineSingleLine(
           node.stopToggleLabel,
           baseStyle,
           scaler,
           maxLabelWidth,
         );
-        final Widget label = fits
-            ? Text(node.stopToggleLabel, style: _secondaryStyle)
-            : Wrap(
-                spacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  for (final token in _stopToggleTokens(node.stopToggleLabel))
-                    Text(token, style: _secondaryStyle),
-                ],
-              );
-        if (node.intermediateStops.isEmpty) {
-          return ExcludeSemantics(child: label);
+        final chevron = hasChevron
+            ? AppSvgIcon.tabler(
+                expanded ? 'chevron-up' : 'chevron-down',
+                size: 18,
+                color: EasySubwayAccessibleColors.secondaryText,
+              )
+            : null;
+        final Widget content;
+        if (fits) {
+          final text = Text(node.stopToggleLabel, style: _secondaryStyle);
+          content = chevron == null
+              ? text
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(child: text),
+                    chevron,
+                  ],
+                );
+        } else {
+          final tokens = _stopToggleTokens(node.stopToggleLabel);
+          content = Wrap(
+            spacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              for (var i = 0; i < tokens.length; i++)
+                if (chevron != null && i == tokens.length - 1)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(child: Text(tokens[i], style: _secondaryStyle)),
+                      chevron,
+                    ],
+                  )
+                else
+                  Text(tokens[i], style: _secondaryStyle),
+            ],
+          );
+        }
+        if (!hasChevron) {
+          return ExcludeSemantics(child: content);
         }
         void toggle() => onToggleRide(node.legIndex);
         return Semantics(
@@ -519,16 +547,11 @@ class JourneyTimeline extends StatelessWidget {
               constraints: const BoxConstraints(
                 minHeight: EasySubwayTouchTarget.iconOnly,
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(child: label),
-                  AppSvgIcon.tabler(
-                    expanded ? 'chevron-up' : 'chevron-down',
-                    size: 18,
-                    color: EasySubwayAccessibleColors.secondaryText,
-                  ),
-                ],
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                widthFactor: 1,
+                heightFactor: 1,
+                child: content,
               ),
             ),
           ),
@@ -544,7 +567,7 @@ class JourneyTimeline extends StatelessWidget {
     );
     final idx = bound.indexOf(' · ');
     if (idx > 0) {
-      return [bound.substring(0, idx), '·\u00A0${bound.substring(idx + 3)}'];
+      return ['${bound.substring(0, idx)}\u00A0·', bound.substring(idx + 3)];
     }
     return [bound];
   }

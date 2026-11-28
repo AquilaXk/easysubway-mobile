@@ -442,7 +442,7 @@ class JourneySegmentBar extends StatelessWidget {
               ),
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.only(left: 2.0, right: 3.0),
+                  padding: const EdgeInsets.only(left: 2.0, right: 5.0),
                   child: Text(
                     segment.minutesLabel,
                     maxLines: 1,
@@ -478,7 +478,7 @@ class _WalkSegmentConnector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final badgeSize = (barHeight * 0.64).clamp(20.0, 21.0);
+    final badgeSize = (barHeight * 0.64).clamp(20.0, 23.0);
     final iconSize = (badgeSize * 0.58).roundToDouble();
     final minWidth = showIcon
         ? badgeSize + 8.0

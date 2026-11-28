@@ -228,6 +228,7 @@ void main() {
   testWidgets(
     'JourneySegmentBar는 2.0배 390dp 폭에서 도보 배지와 탑승 막대가 한 줄 수평선상에 정렬된다',
     (tester) async {
+      await tester.runAsync(loadKoreanTestFont);
       final now = DateTime.utc(2026, 11, 27, 0, 0);
       final vm = JourneyResultViewModel.fromJourney(
         Journey(
@@ -330,8 +331,12 @@ void main() {
           _ => '양재',
         },
       );
+      tester.view.physicalSize = const Size(780, 1688);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(
         MaterialApp(
+          theme: ThemeData(fontFamily: koreanTestFontFamily),
           home: MediaQuery(
             data: const MediaQueryData(
               size: Size(390, 844),
@@ -466,6 +471,9 @@ void main() {
           _ => '양재',
         },
       );
+      tester.view.physicalSize = const Size(780, 1688);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(
         MaterialApp(
           theme: ThemeData(fontFamily: koreanTestFontFamily),
@@ -497,6 +505,289 @@ void main() {
       expect(lastWalkCenterY, closeTo(firstWalkCenterY, 2.0));
       expect(find.text('12분'), findsOneWidget);
       expect(find.text('10분'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'JourneySegmentBar는 한글 폰트 2.0배 390dp 폭에서 넓은 두 자리 분(28분+24분) 5개 세그먼트도 한 줄에 들어온다',
+    (tester) async {
+      await tester.runAsync(loadKoreanTestFont);
+      final now = DateTime.utc(2026, 11, 27, 0, 0);
+      final vm = JourneyResultViewModel.fromJourney(
+        Journey(
+          journeyId: 'j-align-2x-wide-digits',
+          status: JourneyStatus.found,
+          planSource: JourneyPlanSource.serverTimetableRaptor,
+          plannedDepartureTime: now,
+          plannedArrivalTime: now.add(const Duration(minutes: 62)),
+          realtimeDepartureTime: null,
+          realtimeArrivalTime: null,
+          durationSeconds: 3720,
+          transferCount: 1,
+          walkingDistanceMeters: 300,
+          fare: const JourneyFare(
+            status: JourneyFareStatus.available,
+            adultCardWon: 1600,
+            sourceSnapshotIds: [],
+          ),
+          timeSource: JourneyTimeSource.timetable,
+          accessibility: const JourneyAccessibility(
+            result: JourneyAccessibilityResult.verified,
+            stairFree: true,
+            reasonCodes: [],
+          ),
+          legs: [
+            const JourneyEntryLeg(
+              fromStationId: 'st-gangnam',
+              durationSeconds: 120,
+            ),
+            JourneyRideLeg(
+              lineId: '2',
+              tripId: 't-2',
+              directionStationId: 'st-gyodae',
+              fromStationId: 'st-gangnam',
+              toStationId: 'st-gyodae',
+              plannedDepartureTime: now.add(const Duration(minutes: 3)),
+              plannedArrivalTime: now.add(const Duration(minutes: 31)),
+              realtimeDepartureTime: null,
+              realtimeArrivalTime: null,
+              servicePattern: JourneyServicePattern.local,
+              stops: [
+                JourneyRideStop(
+                  stationId: 'st-gangnam',
+                  plannedArrivalTime: null,
+                  plannedDepartureTime: now.add(const Duration(minutes: 3)),
+                  realtimeArrivalTime: null,
+                  realtimeDepartureTime: null,
+                ),
+                JourneyRideStop(
+                  stationId: 'st-gyodae',
+                  plannedArrivalTime: now.add(const Duration(minutes: 31)),
+                  plannedDepartureTime: null,
+                  realtimeArrivalTime: null,
+                  realtimeDepartureTime: null,
+                ),
+              ],
+            ),
+            const JourneyTransferLeg(
+              fromStationId: 'st-gyodae',
+              toStationId: 'st-gyodae',
+              durationSeconds: 180,
+            ),
+            JourneyRideLeg(
+              lineId: '3',
+              tripId: 't-3',
+              directionStationId: 'st-yangjae',
+              fromStationId: 'st-gyodae',
+              toStationId: 'st-yangjae',
+              plannedDepartureTime: now.add(const Duration(minutes: 36)),
+              plannedArrivalTime: now.add(const Duration(minutes: 60)),
+              realtimeDepartureTime: null,
+              realtimeArrivalTime: null,
+              servicePattern: JourneyServicePattern.local,
+              stops: [
+                JourneyRideStop(
+                  stationId: 'st-gyodae',
+                  plannedArrivalTime: null,
+                  plannedDepartureTime: now.add(const Duration(minutes: 36)),
+                  realtimeArrivalTime: null,
+                  realtimeDepartureTime: null,
+                ),
+                JourneyRideStop(
+                  stationId: 'st-yangjae',
+                  plannedArrivalTime: now.add(const Duration(minutes: 60)),
+                  plannedDepartureTime: null,
+                  realtimeArrivalTime: null,
+                  realtimeDepartureTime: null,
+                ),
+              ],
+            ),
+            const JourneyExitLeg(
+              fromStationId: 'st-yangjae',
+              durationSeconds: 120,
+            ),
+          ],
+        ),
+        stationName: (id) => switch (id) {
+          'st-gangnam' => '신논현',
+          'st-gyodae' => '교대',
+          _ => '양재',
+        },
+      );
+      tester.view.physicalSize = const Size(780, 1688);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(fontFamily: koreanTestFontFamily),
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(390, 844),
+              textScaler: TextScaler.linear(2.0),
+            ),
+            child: Scaffold(
+              body: Padding(
+                padding: const EdgeInsets.all(32),
+                child: JourneySegmentBar(
+                  semanticsLabel: vm.segmentsSemanticsLabel,
+                  segments: vm.segments,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final walks = find.byWidgetPredicate(
+        (w) => w is AppSvgIcon && w.assetPath.endsWith('/walk.svg'),
+      );
+      expect(walks, findsNWidgets(3));
+      final firstWalkCenterY = tester.getCenter(walks.at(0)).dy;
+      final midWalkCenterY = tester.getCenter(walks.at(1)).dy;
+      final lastWalkCenterY = tester.getCenter(walks.at(2)).dy;
+      expect(midWalkCenterY, closeTo(firstWalkCenterY, 2.0));
+      expect(lastWalkCenterY, closeTo(firstWalkCenterY, 2.0));
+      expect(find.text('28분'), findsOneWidget);
+      expect(find.text('24분'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'JourneyTimeline 정차역 토글은 2.0배 줄바꿈 시 가운뎃점을 줄 끝에 두고 꺾쇠 아이콘을 마지막 토큰 옆에 맞춘다',
+    (tester) async {
+      await tester.runAsync(loadKoreanTestFont);
+      final now = DateTime.utc(2026, 11, 27, 0, 0);
+      final vm = JourneyResultViewModel.fromJourney(
+        Journey(
+          journeyId: 'j-timeline-toggle-wrap',
+          status: JourneyStatus.found,
+          planSource: JourneyPlanSource.serverTimetableRaptor,
+          plannedDepartureTime: now,
+          plannedArrivalTime: now.add(const Duration(minutes: 16)),
+          realtimeDepartureTime: null,
+          realtimeArrivalTime: null,
+          durationSeconds: 960,
+          transferCount: 0,
+          walkingDistanceMeters: 150,
+          fare: const JourneyFare(
+            status: JourneyFareStatus.available,
+            adultCardWon: 1400,
+            sourceSnapshotIds: [],
+          ),
+          timeSource: JourneyTimeSource.timetable,
+          accessibility: const JourneyAccessibility(
+            result: JourneyAccessibilityResult.verified,
+            stairFree: true,
+            reasonCodes: [],
+          ),
+          legs: [
+            const JourneyEntryLeg(
+              fromStationId: 'st-gangnam',
+              durationSeconds: 120,
+            ),
+            JourneyRideLeg(
+              lineId: '2',
+              tripId: 't-2',
+              directionStationId: 'st-gyodae',
+              fromStationId: 'st-gangnam',
+              toStationId: 'st-gyodae',
+              plannedDepartureTime: now.add(const Duration(minutes: 2)),
+              plannedArrivalTime: now.add(const Duration(minutes: 14)),
+              realtimeDepartureTime: null,
+              realtimeArrivalTime: null,
+              servicePattern: JourneyServicePattern.local,
+              stops: [
+                JourneyRideStop(
+                  stationId: 'st-gangnam',
+                  plannedArrivalTime: null,
+                  plannedDepartureTime: now.add(const Duration(minutes: 2)),
+                  realtimeArrivalTime: null,
+                  realtimeDepartureTime: null,
+                ),
+                JourneyRideStop(
+                  stationId: 'st-yeoksam',
+                  plannedArrivalTime: now.add(const Duration(minutes: 8)),
+                  plannedDepartureTime: now.add(const Duration(minutes: 8)),
+                  realtimeArrivalTime: null,
+                  realtimeDepartureTime: null,
+                ),
+                JourneyRideStop(
+                  stationId: 'st-gyodae',
+                  plannedArrivalTime: now.add(const Duration(minutes: 14)),
+                  plannedDepartureTime: null,
+                  realtimeArrivalTime: null,
+                  realtimeDepartureTime: null,
+                ),
+              ],
+            ),
+            const JourneyExitLeg(
+              fromStationId: 'st-gyodae',
+              durationSeconds: 120,
+            ),
+          ],
+        ),
+        stationName: (id) => switch (id) {
+          'st-gangnam' => '강남',
+          'st-yeoksam' => '역삼',
+          _ => '교대',
+        },
+      );
+      tester.view.physicalSize = const Size(780, 1688);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(fontFamily: koreanTestFontFamily),
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(390, 844),
+              textScaler: TextScaler.linear(2.0),
+            ),
+            child: Scaffold(
+              body: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 25),
+                child: JourneyTimeline(
+                  nodes: vm.timeline,
+                  isRideExpanded: (_) => true,
+                  onToggleRide: (_) {},
+                  boardingExtras: (_) => const SizedBox.shrink(),
+                  alightingExtras: (_) => const SizedBox.shrink(),
+                  transferExtras: (_) => const SizedBox.shrink(),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final toggleFinder = find.byKey(const Key('journey-ride-stops-toggle-1'));
+      expect(toggleFinder, findsOneWidget);
+      final prefixFinder = find.descendant(
+        of: toggleFinder,
+        matching: find.text('2개 역 이동\u00A0·'),
+      );
+      final minutesFinder = find.descendant(
+        of: toggleFinder,
+        matching: find.text('12\u2060분'),
+      );
+      final chevronFinder = find.descendant(
+        of: toggleFinder,
+        matching: find.byWidgetPredicate(
+          (w) => w is AppSvgIcon && w.assetPath.endsWith('/chevron-up.svg'),
+        ),
+      );
+      expect(prefixFinder, findsOneWidget);
+      expect(minutesFinder, findsOneWidget);
+      expect(chevronFinder, findsOneWidget);
+      expect(
+        tester.getCenter(chevronFinder).dy,
+        closeTo(tester.getCenter(minutesFinder).dy, 2.0),
+      );
+      expect(
+        tester.getRect(chevronFinder).left,
+        greaterThanOrEqualTo(tester.getRect(minutesFinder).right - 0.5),
+      );
       expect(tester.takeException(), isNull);
     },
   );

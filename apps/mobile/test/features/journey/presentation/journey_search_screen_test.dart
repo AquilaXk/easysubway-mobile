@@ -1759,15 +1759,17 @@ void main() {
     await tester.ensureVisible(liftFinder);
     expect(find.text('가까운\u00A0문:\u00A04-1'), findsOneWidget);
 
-    // 정차역 안내("1개 역 이동 · 8분")는 첫 줄 끝에 "·"가 고립되지 않는다.
+    // 정차역 안내("1개 역 이동 · 8분")는 첫 줄 끝에 "·"가 고립되더라도 단독 줄로 떨어지지 않고
+    // "·\u00A08분"처럼 가운뎃점으로 줄을 시작하지 않는다.
     final stopsFinder = find.byKey(const Key('selected-journey-leg-3'));
     await tester.ensureVisible(stopsFinder);
     expect(
       find.text('1개 역 이동 · 8분').evaluate().isNotEmpty ||
-          find.text('·\u00A08\u2060분').evaluate().isNotEmpty,
+          (find.text('1개 역 이동\u00A0·').evaluate().isNotEmpty &&
+              find.text('8\u2060분').evaluate().isNotEmpty),
       isTrue,
     );
-    expect(find.textContaining('1개 역 이동 ·\n'), findsNothing);
+    expect(find.textContaining('·\u00A08'), findsNothing);
 
     // 타임라인 첫 도보 안내("승강장까지 도보 2분") 및 도착 도보("출구까지 도보 1분")는
     // 각 토큰이 낱글자로 분리되지 않고 같은 왼쪽 축에 맞춰진다.
