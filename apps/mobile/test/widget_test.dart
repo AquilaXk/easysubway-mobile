@@ -2616,14 +2616,15 @@ void main() {
 
     expect(find.byType(JourneySearchScreen), findsOneWidget);
     expect(find.byKey(const Key('homeBottomNavigationBar')), findsNothing);
-    expect(find.byType(BackButton), findsOneWidget);
+    final backFinder = find.byKey(const Key('journeySearchBackButton'));
+    expect(backFinder, findsOneWidget);
     final screen = tester.widget<JourneySearchScreen>(
       find.byType(JourneySearchScreen),
     );
-    final backButton = tester.widget<BackButton>(find.byType(BackButton));
+    final backButton = tester.widget<IconButton>(backFinder);
     expect(identical(backButton.onPressed, screen.onShellBackToHome), isTrue);
 
-    await tester.tap(find.byType(BackButton));
+    await tester.tap(backFinder);
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('networkMapScreen')), findsOneWidget);
@@ -8295,6 +8296,24 @@ void main() {
     // debug 빌드에서는 자리 확인용 슬롯이 패널 하단에 렌더링된다.
     // (release에서는 실광고가 없으면 collapse — 노출 규칙은 #1485)
     expect(find.byKey(const Key('networkMapMenuAdBanner')), findsOneWidget);
+    final bottomBannerVisibility = tester.widget<Visibility>(
+      find.ancestor(
+        of: find.byKey(const Key('networkMapBottomAdBanner')),
+        matching: find.byType(Visibility),
+      ),
+    );
+    expect(bottomBannerVisibility.visible, isFalse);
+
+    await tester.tapAt(const Offset(10, 400));
+    await tester.pumpAndSettle();
+
+    final restoredVisibility = tester.widget<Visibility>(
+      find.ancestor(
+        of: find.byKey(const Key('networkMapBottomAdBanner')),
+        matching: find.byType(Visibility),
+      ),
+    );
+    expect(restoredVisibility.visible, isTrue);
   });
 
   testWidgets('노선도 chrome은 시스템 글자 크기를 따른다', (tester) async {

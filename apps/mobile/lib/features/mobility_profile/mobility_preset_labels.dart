@@ -210,7 +210,7 @@ String walkingPaceSpeedLabel(WalkingPace pace) {
 String walkingPaceSvgIcon(WalkingPace pace) {
   switch (pace) {
     case WalkingPace.slow:
-      return 'accessible';
+      return 'clock';
     case WalkingPace.standard:
       return 'walk';
     case WalkingPace.fast:

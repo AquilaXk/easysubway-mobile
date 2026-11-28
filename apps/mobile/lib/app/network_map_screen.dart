@@ -207,6 +207,7 @@ class _NetworkMapScreenState extends State<NetworkMapScreen> {
   Timer? _nearbyLookupMessageTimer;
   bool _initialNearbyFocusStarted = false;
   bool _restoredSavedRegion = false;
+  bool _isMenuOpen = false;
   int _selectionClearRevision = 0;
   int _nearestStationRequestToken = 0;
 
@@ -915,9 +916,15 @@ class _NetworkMapScreenState extends State<NetworkMapScreen> {
         ),
         bottomNavigationBar: _searchMode || _nearbyPanelVisible
             ? null
-            : const NetworkMapBottomAdBanner(
-                // 실광고 미연동: release에서는 placeholder 없이 슬롯이 collapse된다.
-                slot: AdBannerSlot(slotKey: Key('networkMapBottomAdBanner')),
+            : Visibility(
+                visible: !_isMenuOpen,
+                maintainSize: true,
+                maintainAnimation: true,
+                maintainState: true,
+                child: const NetworkMapBottomAdBanner(
+                  // 실광고 미연동: release에서는 placeholder 없이 슬롯이 collapse된다.
+                  slot: AdBannerSlot(slotKey: Key('networkMapBottomAdBanner')),
+                ),
               ),
       ),
     );
@@ -1639,6 +1646,14 @@ class _NetworkMapScreenState extends State<NetworkMapScreen> {
       routeMapDisplayRegionName(_selectedRegion ?? '수도권');
 
   Future<void> _openMapMenu() {
+    if (_isMenuOpen) {
+      return Future<void>.value();
+    }
+    if (mounted) {
+      setState(() {
+        _isMenuOpen = true;
+      });
+    }
     return showGeneralDialog<void>(
       context: context,
       barrierDismissible: true,
@@ -1670,7 +1685,15 @@ class _NetworkMapScreenState extends State<NetworkMapScreen> {
           child: child,
         );
       },
-    );
+    ).whenComplete(() {
+      if (mounted) {
+        setState(() {
+          _isMenuOpen = false;
+        });
+      } else {
+        _isMenuOpen = false;
+      }
+    });
   }
 
   void _setOriginStation(NetworkMapStation station) {

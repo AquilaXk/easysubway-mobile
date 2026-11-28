@@ -40,6 +40,33 @@ class StationPopoverPlacement {
   final Rect revealBounds;
 }
 
+/// 하단 시트가 열려 있을 때([bottomInset] > 0), 말풍선 꼬리 팁 아래로 뻗는
+/// 역 노드 배지가 시트 경계에 맞닿거나 가려지지 않도록 추가 확보할 하단 여유(dp).
+double stationPopoverNodeBottomClearance({
+  required double nodeHeight,
+  required double cameraScale,
+  required double bottomInset,
+  required double viewportHeight,
+  double topInset = 0,
+}) {
+  if (bottomInset <= 0 || nodeHeight <= 0 || cameraScale <= 0) {
+    return 0.0;
+  }
+  final usableTop = topInset > 0 && topInset < viewportHeight ? topInset : 0.0;
+  if (usableTop + bottomInset >= viewportHeight) {
+    return 0.0;
+  }
+  // 꼬리 팁은 노드 바닥에서 높이 2/3 위 지점이므로, 노드 배지 하단은 팁 아래로
+  // (2/3 * nodeHeight * cameraScale)만큼 뻗는다.
+  final belowTipPx = (2.0 / 3.0) * nodeHeight * cameraScale;
+  final desired = belowTipPx.clamp(12.0, 28.0).toDouble();
+  final maxAllowed = math.max(
+    0.0,
+    viewportHeight - usableTop - bottomInset - 1.0,
+  );
+  return math.min(desired, maxAllowed);
+}
+
 /// 역 말풍선의 이상적 배치가 viewport를 벗어났을 때 화면 안으로 옮길 최소 offset.
 /// Canvas camera는 이 값을 반대 방향의 source 이동으로 변환한다.
 ///
@@ -106,10 +133,35 @@ StationPopoverPlacement stationPopoverPlacement({
   double topInset = 0,
   double bottomInset = 0,
 }) {
-  final menuWidth = stationPopoverWidthForViewport(viewport.width);
-  final menuHeight =
-      menuWidth *
-      (kStationPopoverDesignSize.height / kStationPopoverDesignSize.width);
+  const margin = kStationPopoverViewportMargin;
+  const minPopoverHeight = 84.0;
+  final aspect =
+      kStationPopoverDesignSize.height / kStationPopoverDesignSize.width;
+  final baseWidth = stationPopoverWidthForViewport(viewport.width);
+  final baseHeight = baseWidth * aspect;
+  final usableTopInset = topInset > 0 && topInset < viewport.height
+      ? topInset
+      : 0.0;
+  final usableBottomInset =
+      bottomInset > 0 && usableTopInset + bottomInset < viewport.height
+      ? bottomInset
+      : 0.0;
+  var menuWidth = baseWidth;
+  var menuHeight = baseHeight;
+  if (usableTopInset > 0 || usableBottomInset > 0) {
+    final availableHeight =
+        viewport.height - usableTopInset - usableBottomInset - (margin * 2);
+    if (availableHeight < baseHeight) {
+      final clampedHeight = math.max(
+        math.min(baseHeight, minPopoverHeight),
+        availableHeight,
+      );
+      if (clampedHeight < baseHeight) {
+        menuHeight = clampedHeight;
+        menuWidth = menuHeight / aspect;
+      }
+    }
+  }
   // 꼬리 팁(design 좌표 kStationPopoverTailTip)이 앵커점에 오도록 배치.
   // 팁은 가로 가운데, 세로 맨 아래라 top은 노드에서 메뉴 높이만큼 위다.
   var left =
@@ -120,24 +172,24 @@ StationPopoverPlacement stationPopoverPlacement({
       menuHeight *
           (kStationPopoverTailTip.dy / kStationPopoverDesignSize.height);
   if (clampPosition) {
-    const margin = kStationPopoverViewportMargin;
     final maxLeft = viewport.width - margin - menuWidth;
     if (maxLeft >= margin) {
       left = left.clamp(margin, maxLeft).toDouble();
     }
-    final usableBottomInset =
-        bottomInset > 0 && topInset + bottomInset < viewport.height
-        ? bottomInset
-        : 0.0;
     final minTop = topInset + margin;
     final maxTop = viewport.height - usableBottomInset - margin - menuHeight;
     if (maxTop >= minTop) {
       top = top.clamp(minTop, maxTop).toDouble();
+    } else if (usableBottomInset > 0) {
+      top = math.max(
+        margin,
+        (usableTopInset + viewport.height - usableBottomInset - menuHeight) / 2,
+      );
     } else {
       final fallbackMaxTop = viewport.height - margin - menuHeight;
       top = fallbackMaxTop >= minTop
           ? top.clamp(minTop, fallbackMaxTop).toDouble()
-          : minTop;
+          : math.max(margin, fallbackMaxTop);
     }
   }
   return StationPopoverPlacement(

@@ -173,6 +173,116 @@ void main() {
         );
       }
     });
+
+    test('2.0x 하단 패널이 높으면 말풍선을 비례 축소해 상·하단 패널 사이에 맞춘다', () {
+      const viewport = Size(390, 844);
+      const topInset = 267.0;
+      const bottomInset = 415.0;
+      final clamped = stationPopoverPlacement(
+        stationPoint: const Offset(195, 500),
+        viewport: viewport,
+        clampPosition: true,
+        topInset: topInset,
+        bottomInset: bottomInset,
+      );
+      final unclamped = stationPopoverPlacement(
+        stationPoint: const Offset(195, 500),
+        viewport: viewport,
+        clampPosition: false,
+        topInset: topInset,
+        bottomInset: bottomInset,
+      );
+
+      expect(clamped.menuWidth, unclamped.menuWidth);
+      expect(clamped.menuHeight, unclamped.menuHeight);
+      expect(clamped.menuHeight, lessThan(168));
+      expect(
+        clamped.top,
+        greaterThanOrEqualTo(topInset + kStationPopoverViewportMargin - 0.01),
+      );
+      expect(
+        clamped.top + clamped.menuHeight,
+        lessThanOrEqualTo(
+          viewport.height - bottomInset - kStationPopoverViewportMargin + 0.01,
+        ),
+      );
+    });
+
+    test('하단 패널이 없어도 상단 인셋이 큰 저높이 화면에서는 말풍선을 비례 축소해 넘치지 않게 둔다', () {
+      const viewport = Size(390, 340);
+      const topInset = 200.0;
+      final clamped = stationPopoverPlacement(
+        stationPoint: const Offset(195, 290),
+        viewport: viewport,
+        clampPosition: true,
+        topInset: topInset,
+      );
+
+      expect(clamped.menuHeight, lessThan(168));
+      expect(
+        clamped.top,
+        greaterThanOrEqualTo(topInset + kStationPopoverViewportMargin - 0.01),
+      );
+      expect(
+        clamped.top + clamped.menuHeight,
+        lessThanOrEqualTo(
+          viewport.height - kStationPopoverViewportMargin + 0.01,
+        ),
+      );
+    });
+
+    test('stationPopoverNodeBottomClearance는 하단 시트가 열리면 노드 배지 하단 여유를 반환한다', () {
+      expect(
+        stationPopoverNodeBottomClearance(
+          nodeHeight: 38,
+          cameraScale: 0.9,
+          bottomInset: 0,
+          viewportHeight: 794,
+          topInset: 257,
+        ),
+        0,
+      );
+      expect(
+        stationPopoverNodeBottomClearance(
+          nodeHeight: 38,
+          cameraScale: 0.9,
+          bottomInset: 368,
+          viewportHeight: 794,
+          topInset: 257,
+        ),
+        closeTo(22.8, 0.001),
+      );
+      expect(
+        stationPopoverNodeBottomClearance(
+          nodeHeight: 9,
+          cameraScale: 0.9,
+          bottomInset: 368,
+          viewportHeight: 794,
+          topInset: 257,
+        ),
+        12.0,
+      );
+      expect(
+        stationPopoverNodeBottomClearance(
+          nodeHeight: 80,
+          cameraScale: 2.0,
+          bottomInset: 368,
+          viewportHeight: 794,
+          topInset: 257,
+        ),
+        28.0,
+      );
+      expect(
+        stationPopoverNodeBottomClearance(
+          nodeHeight: 38,
+          cameraScale: 0.9,
+          bottomInset: 500,
+          viewportHeight: 794,
+          topInset: 300,
+        ),
+        0,
+      );
+    });
   });
 
   group('역 말풍선 꼬리 앵커점(#2068 QA — 노드 바닥에서 높이 2/3 위)', () {

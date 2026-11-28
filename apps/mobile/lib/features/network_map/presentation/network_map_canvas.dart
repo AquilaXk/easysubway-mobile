@@ -670,6 +670,7 @@ class _NetworkMapCanvasState extends State<NetworkMapCanvas>
               revision: camera.revision + 1,
               initialScaleOverride: camera.initialScale,
               obscuredTop: obscuredTop,
+              obscuredBottom: _obscuredBottom,
             );
       _cameraFocusedStationKey = focusedStationKey;
       _pendingCamera = null;
@@ -818,7 +819,11 @@ class _NetworkMapCanvasState extends State<NetworkMapCanvas>
           viewport: Size(constraints.maxWidth, constraints.maxHeight),
           clampPosition: true,
           topInset: _obscuredTop,
-          bottomInset: _obscuredBottom,
+          bottomInset: _stationPopoverBottomInset(
+            selectedStation,
+            camera,
+            viewportHeight: constraints.maxHeight,
+          ),
         );
         final left = placement.left;
         final menuWidth = placement.menuWidth;
@@ -1109,9 +1114,18 @@ class _NetworkMapCanvasState extends State<NetworkMapCanvas>
     // 높이를 이유로 카메라를 위로 밀어 중앙 정렬 계약을 깨지 않는다. 대신
     // build 경로의 clampPosition(bottomInset: _obscuredBottom)이 말풍선을
     // 하단 패널 위쪽으로 클램프해 겹침을 막는다.
-    final effectiveBottomInset = widget.focusedStationId == station.id
+    // GPS 포커스(preserveFocusedStationScale)는 상단 오버레이 기준 가시 중앙에 역을 두는
+    // 기존 계약을 유지하고, 역 탭·검색 포커스는 하단 패널 위 가시 영역으로 역과 말풍선을
+    // 함께 올려 가리지 않게 한다.
+    final effectiveBottomInset =
+        widget.focusedStationId == station.id &&
+            widget.preserveFocusedStationScale
         ? 0.0
-        : _obscuredBottom;
+        : _stationPopoverBottomInset(
+            alignedStation,
+            camera,
+            viewportHeight: camera.viewportSize.height,
+          );
     final placement = stationPopoverPlacement(
       stationPoint: stationPoint,
       viewport: camera.viewportSize,
@@ -1345,18 +1359,41 @@ class _NetworkMapCanvasState extends State<NetworkMapCanvas>
   /// build(렌더)와 [_panCameraToRevealStationPopover](카메라)가 같은 앵커를 소비하도록
   /// 단일 헬퍼로 둔다. **역 말풍선 전용** — 드래프트 핀은 이동 없이
   /// [_stationPopoverAnchorSource](정중앙)를 그대로 쓴다.
+  double _stationPopoverNodeHeight(NetworkMapStation station) {
+    _ensureStructuredRouteMap();
+    final group = _structuredTransferGroupCache?[station.id];
+    return stationPopoverAnchorNodeHeight(
+      memberPositions: group?.memberPositions ?? const <Offset>[],
+      designScale: _structuredDesignScaleCache ?? 1.0,
+    );
+  }
+
+  double _stationPopoverBottomInset(
+    NetworkMapStation station,
+    MapCameraState camera, {
+    required double viewportHeight,
+  }) {
+    if (_obscuredBottom <= 0) {
+      return 0.0;
+    }
+    final clearance = stationPopoverNodeBottomClearance(
+      nodeHeight: _stationPopoverNodeHeight(station),
+      cameraScale: camera.scale,
+      bottomInset: _obscuredBottom,
+      viewportHeight: viewportHeight,
+      topInset: _obscuredTop,
+    );
+    return _obscuredBottom + clearance;
+  }
+
   Offset _stationPopoverTailAnchorSource(
     NetworkMapStation station,
     NetworkMapGeometry geometry,
   ) {
     final center = _stationPopoverAnchorSource(station, geometry);
-    final group = _structuredTransferGroupCache?[station.id];
     return stationPopoverTailAnchorPoint(
       nodeCenter: center,
-      nodeHeight: stationPopoverAnchorNodeHeight(
-        memberPositions: group?.memberPositions ?? const <Offset>[],
-        designScale: _structuredDesignScaleCache ?? 1.0,
-      ),
+      nodeHeight: _stationPopoverNodeHeight(station),
     );
   }
 

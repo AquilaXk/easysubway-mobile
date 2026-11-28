@@ -49,125 +49,160 @@ class JourneyTimeline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final railWidth = _railWidth(MediaQuery.textScalerOf(context));
-    final rows = <Widget>[];
-    for (var index = 0; index < nodes.length; index++) {
-      final node = nodes[index];
-      final previous = index > 0 ? nodes[index - 1] : null;
-      final next = index + 1 < nodes.length ? nodes[index + 1] : null;
-      rows.add(
-        KeyedSubtree(
-          key: Key('selected-journey-leg-${node.legIndex}'),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: switch (node) {
-              JourneyRideNode() => _rideRows(
-                node,
-                railWidth: railWidth,
-                arrivesFromWalk:
-                    previous != null && previous is! JourneyRideNode,
-                leavesOnWalk: next != null && next is! JourneyRideNode,
-                isFirst: index == 0,
-              ),
-              JourneyTransferNode() => [
-                _row(
-                  railWidth: railWidth,
-                  rail: const _RailSpec.walk(),
-                  showDivider: true,
-                  content: _transferContent(
+    final scaler = MediaQuery.textScalerOf(context);
+    final isScaledUp = scaler.scale(16) > 22;
+    final railWidth = _railWidth(DefaultTextStyle.of(context).style, scaler);
+    final railGap = isScaledUp ? 6.0 : 10.0;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final contentWidth = constraints.hasBoundedWidth
+            ? math.max(0.0, constraints.maxWidth - railWidth - railGap)
+            : (MediaQuery.maybeSizeOf(context)?.width ?? 390.0) -
+                  railWidth -
+                  railGap -
+                  48.0;
+        final rows = <Widget>[];
+        for (var index = 0; index < nodes.length; index++) {
+          final node = nodes[index];
+          final previous = index > 0 ? nodes[index - 1] : null;
+          final next = index + 1 < nodes.length ? nodes[index + 1] : null;
+          rows.add(
+            KeyedSubtree(
+              key: Key('selected-journey-leg-${node.legIndex}'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: switch (node) {
+                  JourneyRideNode() => _rideRows(
                     context,
                     node,
                     railWidth: railWidth,
+                    railGap: railGap,
+                    contentWidth: contentWidth,
+                    arrivesFromWalk:
+                        previous != null && previous is! JourneyRideNode,
+                    leavesOnWalk: next != null && next is! JourneyRideNode,
+                    isFirst: index == 0,
                   ),
-                ),
-              ],
-              JourneyDepartureNode(
-                :final stationHeading,
-                :final departureTime,
-                :final walkLabel,
-                :final semanticsLabel,
-              ) =>
-                [
-                  _row(
-                    railWidth: railWidth,
-                    rail: _RailSpec(
-                      below: const _Track.walk(),
-                      marker: _StepMarker.endpoint(
-                        svgIconName: 'map-pin',
-                        color: EasySubwayFanMenuColors.pinEdgeDeparture,
-                        time: departureTime,
+                  JourneyTransferNode() => [
+                    _row(
+                      railWidth: railWidth,
+                      railGap: railGap,
+                      rail: const _RailSpec.walk(),
+                      showDivider: true,
+                      content: _transferContent(
+                        context,
+                        node,
+                        contentWidth: contentWidth,
                       ),
                     ),
-                    showDivider: index > 0,
-                    topPadding: 19.0,
-                    content: _endpointWalkContent(
-                      context,
-                      railWidth: railWidth,
-                      stationTitle: '$stationHeading 출발',
-                      walkLabel: walkLabel,
-                      semanticsLabel: semanticsLabel,
-                    ),
-                  ),
-                ],
-              JourneyArrivalNode(
-                :final stationHeading,
-                :final arrivalTime,
-                :final walkLabel,
-                :final semanticsLabel,
-              ) =>
-                [
-                  _row(
-                    railWidth: railWidth,
-                    rail: _RailSpec(
-                      above: const _Track.walk(),
-                      marker: _StepMarker.endpoint(
-                        svgIconName: 'flag',
-                        color: EasySubwayFanMenuColors.pinEdgeArrival,
-                        time: arrivalTime,
+                  ],
+                  JourneyDepartureNode(
+                    :final stationHeading,
+                    :final departureTime,
+                    :final walkLabel,
+                    :final semanticsLabel,
+                  ) =>
+                    [
+                      _row(
+                        railWidth: railWidth,
+                        railGap: railGap,
+                        rail: _RailSpec(
+                          below: const _Track.walk(),
+                          marker: _StepMarker.endpoint(
+                            svgIconName: 'map-pin',
+                            color: EasySubwayFanMenuColors.pinEdgeDeparture,
+                            time: departureTime,
+                          ),
+                        ),
+                        showDivider: index > 0,
+                        topPadding: 19.0,
+                        content: _endpointWalkContent(
+                          context,
+                          contentWidth: contentWidth,
+                          stationTitle: '$stationHeading 출발',
+                          walkLabel: walkLabel,
+                          semanticsLabel: semanticsLabel,
+                        ),
                       ),
-                    ),
-                    showDivider: index > 0,
-                    topPadding: 19.0,
-                    content: _endpointWalkContent(
-                      context,
-                      railWidth: railWidth,
-                      stationTitle: '$stationHeading 도착',
-                      walkLabel: walkLabel,
-                      semanticsLabel: semanticsLabel,
-                    ),
-                  ),
-                ],
-            },
-          ),
-        ),
-      );
-    }
-    return Column(
-      key: const Key('journey-timeline'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: rows,
+                    ],
+                  JourneyArrivalNode(
+                    :final stationHeading,
+                    :final arrivalTime,
+                    :final walkLabel,
+                    :final semanticsLabel,
+                  ) =>
+                    [
+                      _row(
+                        railWidth: railWidth,
+                        railGap: railGap,
+                        rail: _RailSpec(
+                          above: const _Track.walk(),
+                          marker: _StepMarker.endpoint(
+                            svgIconName: 'flag',
+                            color: EasySubwayFanMenuColors.pinEdgeArrival,
+                            time: arrivalTime,
+                          ),
+                        ),
+                        showDivider: index > 0,
+                        topPadding: 19.0,
+                        content: _endpointWalkContent(
+                          context,
+                          contentWidth: contentWidth,
+                          stationTitle: '$stationHeading 도착',
+                          walkLabel: walkLabel,
+                          semanticsLabel: semanticsLabel,
+                        ),
+                      ),
+                    ],
+                },
+              ),
+            ),
+          );
+        }
+        return Column(
+          key: const Key('journey-timeline'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: rows,
+        );
+      },
     );
   }
 
   Widget _scaledWalkRow(
     BuildContext context,
     String walkLabel, {
-    required double railWidth,
+    required double contentWidth,
     String? waitLabel,
   }) {
     final scaler = MediaQuery.textScalerOf(context);
     final fontSize = scaler.scale(_secondaryStyle.fontSize!);
-    final desiredIconSize = fontSize.clamp(16.0, 26.0);
-    final viewportWidth = MediaQuery.maybeSizeOf(context)?.width ?? 390.0;
-    final available = viewportWidth - railWidth - 92.0;
+    final desiredIconSize = fontSize.clamp(16.0, 22.0);
+    final baseStyle = DefaultTextStyle.of(context).style.merge(_secondaryStyle);
+    final available = contentWidth;
     final iconSize = fontSize > 36.0
         ? 14.0
         : available < desiredIconSize + 24.0
         ? math.min(desiredIconSize, math.max(12.0, available - 6.0))
         : desiredIconSize;
-    final gap = iconSize < 16.0 ? 4.0 : 6.0;
+    final gap = iconSize < 16.0 ? 4.0 : 5.0;
     final lineHeight = fontSize * (_secondaryStyle.height ?? 1.5);
     final topPad = math.max(0.0, (lineHeight - iconSize) / 2);
+    final textMaxWidth = available - iconSize - gap;
+    final displayWalk =
+        _fitsTimelineSingleLine(walkLabel, baseStyle, scaler, textMaxWidth)
+        ? Text(walkLabel, style: _secondaryStyle)
+        : Wrap(
+            spacing: 4,
+            children: [
+              for (final token in _splitWalkTokens(walkLabel))
+                Text(token, style: _secondaryStyle),
+            ],
+          );
+    final displayWait = waitLabel == null
+        ? null
+        : (_fitsTimelineSingleLine(waitLabel, baseStyle, scaler, textMaxWidth)
+              ? waitLabel
+              : _bindWalkTokens(waitLabel));
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -184,8 +219,9 @@ class JourneyTimeline extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(walkLabel, style: _secondaryStyle),
-              if (waitLabel != null) Text(waitLabel, style: _secondaryStyle),
+              displayWalk,
+              if (displayWait != null)
+                Text(displayWait, style: _secondaryStyle),
             ],
           ),
         ),
@@ -193,9 +229,47 @@ class JourneyTimeline extends StatelessWidget {
     );
   }
 
+  static bool _fitsTimelineSingleLine(
+    String text,
+    TextStyle style,
+    TextScaler scaler,
+    double maxWidth,
+  ) {
+    if (!maxWidth.isFinite || maxWidth <= 0) {
+      return true;
+    }
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width <= maxWidth + 0.5;
+  }
+
+  static List<String> _splitWalkTokens(String text) {
+    final idx = text.indexOf(' 도보 ');
+    if (idx > 0) {
+      return [text.substring(0, idx), _bindWalkTokens(text.substring(idx + 1))];
+    }
+    return [_bindWalkTokens(text)];
+  }
+
+  static String _bindWalkTokens(String text) {
+    return text
+        .replaceAll('도보 ', '도보\u00A0')
+        .replaceAll('환승 대기 ', '환승\u00A0대기\u00A0')
+        .replaceAllMapped(
+          RegExp(r'(\d+)\s*분'),
+          (match) => '${match.group(1)}\u2060분',
+        );
+  }
+
   Widget _endpointWalkContent(
     BuildContext context, {
-    required double railWidth,
+    required double contentWidth,
     required String stationTitle,
     required String walkLabel,
     required String semanticsLabel,
@@ -213,7 +287,7 @@ class JourneyTimeline extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 2),
-            _scaledWalkRow(context, walkLabel, railWidth: railWidth),
+            _scaledWalkRow(context, walkLabel, contentWidth: contentWidth),
           ],
         ),
       ),
@@ -221,8 +295,11 @@ class JourneyTimeline extends StatelessWidget {
   }
 
   List<Widget> _rideRows(
+    BuildContext context,
     JourneyRideNode node, {
     required double railWidth,
+    required double railGap,
+    required double contentWidth,
     required bool arrivesFromWalk,
     required bool leavesOnWalk,
     required bool isFirst,
@@ -234,6 +311,7 @@ class JourneyTimeline extends StatelessWidget {
     return [
       _row(
         railWidth: railWidth,
+        railGap: railGap,
         rail: _RailSpec(
           above: arrivesFromWalk ? const _Track.walk() : null,
           below: ride,
@@ -246,25 +324,33 @@ class JourneyTimeline extends StatelessWidget {
         showDivider: !isFirst,
         topPadding: stationTapTop,
         bottomPadding: EasySubwaySpacing.sm,
-        content: _boardingContent(node, lineColor),
+        content: _boardingContent(
+          context,
+          node,
+          lineColor,
+          contentWidth: contentWidth,
+        ),
       ),
       _row(
         railWidth: railWidth,
+        railGap: railGap,
         rail: _RailSpec(above: ride, below: ride),
         topPadding: EasySubwaySpacing.xs,
         bottomPadding: EasySubwaySpacing.xs,
-        content: _stopsToggle(node, expanded),
+        content: _stopsToggle(node, expanded, contentWidth: contentWidth),
       ),
       if (expanded)
         for (final stop in node.intermediateStops)
           _row(
             railWidth: railWidth,
+            railGap: railGap,
             rail: _RailSpec(above: ride, below: ride, stopDot: true),
             contentPadding: EasySubwaySpacing.xs,
             content: _stopContent(stop),
           ),
       _row(
         railWidth: railWidth,
+        railGap: railGap,
         rail: _RailSpec(
           above: ride,
           below: leavesOnWalk ? const _Track.walk() : null,
@@ -279,7 +365,14 @@ class JourneyTimeline extends StatelessWidget {
     ];
   }
 
-  Widget _boardingContent(JourneyRideNode node, Color lineColor) {
+  Widget _boardingContent(
+    BuildContext context,
+    JourneyRideNode node,
+    Color lineColor, {
+    required double contentWidth,
+  }) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final bodyBaseStyle = DefaultTextStyle.of(context).style.merge(_bodyStyle);
     final chips = <Widget>[
       if (onOpenStation case final open?)
         _StationChip(
@@ -324,7 +417,12 @@ class JourneyTimeline extends StatelessWidget {
                       Text(direction, style: _bodyStyle),
                     if (node.isExpress) const Text('급행', style: _expressStyle),
                     for (final line in node.carDoorLines)
-                      Text(line, style: _bodyStyle),
+                      _carDoorLine(
+                        line,
+                        baseStyle: bodyBaseStyle,
+                        scaler: scaler,
+                        contentWidth: contentWidth,
+                      ),
                   ],
                 ),
               ),
@@ -344,39 +442,111 @@ class JourneyTimeline extends StatelessWidget {
     );
   }
 
-  Widget _stopsToggle(JourneyRideNode node, bool expanded) {
-    final label = Text(node.stopToggleLabel, style: _secondaryStyle);
-    if (node.intermediateStops.isEmpty) {
-      return ExcludeSemantics(child: label);
+  static Widget _carDoorLine(
+    String line, {
+    required TextStyle baseStyle,
+    required TextScaler scaler,
+    required double contentWidth,
+  }) {
+    if (_fitsTimelineSingleLine(line, baseStyle, scaler, contentWidth)) {
+      return Text(line, style: _bodyStyle);
     }
-    void toggle() => onToggleRide(node.legIndex);
-    return Semantics(
-      button: true,
-      expanded: expanded,
-      label: node.stopToggleLabel,
-      onTap: toggle,
-      excludeSemantics: true,
-      child: InkWell(
-        key: Key('journey-ride-stops-toggle-${node.legIndex}'),
-        onTap: toggle,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: EasySubwayTouchTarget.iconOnly,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(child: label),
-              AppSvgIcon.tabler(
-                expanded ? 'chevron-up' : 'chevron-down',
-                size: 18,
-                color: EasySubwayAccessibleColors.secondaryText,
-              ),
-            ],
-          ),
-        ),
-      ),
+    return Wrap(
+      spacing: 4,
+      children: [
+        for (final token in _carDoorTokens(line))
+          Text(token, style: _bodyStyle),
+      ],
     );
+  }
+
+  static List<String> _carDoorTokens(String line) {
+    const marker = ' 가까운 문: ';
+    final idx = line.indexOf(marker);
+    if (idx > 0) {
+      return [
+        line.substring(0, idx).replaceAll(' ', '\u00A0'),
+        line.substring(idx + 1).replaceAll(' ', '\u00A0'),
+      ];
+    }
+    return [line.replaceAll(' ', '\u00A0')];
+  }
+
+  Widget _stopsToggle(
+    JourneyRideNode node,
+    bool expanded, {
+    required double contentWidth,
+  }) {
+    return Builder(
+      builder: (context) {
+        final scaler = MediaQuery.textScalerOf(context);
+        final baseStyle = DefaultTextStyle.of(
+          context,
+        ).style.merge(_secondaryStyle);
+        final maxLabelWidth = node.intermediateStops.isEmpty
+            ? contentWidth
+            : contentWidth - 18.0;
+        final fits = _fitsTimelineSingleLine(
+          node.stopToggleLabel,
+          baseStyle,
+          scaler,
+          maxLabelWidth,
+        );
+        final Widget label = fits
+            ? Text(node.stopToggleLabel, style: _secondaryStyle)
+            : Wrap(
+                spacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  for (final token in _stopToggleTokens(node.stopToggleLabel))
+                    Text(token, style: _secondaryStyle),
+                ],
+              );
+        if (node.intermediateStops.isEmpty) {
+          return ExcludeSemantics(child: label);
+        }
+        void toggle() => onToggleRide(node.legIndex);
+        return Semantics(
+          button: true,
+          expanded: expanded,
+          label: node.stopToggleLabel,
+          onTap: toggle,
+          excludeSemantics: true,
+          child: InkWell(
+            key: Key('journey-ride-stops-toggle-${node.legIndex}'),
+            onTap: toggle,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: EasySubwayTouchTarget.iconOnly,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(child: label),
+                  AppSvgIcon.tabler(
+                    expanded ? 'chevron-up' : 'chevron-down',
+                    size: 18,
+                    color: EasySubwayAccessibleColors.secondaryText,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  static List<String> _stopToggleTokens(String text) {
+    final bound = text.replaceAllMapped(
+      RegExp(r'(\d+)\s*(시간|분)'),
+      (match) => '${match.group(1)}\u2060${match.group(2)}',
+    );
+    final idx = bound.indexOf(' · ');
+    if (idx > 0) {
+      return [bound.substring(0, idx), '·\u00A0${bound.substring(idx + 3)}'];
+    }
+    return [bound];
   }
 
   Widget _stopContent(JourneyIntermediateStop stop) {
@@ -415,7 +585,7 @@ class JourneyTimeline extends StatelessWidget {
   Widget _transferContent(
     BuildContext context,
     JourneyTransferNode node, {
-    required double railWidth,
+    required double contentWidth,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -426,7 +596,7 @@ class JourneyTimeline extends StatelessWidget {
             child: _scaledWalkRow(
               context,
               node.walkLabel,
-              railWidth: railWidth,
+              contentWidth: contentWidth,
               waitLabel: node.waitLabel,
             ),
           ),
@@ -445,6 +615,7 @@ class JourneyTimeline extends StatelessWidget {
     required double railWidth,
     required _RailSpec rail,
     required Widget content,
+    double railGap = 10.0,
     bool showDivider = false,
     double contentPadding = EasySubwaySpacing.md,
     double? topPadding,
@@ -460,7 +631,7 @@ class JourneyTimeline extends StatelessWidget {
             width: railWidth,
             child: ExcludeSemantics(child: _Rail(spec: rail)),
           ),
-          const SizedBox(width: 10),
+          SizedBox(width: railGap),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -486,9 +657,9 @@ class JourneyTimeline extends StatelessWidget {
     );
   }
 
-  static double _railWidth(TextScaler scaler) {
+  static double _railWidth(TextStyle baseStyle, TextScaler scaler) {
     final painter = TextPainter(
-      text: const TextSpan(text: '00:00', style: _chipStyle),
+      text: TextSpan(text: '00:00', style: baseStyle.merge(_chipStyle)),
       textDirection: TextDirection.ltr,
       textScaler: scaler,
       maxLines: 1,

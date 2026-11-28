@@ -356,6 +356,7 @@ class _JourneySearchScreenState extends State<JourneySearchScreen>
           ? null
           : snapshot.effectiveDepartureTime,
     );
+    final isScaledUp = MediaQuery.textScalerOf(context).scale(16) > 22;
     return Column(
       key: const Key('selected-journey-detail'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -407,8 +408,10 @@ class _JourneySearchScreenState extends State<JourneySearchScreen>
             ),
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: EasySubwaySpacing.md,
+            padding: EdgeInsets.symmetric(
+              horizontal: isScaledUp
+                  ? EasySubwaySpacing.sm
+                  : EasySubwaySpacing.md,
               vertical: EasySubwaySpacing.md,
             ),
             child: JourneyTimeline(
@@ -939,11 +942,6 @@ class _JourneySearchScreenState extends State<JourneySearchScreen>
       WalkingPace.standard: '표준 걸음',
       WalkingPace.fast: '빠른 걸음',
     };
-    const icons = <WalkingPace, String>{
-      WalkingPace.slow: 'accessible',
-      WalkingPace.standard: 'walk',
-      WalkingPace.fast: 'bolt',
-    };
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -964,7 +962,7 @@ class _JourneySearchScreenState extends State<JourneySearchScreen>
               SubwaySegmentOption<WalkingPace>(
                 value: pace,
                 label: labels[pace]!,
-                iconName: icons[pace]!,
+                iconName: walkingPaceSvgIcon(pace),
                 itemKey: Key('walking-pace-${pace.name}'),
               ),
           ],
@@ -1483,10 +1481,8 @@ class _JourneySearchScreenState extends State<JourneySearchScreen>
     return Scaffold(
       backgroundColor: EasySubwayAccessibleColors.surfaceScaffold,
       appBar: EasySubwayFamilyAppBar(
-        leading: BackButton(
-          color: EasySubwayAccessibleColors.onPrimary,
-          onPressed: widget.onShellBackToHome,
-        ),
+        backButtonKey: const Key('journeySearchBackButton'),
+        onBack: widget.onShellBackToHome,
         title: const Text('경로 찾기'),
       ),
       body: SafeArea(
@@ -1746,7 +1742,7 @@ class _JourneyIdleGuideSection extends StatelessWidget {
       header: '선택된 이동 조건',
       children: [
         SubwayTile(
-          leadingIconName: 'accessible',
+          leadingIconName: mobilityPresetSvgIcon(preset),
           leadingColor: EasySubwayAccessibleColors.interactionPrimary,
           leadingSurfaceColor: EasySubwayAccessibleColors.surfaceBrandChrome,
           title: profileTitle,

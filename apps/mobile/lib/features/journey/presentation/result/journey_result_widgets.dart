@@ -56,13 +56,14 @@ class JourneyCriterionTabBar extends StatelessWidget {
             onTap: onLastTrain,
           );
           if (isScaledUp || constraints.maxWidth < 300) {
-            return SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
+            return SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                spacing: EasySubwaySpacing.md,
+                runSpacing: EasySubwaySpacing.xs,
+                crossAxisAlignment: WrapCrossAlignment.end,
                 children: [
-                  for (final (index, tab) in tabs.indexed) ...[
-                    if (index > 0) const SizedBox(width: EasySubwaySpacing.md),
+                  for (final tab in tabs)
                     _tab(
                       key: Key('journey-criterion-${tab.criterion.name}'),
                       label: tab.label,
@@ -72,8 +73,6 @@ class JourneyCriterionTabBar extends StatelessWidget {
                         null => null,
                       },
                     ),
-                  ],
-                  const SizedBox(width: EasySubwaySpacing.md),
                   lastTrainTab,
                 ],
               ),
@@ -246,22 +245,50 @@ class JourneyResultSummaryView extends StatelessWidget {
                     ],
                   ),
                 ),
-                Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: EasySubwaySpacing.sm,
-                  children: [
-                    Text(summary.timesLabel, style: _line),
-                    if (fare != null) ...[
-                      const SizedBox(
-                        height: 16,
-                        child: VerticalDivider(
-                          width: 1,
-                          color: EasySubwayAccessibleColors.line,
-                        ),
-                      ),
-                      Text(fare, style: _line),
-                    ],
-                  ],
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final baseStyle = DefaultTextStyle.of(
+                      context,
+                    ).style.merge(_line);
+                    final scaler = MediaQuery.textScalerOf(context);
+                    final fitsSingleLine = _fitsSummarySingleLine(
+                      summary.timesLabel,
+                      baseStyle,
+                      scaler,
+                      constraints.maxWidth,
+                    );
+                    final timeWidgets = fitsSingleLine
+                        ? <Widget>[Text(summary.timesLabel, style: _line)]
+                        : <Widget>[
+                            for (final token in _nonBreakingSummaryTimeTokens(
+                              summary.timesLabel,
+                            ))
+                              Text(token, style: _line),
+                          ];
+                    return Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: EasySubwaySpacing.sm,
+                      runSpacing: EasySubwaySpacing.xs,
+                      children: [
+                        ...timeWidgets,
+                        if (fare != null)
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const SizedBox(
+                                height: 16,
+                                child: VerticalDivider(
+                                  width: 1,
+                                  color: EasySubwayAccessibleColors.line,
+                                ),
+                              ),
+                              const SizedBox(width: EasySubwaySpacing.sm),
+                              Flexible(child: Text(fare, style: _line)),
+                            ],
+                          ),
+                      ],
+                    );
+                  },
                 ),
               ],
             ),
@@ -278,6 +305,37 @@ class JourneyResultSummaryView extends StatelessWidget {
         ],
       ],
     );
+  }
+
+  static bool _fitsSummarySingleLine(
+    String text,
+    TextStyle style,
+    TextScaler scaler,
+    double maxWidth,
+  ) {
+    if (!maxWidth.isFinite || maxWidth <= 0) {
+      return true;
+    }
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width <= maxWidth + 0.5;
+  }
+
+  static List<String> _nonBreakingSummaryTimeTokens(String timesLabel) {
+    final parts = timesLabel.split(' - ');
+    if (parts.length == 2) {
+      return [
+        '${parts[0].replaceAll(' ', '\u00A0')}\u00A0-',
+        parts[1].replaceAll(' ', '\u00A0'),
+      ];
+    }
+    return [timesLabel.replaceAll(' ', '\u00A0')];
   }
 }
 
@@ -384,9 +442,7 @@ class JourneySegmentBar extends StatelessWidget {
               ),
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: EasySubwaySpacing.xs,
-                  ),
+                  padding: const EdgeInsets.only(left: 2.0, right: 3.0),
                   child: Text(
                     segment.minutesLabel,
                     maxLines: 1,
@@ -422,12 +478,12 @@ class _WalkSegmentConnector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final badgeSize = (barHeight * 0.64).clamp(20.0, 26.0);
+    final badgeSize = (barHeight * 0.64).clamp(20.0, 21.0);
     final iconSize = (badgeSize * 0.58).roundToDouble();
     final minWidth = showIcon
-        ? badgeSize + 10.0
+        ? badgeSize + 8.0
         : JourneySegmentBar._walkMinWidth;
-    final badgeHalfGap = badgeSize / 2 + 1.0;
+    final badgeHalfGap = badgeSize / 2 + 0.8;
     return ConstrainedBox(
       constraints: BoxConstraints(minWidth: minWidth),
       child: SizedBox(
@@ -621,6 +677,11 @@ class JourneyBasisRow extends StatelessWidget {
 
   final String label;
 
+  static const _style = TextStyle(
+    fontSize: 16,
+    color: EasySubwayAccessibleColors.secondaryText,
+  );
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -629,17 +690,59 @@ class JourneyBasisRow extends StatelessWidget {
         const Divider(height: 1, color: EasySubwayAccessibleColors.line),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: EasySubwaySpacing.md),
-          child: Text(
-            label,
-            key: const Key('journey-basis-row'),
-            style: const TextStyle(
-              fontSize: 16,
-              color: EasySubwayAccessibleColors.secondaryText,
-            ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final scaler = MediaQuery.textScalerOf(context);
+              final isScaledUp = scaler.scale(1.0) > 1.01;
+              final baseStyle = DefaultTextStyle.of(
+                context,
+              ).style.merge(_style);
+              final fits = JourneyResultSummaryView._fitsSummarySingleLine(
+                label,
+                baseStyle,
+                scaler,
+                constraints.maxWidth,
+              );
+              if (fits || (!isScaledUp && constraints.maxWidth >= 260)) {
+                return Text(
+                  label,
+                  key: const Key('journey-basis-row'),
+                  style: _style,
+                );
+              }
+              return Wrap(
+                key: const Key('journey-basis-row'),
+                spacing: 4,
+                runSpacing: 2,
+                children: [
+                  for (final token in _basisTokens(label))
+                    Text(token, style: _style),
+                ],
+              );
+            },
           ),
         ),
         const Divider(height: 1, color: EasySubwayAccessibleColors.line),
       ],
+    );
+  }
+
+  static List<String> _basisTokens(String label) {
+    final parenIdx = label.indexOf(' (');
+    if (parenIdx <= 0) {
+      return [_bindUnits(label)];
+    }
+    final prefix = label.substring(0, parenIdx).replaceAll(' ', '\u00A0');
+    final suffix = label
+        .substring(parenIdx + 1)
+        .replaceAll('출발 대기 ', '출발\u00A0대기\u00A0');
+    return [prefix, _bindUnits(suffix)];
+  }
+
+  static String _bindUnits(String text) {
+    return text.replaceAllMapped(
+      RegExp(r'(\d+)\s*(시간|분)'),
+      (match) => '${match.group(1)}\u2060${match.group(2)}',
     );
   }
 }

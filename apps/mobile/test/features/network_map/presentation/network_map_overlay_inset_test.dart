@@ -838,5 +838,69 @@ void main() {
       expect(popoverBox.top, greaterThanOrEqualTo(topBarBox.bottom));
       expect(popoverBox.bottom, lessThanOrEqualTo(bottomSheetBox.top + 0.01));
     });
+
+    testWidgets('2.0x 큰 하단 역 정보 시트에서도 역 말풍선이 시트 뒤로 잘리지 않는다', (tester) async {
+      await _show(
+        tester,
+        _home(
+          threeRows: false,
+          noticeBar: true,
+          noticeBarHeight: 90,
+          nearbyPanelHeight: 200,
+          textScale: 2.0,
+          selectedStationId: 'station-end',
+          focusedStationId: 'station-end',
+          data: _tallData,
+        ),
+      );
+
+      final popoverBox = tester.getRect(
+        find.byKey(const Key('networkMapStationSheet')),
+      );
+      final bottomSheetBox = tester.getRect(
+        find.byKey(const Key('nearbyTestSheet')),
+      );
+      final topBarBox = tester.getRect(find.byType(NetworkMapTopBar));
+
+      expect(popoverBox.height, greaterThanOrEqualTo(84));
+      expect(popoverBox.height, lessThan(168));
+      expect(popoverBox.top, greaterThanOrEqualTo(topBarBox.bottom));
+      expect(popoverBox.bottom, lessThanOrEqualTo(bottomSheetBox.top + 0.01));
+    });
+
+    testWidgets('2.0x 역 선택(비GPS) 시 역 노드와 말풍선 모두 하단 시트 위로 올라온다', (tester) async {
+      await _show(
+        tester,
+        _home(
+          threeRows: false,
+          noticeBar: true,
+          noticeBarHeight: 90,
+          nearbyPanelHeight: 200,
+          textScale: 2.0,
+          waypointStationId: 'station-end',
+          selectedStationId: 'station-end',
+          focusedStationId: 'station-end',
+          preserveFocusedStationScale: false,
+          data: _tallData,
+        ),
+      );
+
+      final pinBox = _pinRect(tester);
+      final popoverBox = tester.getRect(
+        find.byKey(const Key('networkMapStationSheet')),
+      );
+      final bottomSheetBox = tester.getRect(
+        find.byKey(const Key('nearbyTestSheet')),
+      );
+      final topBarBox = tester.getRect(find.byType(NetworkMapTopBar));
+
+      expect(pinBox.bottom, lessThanOrEqualTo(bottomSheetBox.top + 0.01));
+      expect(popoverBox.top, greaterThanOrEqualTo(topBarBox.bottom));
+      expect(popoverBox.bottom, lessThanOrEqualTo(bottomSheetBox.top + 0.01));
+      expect(
+        bottomSheetBox.top - popoverBox.bottom,
+        greaterThanOrEqualTo(20.0),
+      );
+    });
   });
 }

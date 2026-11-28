@@ -16,15 +16,18 @@ import 'package:easysubway_mobile/features/journey/presentation/journey_search_s
 import 'package:easysubway_mobile/features/route_draft/domain/route_draft.dart';
 import 'package:easysubway_mobile/features/stations/domain/station_models.dart';
 import 'package:easysubway_mobile/features/stations/domain/station_repositories.dart';
+import 'package:easysubway_mobile/core/ui/app_svg_icon.dart';
 import 'package:easysubway_mobile/core/ui/line_mark.dart';
 import 'package:easysubway_mobile/generated/journey_v3/journey_v3_contract.dart';
 import 'package:easysubway_mobile/core/crashlytics/crash_report_redaction.dart';
 import 'package:easysubway_mobile/core/crashlytics/crashlytics_gateway.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/journey_result_fixture.dart';
+import '../../../support/korean_test_font.dart';
 
 void main() {
   test('Home Journey station resolver는 exact ID만 이름으로 해소한다', () async {
@@ -1556,6 +1559,253 @@ void main() {
     await tester.pump();
     expect(shared.last, '용산역 → 춘천역\n40분 · 환승 없음 · 09:41 도착 · 계단 없는 경로');
   });
+
+  testWidgets(
+    '경로 찾기 앱바는 Tabler arrow-left를 쓰고 느린 걸음은 clock 아이콘으로 휠체어 안내와 구분된다',
+    (tester) async {
+      await _pumpScreen(
+        tester,
+        repository: _Repository(),
+        mobilityType: 'WHEELCHAIR',
+      );
+
+      final backFinder = find.byKey(const Key('journeySearchBackButton'));
+      expect(backFinder, findsOneWidget);
+      expect(find.byType(BackButton), findsNothing);
+      final backSvg = tester.widget<AppSvgIcon>(
+        find.descendant(of: backFinder, matching: find.byType(AppSvgIcon)),
+      );
+      expect(backSvg.assetPath, 'assets/icons/tabler/arrow-left.svg');
+
+      final slowTabSvg = tester.widget<AppSvgIcon>(
+        find.descendant(
+          of: find.byKey(const Key('walking-pace-slow')),
+          matching: find.byType(AppSvgIcon),
+        ),
+      );
+      expect(slowTabSvg.assetPath, 'assets/icons/tabler/clock.svg');
+
+      final guideTitle = find.text('휠체어 이용 동선 우선');
+      await tester.ensureVisible(guideTitle);
+      final guideSvg = tester.widget<AppSvgIcon>(
+        find
+            .descendant(
+              of: find.ancestor(of: guideTitle, matching: find.byType(Row)),
+              matching: find.byType(AppSvgIcon),
+            )
+            .first,
+      );
+      expect(guideSvg.assetPath, 'assets/icons/tabler/wheelchair.svg');
+      expect(slowTabSvg.assetPath, isNot(guideSvg.assetPath));
+    },
+  );
+
+  testWidgets('2.0x 글자 확대 390dp 폭에서 기준 탭 줄바꿈·시간 토큰 묶음·도보 2줄 이하를 유지한다', (
+    tester,
+  ) async {
+    await tester.runAsync(loadKoreanTestFont);
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    final now = DateTime.utc(2026, 8, 12);
+    final spec = _specJourney(now);
+    final firstRide = spec.legs[1] as JourneyRideLeg;
+    final legsWithElevatorDoor = <JourneyLeg>[
+      spec.legs[0],
+      JourneyRideLeg(
+        lineId: firstRide.lineId,
+        tripId: firstRide.tripId,
+        directionStationId: firstRide.directionStationId,
+        fromStationId: firstRide.fromStationId,
+        toStationId: firstRide.toStationId,
+        plannedDepartureTime: firstRide.plannedDepartureTime,
+        plannedArrivalTime: firstRide.plannedArrivalTime,
+        realtimeDepartureTime: firstRide.realtimeDepartureTime,
+        realtimeArrivalTime: firstRide.realtimeArrivalTime,
+        servicePattern: firstRide.servicePattern,
+        stops: firstRide.stops,
+        alightingCarDoors: const <JourneyAlightingCarDoor>[
+          JourneyAlightingCarDoor(
+            carNumber: 3,
+            doorNumber: 2,
+            targetFacilityType: AlightingTargetFacilityType.transfer,
+          ),
+          JourneyAlightingCarDoor(
+            carNumber: 4,
+            doorNumber: 1,
+            targetFacilityType: AlightingTargetFacilityType.wheelchairLift,
+          ),
+        ],
+      ),
+      ...spec.legs.skip(2),
+    ];
+
+    Journey withCats(
+      String id,
+      List<JourneyAlternativeCategory> cats, {
+      required bool stairFree,
+      required int durationSeconds,
+      required int transferCount,
+    }) {
+      return Journey(
+        journeyId: id,
+        status: spec.status,
+        planSource: spec.planSource,
+        plannedDepartureTime: spec.plannedDepartureTime,
+        plannedArrivalTime: spec.plannedArrivalTime,
+        realtimeDepartureTime: spec.realtimeDepartureTime,
+        realtimeArrivalTime: spec.realtimeArrivalTime,
+        durationSeconds: durationSeconds,
+        transferCount: transferCount,
+        walkingDistanceMeters: spec.walkingDistanceMeters,
+        timeSource: spec.timeSource,
+        accessibility: JourneyAccessibility(
+          result: JourneyAccessibilityResult.verified,
+          stairFree: stairFree,
+          reasonCodes: const [],
+        ),
+        legs: legsWithElevatorDoor,
+        fare: spec.fare,
+        alternativeCategories: cats,
+      );
+    }
+
+    final repository = _Repository()
+      ..customJourneys = [
+        withCats(
+          'j-fast',
+          const [JourneyAlternativeCategory.fastest],
+          stairFree: false,
+          durationSeconds: 2100,
+          transferCount: 1,
+        ),
+        withCats(
+          'j-fewest',
+          const [JourneyAlternativeCategory.fewestTransfers],
+          stairFree: false,
+          durationSeconds: 2400,
+          transferCount: 0,
+        ),
+        withCats(
+          'j-stairfree',
+          const [JourneyAlternativeCategory.stairFree],
+          stairFree: true,
+          durationSeconds: 2520,
+          transferCount: 1,
+        ),
+      ];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(fontFamily: koreanTestFontFamily),
+        home: JourneySearchScreen(
+          repository: repository,
+          attestor: const FixtureIntegrityAttestor(),
+          draft: _completeDraft(),
+          mobilityType: 'WHEELCHAIR',
+          onShellBackToHome: () {},
+          stationNameResolver: _specStationName,
+          journeyNow: () => now,
+        ),
+      ),
+    );
+    await tester.tap(find.widgetWithText(FilledButton, '경로 찾기'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    // 2.0x에서도 기준 탭 4개가 모두 가로 스크롤 클리핑 없이 390dp 안에 노출된다.
+    for (final key in const [
+      Key('journey-criterion-fastest'),
+      Key('journey-criterion-fewestTransfers'),
+      Key('journey-criterion-stairFree'),
+      Key('journey-last-train-tab'),
+    ]) {
+      final rect = tester.getRect(find.byKey(key));
+      expect(rect.left, greaterThanOrEqualTo(0));
+      expect(rect.right, lessThanOrEqualTo(390));
+    }
+
+    // 요약 시간 "오전 9:00 - 오전 9:35"가 "오전"만 줄 끝에 남지 않도록 묶이고,
+    // 운임 구분선("|")이 운임과 같은 줄에 붙는다.
+    expect(find.text('오전\u00A09:00\u00A0-'), findsOneWidget);
+    expect(find.text('오전\u00A09:35'), findsOneWidget);
+    final summaryFinder = find.byKey(const Key('journey-summary'));
+    final fareFinder = find.descendant(
+      of: summaryFinder,
+      matching: find.text('1,550원'),
+    );
+    final fareDividerFinder = find.descendant(
+      of: summaryFinder,
+      matching: find.byType(VerticalDivider),
+    );
+    expect(fareFinder, findsOneWidget);
+    expect(fareDividerFinder, findsOneWidget);
+    final fareRect = tester.getRect(fareFinder);
+    final dividerRect = tester.getRect(fareDividerFinder);
+    expect(dividerRect.top, greaterThanOrEqualTo(fareRect.top - 4));
+    expect(dividerRect.bottom, lessThanOrEqualTo(fareRect.bottom + 4));
+
+    // 기준 시각 줄은 "(출발 대기 3분)"이 괄호 중간에서 끊기지 않는다.
+    final basisFinder = find.byKey(const Key('journey-basis-row'));
+    await tester.ensureVisible(basisFinder);
+    expect(find.text('오전\u00A09:00\u00A0기준'), findsOneWidget);
+    expect(find.text('(출발\u00A0대기\u00A03\u2060분)'), findsOneWidget);
+
+    // 가까운 문 안내는 "가까\n운" 낱글자 분리 없이 어절 단위로 줄바꿈된다.
+    final liftFinder = find.text('휠체어\u00A0리프트');
+    await tester.ensureVisible(liftFinder);
+    expect(find.text('가까운\u00A0문:\u00A04-1'), findsOneWidget);
+
+    // 정차역 안내("1개 역 이동 · 8분")는 첫 줄 끝에 "·"가 고립되지 않는다.
+    final stopsFinder = find.byKey(const Key('selected-journey-leg-3'));
+    await tester.ensureVisible(stopsFinder);
+    expect(
+      find.text('1개 역 이동 · 8분').evaluate().isNotEmpty ||
+          find.text('·\u00A08\u2060분').evaluate().isNotEmpty,
+      isTrue,
+    );
+    expect(find.textContaining('1개 역 이동 ·\n'), findsNothing);
+
+    // 타임라인 첫 도보 안내("승강장까지 도보 2분") 및 도착 도보("출구까지 도보 1분")는
+    // 각 토큰이 낱글자로 분리되지 않고 같은 왼쪽 축에 맞춰진다.
+    for (final (prefix, walkToken) in const [
+      ('승강장까지', '도보\u00A02\u2060분'),
+      ('출구까지', '도보\u00A01\u2060분'),
+    ]) {
+      final prefixFinder = find.text(prefix);
+      await tester.ensureVisible(prefixFinder);
+      final prefixParagraph = tester.renderObject<RenderParagraph>(
+        prefixFinder,
+      );
+      final prefixLines = prefixParagraph
+          .getBoxesForSelection(
+            TextSelection(baseOffset: 0, extentOffset: prefix.length),
+          )
+          .map((box) => box.top.round())
+          .toSet()
+          .length;
+      expect(prefixLines, 1, reason: '$prefix 한 줄 유지');
+      final walkFinder = find.text(walkToken);
+      expect(walkFinder, findsOneWidget);
+      expect(
+        (tester.getRect(walkFinder).left - tester.getRect(prefixFinder).left)
+            .abs(),
+        lessThanOrEqualTo(0.5),
+      );
+    }
+    final transferWalkFinder = find.text('도보 3분');
+    final transferWaitFinder = find.text('환승 대기 8분');
+    await tester.ensureVisible(transferWalkFinder);
+    expect(
+      (tester.getRect(transferWaitFinder).left -
+              tester.getRect(transferWalkFinder).left)
+          .abs(),
+      lessThanOrEqualTo(0.5),
+    );
+  });
 }
 
 /// 경로 하나만 돌려주는 서버 응답으로 새 화면을 열고 찾는다.
@@ -1698,6 +1948,7 @@ class _Repository implements JourneyRepository {
   Completer<JourneySessionResponse>? sessionCompleter;
   DateTime? responseNow;
   List<String> journeyIds = <String>['journey-2', 'journey-1'];
+  List<Journey>? customJourneys;
   String specLastStop = 'st-yangjae';
   final List<JourneySearchRequest> requests = <JourneySearchRequest>[];
   final List<JourneyProfileRequest> profileRequests = <JourneyProfileRequest>[];
@@ -1727,6 +1978,15 @@ class _Repository implements JourneyRepository {
       throw const JourneyTransportFailure(
         JourneyOperation.searchJourneys,
         'private transport detail',
+      );
+    }
+    if (customJourneys case final journeys?) {
+      final effectiveNow = responseNow ?? DateTime.utc(2026, 8, 12);
+      return buildFixtureJourneySearchSuccess(
+        request,
+        journeys: journeys,
+        now: effectiveNow,
+        stairFreeAlternative: stairFreeAlternative,
       );
     }
     return _success(

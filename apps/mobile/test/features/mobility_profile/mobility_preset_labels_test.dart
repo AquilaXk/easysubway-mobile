@@ -224,6 +224,18 @@ void main() {
       expect(walkingPaceSpeedLabel(WalkingPace.fast), '6.0km/h');
     });
 
+    test('보행 속도 아이콘은 휠체어·접근성 아이콘과 겹치지 않는 전용 걷기·여유 아이콘을 쓴다', () {
+      final icons = [
+        for (final pace in WalkingPace.values) walkingPaceSvgIcon(pace),
+      ];
+      expect(icons.toSet().length, WalkingPace.values.length);
+      expect(walkingPaceSvgIcon(WalkingPace.slow), 'clock');
+      expect(walkingPaceSvgIcon(WalkingPace.standard), 'walk');
+      expect(walkingPaceSvgIcon(WalkingPace.fast), 'run');
+      expect(icons, isNot(contains('accessible')));
+      expect(icons, isNot(contains('wheelchair')));
+    });
+
     test('시설 제약 라벨 및 부가설명', () {
       expect(facilityConstraintDisplayName(FacilityConstraint.none), '일반');
       expect(
