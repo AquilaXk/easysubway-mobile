@@ -1265,6 +1265,73 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('2.0배 큰 글자(320dp) 고대비에서도 일정 선택·결과 카드·상세 모달이 overflow 없이 동작한다', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(
+          appBarTheme: const AppBarTheme(
+            backgroundColor: Colors.white,
+            foregroundColor: Colors.black,
+            titleTextStyle: TextStyle(
+              fontFamily: 'EasySubwayTestFont',
+              fontSize: 22,
+            ),
+          ),
+        ),
+        home: MediaQuery(
+          data: const MediaQueryData(
+            textScaler: TextScaler.linear(2.0),
+            highContrast: true,
+          ),
+          child: TrainSearchScreen(
+            repository: _FakeTrainSearchRepository(),
+            now: () => DateTime.utc(2026, 7, 19, 3),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.widget<Text>(find.text('기차 조회')).style?.fontFamily,
+      'EasySubwayTestFont',
+    );
+    final scheduleRect = tester.getRect(find.text('일정 선택'));
+    final roundTripRect = tester.getRect(find.text('왕복'));
+    expect(roundTripRect.top, greaterThanOrEqualTo(scheduleRect.bottom));
+
+    await _selectStations(tester);
+    await _tapSubmit(tester);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    final card = find.byKey(const Key('trainSearchJourneyCard-outbound-101'));
+    final scrollable = find
+        .descendant(
+          of: find.byKey(const Key('trainSearchScrollView')),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(card, 200, scrollable: scrollable);
+    await tester.ensureVisible(card);
+    await tester.pumpAndSettle();
+    expect(find.text('· 62분'), findsOneWidget);
+    await tester.tap(card);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('운임요금'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
   test(
     'defaultTrainLaunchUrl은 canLaunchUrl 예외 발생 시 안전하게 false를 반환한다',
     () async {

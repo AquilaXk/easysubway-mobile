@@ -47,6 +47,35 @@ class SupportAccessScreen extends StatelessWidget {
         ? (appBarTheme.foregroundColor ??
               EasySubwayAccessibleColors.highContrastText)
         : EasySubwayAccessibleColors.onPrimary;
+    final appBarIconTheme = highContrast
+        ? (appBarTheme.iconTheme ??
+              IconThemeData(color: appBarForeground, size: 26))
+        : const IconThemeData(
+            color: EasySubwayAccessibleColors.onPrimary,
+            size: 26,
+          );
+    final appBarActionsIconTheme = highContrast
+        ? (appBarTheme.actionsIconTheme ??
+              IconThemeData(color: appBarForeground, size: 26))
+        : const IconThemeData(
+            color: EasySubwayAccessibleColors.onPrimary,
+            size: 26,
+          );
+    final fallbackTitleStyle = Theme.of(context).textTheme.titleLarge?.copyWith(
+      fontSize: 21,
+      fontWeight: EasySubwayFontWeight.emphasis,
+      letterSpacing: -0.3,
+    );
+    final appBarTitleStyle =
+        (appBarTheme.titleTextStyle ?? fallbackTitleStyle)?.copyWith(
+          color: appBarForeground,
+        ) ??
+        TextStyle(
+          color: appBarForeground,
+          fontSize: 21,
+          fontWeight: EasySubwayFontWeight.emphasis,
+          letterSpacing: -0.3,
+        );
     final deletionChildren = <Widget>[
       if (userDataDeletionAccessItem != null)
         userDataDeletionAccessItem!
@@ -74,7 +103,7 @@ class SupportAccessScreen extends StatelessWidget {
           key: const Key('supportGuideInquiryItem'),
           iconName: 'send',
           title: '문의하기',
-          subtitle: '이용 중 불편한 점이나 의견을 메일로 보낼 수 있어요',
+          subtitle: '이용 중 불편한 점이나 의견을 보낼 수 있어요',
           onTap: onOpenInquiry!,
         ),
       if (onOpenServiceInfo != null)
@@ -82,7 +111,7 @@ class SupportAccessScreen extends StatelessWidget {
           key: const Key('supportGuideServiceInfoItem'),
           iconName: 'info-circle',
           title: '서비스 정보',
-          subtitle: '앱 버전과 이용약관, 안내 자료를 볼 수 있어요',
+          subtitle: '앱 버전과 이용약관, 안내를 볼 수 있어요',
           onTap: onOpenServiceInfo!,
         ),
     ];
@@ -92,18 +121,13 @@ class SupportAccessScreen extends StatelessWidget {
       backgroundColor: EasySubwayAccessibleColors.scaffoldSurface,
       appBar: AppBar(
         key: const Key('supportAccessAppBar'),
-        title: Text(
-          '도움말',
-          style: TextStyle(
-            color: appBarForeground,
-            fontSize: 21,
-            fontWeight: EasySubwayFontWeight.emphasis,
-            letterSpacing: -0.3,
-          ),
-        ),
+        title: Text('도움말', style: appBarTitleStyle),
         toolbarHeight: 60,
         backgroundColor: appBarBackground,
         foregroundColor: appBarForeground,
+        iconTheme: appBarIconTheme,
+        actionsIconTheme: appBarActionsIconTheme,
+        titleTextStyle: appBarTitleStyle,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         automaticallyImplyLeading: false,
@@ -119,7 +143,7 @@ class SupportAccessScreen extends StatelessWidget {
           icon: AppSvgIcon.tabler(
             'arrow-left',
             size: 26,
-            color: appBarForeground,
+            color: appBarIconTheme.color ?? appBarForeground,
           ),
         ),
         flexibleSpace: Align(
@@ -320,13 +344,17 @@ class _SupportGuideTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final highContrast = MediaQuery.highContrastOf(context);
+    final leadingColor = highContrast
+        ? EasySubwayAccessibleColors.highContrastText
+        : EasySubwayAccessibleColors.interactionOnBrand;
     return Semantics(
       container: true,
       label: '$title, $subtitle',
       child: ExcludeSemantics(
         child: SubwayTile(
           leadingIconName: iconName,
-          leadingColor: EasySubwayAccessibleColors.interactionOnBrand,
+          leadingColor: leadingColor,
           leadingSurfaceColor: EasySubwayAccessibleColors.surfaceBrandChrome,
           title: title,
           subtitle: subtitle,
@@ -353,6 +381,10 @@ class _SupportRouteTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final highContrast = MediaQuery.highContrastOf(context);
+    final leadingColor = highContrast
+        ? EasySubwayAccessibleColors.highContrastText
+        : EasySubwayAccessibleColors.interactionOnBrand;
     return Semantics(
       button: true,
       container: true,
@@ -363,7 +395,7 @@ class _SupportRouteTile extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 60),
           child: SubwayTile(
             leadingIconName: iconName,
-            leadingColor: EasySubwayAccessibleColors.interactionOnBrand,
+            leadingColor: leadingColor,
             leadingSurfaceColor: EasySubwayAccessibleColors.surfaceBrandChrome,
             title: title,
             subtitle: subtitle,

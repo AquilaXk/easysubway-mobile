@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easysubway_mobile/accessible_design.dart';
 import 'package:easysubway_mobile/app/accessibility_theme.dart';
 import 'package:easysubway_mobile/app/easy_subway_family_app_bar.dart';
@@ -307,6 +309,89 @@ void main() {
       expect(remove2, findsOneWidget);
     },
   );
+
+  testWidgets(
+    'FavoriteHomeScreen 시설 행은 320dp 1.5x에서도 액션 행을 내려 긴 시설명이 좁게 깨지지 않고 중복 삭제를 막는다',
+    (tester) async {
+      final removeGate = Completer<void>();
+      final repo = _SlowFavoriteFacilityRepository([
+        const FavoriteFacility(
+          userId: 'u1',
+          facilityId: 'fac-long',
+          stationId: 'station-ddp',
+          stationNameKo: '동대문역사문화공원',
+          stationNameEn: 'DDP',
+          exitId: 'exit-3',
+          type: 'WHEELCHAIR_LIFT',
+          name: '교통약자용 3번 출구 휠체어리프트',
+          floorFrom: '1F',
+          floorTo: 'B2',
+          description: '',
+          status: 'OPERATIONAL',
+          dataConfidence: 'HIGH',
+          lastUpdatedAt: '2026-09-01',
+          addedAt: '2026-09-01T10:00:00',
+        ),
+      ], removeGate);
+
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.physicalSize = const Size(320, 760);
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(
+              textScaler: TextScaler.linear(1.5),
+              highContrast: true,
+            ),
+            child: FavoriteHomeScreen(
+              favoriteRepository: null,
+              favoriteFacilityRepository: repo,
+              favoriteRouteRepository: null,
+              onOpenStationDetail: (_) async {},
+              onOpenFacilityReport: (_) async {},
+              onOpenFavoriteRoute: (_) async {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      final nameRect = tester.getRect(find.text('교통약자용 3번 출구 휠체어리프트'));
+      final removeFinder = find.byKey(
+        const Key('favoriteFacilityRemoveButton-fac-long'),
+      );
+      final removeRect = tester.getRect(removeFinder);
+      expect(nameRect.width, greaterThan(150));
+      expect(removeRect.top, greaterThanOrEqualTo(nameRect.bottom));
+
+      await tester.tap(removeFinder);
+      await tester.pump();
+      await tester.tap(removeFinder);
+      await tester.pump();
+      expect(repo.removeCalls, 1);
+
+      removeGate.complete();
+      await tester.pumpAndSettle();
+      expect(removeFinder, findsNothing);
+    },
+  );
+}
+
+class _SlowFavoriteFacilityRepository extends _FakeFavoriteFacilityRepository {
+  _SlowFavoriteFacilityRepository(super.items, this.removeGate);
+
+  final Completer<void> removeGate;
+  int removeCalls = 0;
+
+  @override
+  Future<void> removeFavoriteFacility(String facilityId) async {
+    removeCalls++;
+    await removeGate.future;
+    await super.removeFavoriteFacility(facilityId);
+  }
 }
 
 class _FakeFavoriteFacilityRepository implements FavoriteFacilityRepository {

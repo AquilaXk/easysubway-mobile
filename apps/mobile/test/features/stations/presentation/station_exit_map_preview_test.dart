@@ -32,10 +32,11 @@ void main() {
     );
 
     expect(find.text('네트워크 오류가 발생했습니다.'), findsOneWidget);
+    expect(find.text('다시 시도'), findsNothing);
     expect(mapBuildCount, 0);
   });
 
-  testWidgets('SDK 초기화 실패는 native map 대신 unavailable 안내를 보여준다', (tester) async {
+  testWidgets('SDK 초기화 실패는 key가 있으면 다시 시도 버튼을 포함한 안내를 보여준다', (tester) async {
     var nativeMapBuilt = false;
     await _pumpPreview(
       tester,
@@ -47,7 +48,9 @@ void main() {
 
     expect(nativeMapBuilt, isFalse);
     expect(find.text('네트워크 오류가 발생했습니다.'), findsOneWidget);
-    expect(find.text('다시 시도'), findsNothing);
+    final retryButton = find.byKey(const Key('stationExitMapRetryButton'));
+    expect(retryButton, findsOneWidget);
+    expect(tester.getSize(retryButton).height, greaterThanOrEqualTo(48));
   });
 
   testWidgets('SDK 미초기화 상태에서 key와 sdkInitializer가 있으면 다시 시도로 복구한다', (
@@ -97,6 +100,54 @@ void main() {
     expect(initAttempts, 2);
     expect(nativeMapBuilt, isTrue);
     expect(retryButton, findsNothing);
+  });
+
+  testWidgets('SDK 초기화 재시도 중 nativeAppKey가 바뀌면 이전 완료 결과를 무시한다', (tester) async {
+    final firstInitGate = Completer<void>();
+    var nativeAppKey = 'key-a';
+    var nativeMapBuilt = false;
+    late StateSetter outerSetState;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) {
+            outerSetState = setState;
+            return Scaffold(
+              body: StationExitMapPreview(
+                station: _station(),
+                exits: [
+                  _exit(
+                    id: 'exit-1',
+                    number: '1',
+                    latitude: 37.3,
+                    longitude: 126.8,
+                  ),
+                ],
+                selectedExitId: 'exit-1',
+                onOpenSelected: () {},
+                nativeAppKey: nativeAppKey,
+                nativeSdkInitialized: false,
+                sdkInitializer: (_) => firstInitGate.future,
+                nativeMapBuilder: _recordingMapBuilder(
+                  onBuild: (_) => nativeMapBuilt = true,
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+
+    await tester.tap(find.byKey(const Key('stationExitMapRetryButton')));
+    await tester.pump();
+    outerSetState(() => nativeAppKey = 'key-b');
+    await tester.pump();
+    firstInitGate.complete();
+    await tester.pumpAndSettle();
+
+    expect(nativeMapBuilt, isFalse);
+    expect(find.byKey(const Key('stationExitMapRetryButton')), findsOneWidget);
   });
 
   testWidgets('출구와 역 좌표가 모두 없으면 미리보기를 생략한다', (tester) async {

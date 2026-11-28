@@ -90,4 +90,51 @@ void main() {
     expect(appBar.backgroundColor, Colors.white);
     expect(appBar.foregroundColor, EasySubwayAccessibleColors.highContrastText);
   });
+
+  testWidgets(
+    'SupportAccessScreen AppBar는 테마 제목 서체를 상속하고 320dp 2.0x 고대비에서도 overflow가 없다',
+    (tester) async {
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.physicalSize = const Size(320, 800);
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(
+            fontFamily: 'EasySubwayAppFont',
+            appBarTheme: const AppBarTheme(
+              backgroundColor: Colors.white,
+              foregroundColor: EasySubwayAccessibleColors.highContrastText,
+              titleTextStyle: TextStyle(
+                fontFamily: 'EasySubwayBarFont',
+                fontSize: 21,
+              ),
+            ),
+          ),
+          home: MediaQuery(
+            data: const MediaQueryData(
+              textScaler: TextScaler.linear(2.0),
+              highContrast: true,
+            ),
+            child: SupportAccessScreen(
+              accessInfo: const SupportAccessInfo(
+                privacyPolicyUrl: 'https://easysubway.example/privacy',
+                supportEmail: 'support@easysubway.example',
+                dataDeletionEmail: 'privacy@easysubway.example',
+              ),
+              launcher: const _NoopLauncher(),
+              userDataDeletionAccessItem: null,
+              onOpenInquiry: () {},
+              onOpenServiceInfo: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final titleText = tester.widget<Text>(find.text('도움말'));
+      expect(titleText.style?.fontFamily, 'EasySubwayBarFont');
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

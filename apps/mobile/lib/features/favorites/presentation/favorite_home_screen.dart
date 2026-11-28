@@ -48,6 +48,7 @@ class FavoriteHomeScreen extends StatefulWidget {
 
 class _FavoriteHomeScreenState extends State<FavoriteHomeScreen> {
   late Future<_FavoriteHomeData> _dataFuture;
+  final Set<String> _removingFacilityIds = <String>{};
 
   @override
   void initState() {
@@ -266,6 +267,9 @@ class _FavoriteHomeScreenState extends State<FavoriteHomeScreen> {
                                   : () => _removeFavoriteFacility(
                                       data.facilities[index],
                                     ),
+                              isRemoving: _removingFacilityIds.contains(
+                                data.facilities[index].facilityId,
+                              ),
                             ),
                             if (index < data.facilities.length - 1)
                               const _FavoriteHomeRowDivider(),
@@ -319,13 +323,25 @@ class _FavoriteHomeScreenState extends State<FavoriteHomeScreen> {
 
   Future<void> _removeFavoriteFacility(FavoriteFacility favorite) async {
     final repository = widget.favoriteFacilityRepository;
-    if (repository == null) {
+    if (repository == null ||
+        _removingFacilityIds.contains(favorite.facilityId)) {
       return;
     }
+    setState(() {
+      _removingFacilityIds.add(favorite.facilityId);
+    });
     try {
       await repository.removeFavoriteFacility(favorite.facilityId);
     } catch (error, stackTrace) {
       reportMobileError(error, stackTrace, context: '즐겨찾기 시설 삭제 중 예외가 발생했습니다.');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _removingFacilityIds.remove(favorite.facilityId);
+        });
+      } else {
+        _removingFacilityIds.remove(favorite.facilityId);
+      }
     }
     await _reloadFavoritesAfterReturn();
   }
@@ -743,11 +759,13 @@ class _FavoriteHomeFacilityRow extends StatelessWidget {
     required this.facility,
     required this.onReportTap,
     required this.onRemove,
+    this.isRemoving = false,
   });
 
   final FavoriteFacility facility;
   final VoidCallback? onReportTap;
   final VoidCallback? onRemove;
+  final bool isRemoving;
 
   static String _facilitySvgIconName(String type) {
     return switch (type) {
@@ -766,7 +784,7 @@ class _FavoriteHomeFacilityRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final highContrast = MediaQuery.highContrastOf(context);
-    final isScaledUp = MediaQuery.textScalerOf(context).scale(16) > 26;
+    final scaledForStack = MediaQuery.textScalerOf(context).scale(16) >= 24;
     final reportButton = onReportTap == null
         ? null
         : Semantics(
@@ -796,24 +814,26 @@ class _FavoriteHomeFacilityRow extends StatelessWidget {
         ? null
         : Semantics(
             button: true,
-            enabled: true,
+            enabled: !isRemoving,
             label:
                 '${facility.displayName}, ${facility.stationLabel}, 즐겨찾기 시설 삭제',
-            onTap: onRemove,
+            onTap: isRemoving ? null : onRemove,
             child: ExcludeSemantics(
               child: IconButton(
                 key: Key('favoriteFacilityRemoveButton-${facility.facilityId}'),
-                onPressed: onRemove,
+                onPressed: isRemoving ? null : onRemove,
                 tooltip: '즐겨찾기 시설 삭제',
                 style: IconButton.styleFrom(
                   minimumSize: const Size.square(EasySubwayTouchTarget.general),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   padding: EdgeInsets.zero,
                 ),
-                icon: const AppSvgIcon.tabler(
+                icon: AppSvgIcon.tabler(
                   'trash',
                   size: 20,
-                  color: EasySubwayAccessibleColors.mutedText,
+                  color: highContrast
+                      ? EasySubwayAccessibleColors.highContrastText
+                      : EasySubwayAccessibleColors.mutedText,
                 ),
               ),
             ),
@@ -823,67 +843,76 @@ class _FavoriteHomeFacilityRow extends StatelessWidget {
       color: EasySubwayAccessibleColors.surface,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final stackActions = scaledForStack || constraints.maxWidth < 310;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                DecoratedBox(
-                  decoration: const ShapeDecoration(
-                    color: EasySubwayAccessibleColors.surfaceSubtle,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.all(
-                        Radius.circular(EasySubwayRadius.control),
-                      ),
-                    ),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: AppSvgIcon.tabler(
-                      _facilitySvgIconName(facility.type),
-                      size: 18,
-                      color: EasySubwayAccessibleColors.contentSecondary,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        facility.displayName,
-                        style: textTheme.bodyLarge?.copyWith(
-                          color: EasySubwayAccessibleColors.text,
-                          height: 1.25,
+                Row(
+                  children: [
+                    DecoratedBox(
+                      decoration: const ShapeDecoration(
+                        color: EasySubwayAccessibleColors.surfaceSubtle,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.all(
+                            Radius.circular(EasySubwayRadius.control),
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        facility.stationLabel,
-                        style: textTheme.bodyMedium?.copyWith(
-                          color: EasySubwayAccessibleColors.mutedText,
-                          height: 1.3,
+                      child: Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: AppSvgIcon.tabler(
+                          _facilitySvgIconName(facility.type),
+                          size: 18,
+                          color: highContrast
+                              ? EasySubwayAccessibleColors.highContrastText
+                              : EasySubwayAccessibleColors.contentSecondary,
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            facility.displayName,
+                            style: textTheme.bodyLarge?.copyWith(
+                              color: EasySubwayAccessibleColors.text,
+                              height: 1.25,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            facility.stationLabel,
+                            style: textTheme.bodyMedium?.copyWith(
+                              color: highContrast
+                                  ? EasySubwayAccessibleColors.highContrastText
+                                  : EasySubwayAccessibleColors.mutedText,
+                              height: 1.3,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (!stackActions) ...[?reportButton, ?removeButton],
+                  ],
                 ),
-                if (!isScaledUp) ...[?reportButton, ?removeButton],
+                if (stackActions &&
+                    (reportButton != null || removeButton != null)) ...[
+                  const SizedBox(height: 8),
+                  Wrap(
+                    alignment: WrapAlignment.end,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 4,
+                    children: [?reportButton, ?removeButton],
+                  ),
+                ],
               ],
-            ),
-            if (isScaledUp &&
-                (reportButton != null || removeButton != null)) ...[
-              const SizedBox(height: 8),
-              Wrap(
-                alignment: WrapAlignment.end,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 4,
-                children: [?reportButton, ?removeButton],
-              ),
-            ],
-          ],
+            );
+          },
         ),
       ),
     );

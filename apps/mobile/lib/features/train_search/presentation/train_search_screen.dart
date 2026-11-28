@@ -70,19 +70,26 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final highContrast = MediaQuery.highContrastOf(context);
+    final brandActionColor = highContrast
+        ? EasySubwayAccessibleColors.highContrastPrimary
+        : EasySubwayAccessibleColors.primary;
     return Scaffold(
       backgroundColor: EasySubwayAccessibleColors.surfaceScaffold,
       appBar: EasySubwayFamilyAppBar(
         title: Builder(
           builder: (context) {
-            final highContrast = MediaQuery.highContrastOf(context);
+            final appBarTheme = Theme.of(context).appBarTheme;
             final titleColor = highContrast
-                ? (Theme.of(context).appBarTheme.foregroundColor ??
+                ? (appBarTheme.foregroundColor ??
                       EasySubwayAccessibleColors.highContrastText)
                 : EasySubwayAccessibleColors.onPrimary;
+            final baseStyle =
+                appBarTheme.titleTextStyle ??
+                Theme.of(context).textTheme.titleLarge;
             return Text(
               '기차 조회',
-              style: TextStyle(
+              style: (baseStyle ?? const TextStyle()).copyWith(
                 color: titleColor,
                 fontSize: 22,
                 fontWeight: EasySubwayFontWeight.emphasis,
@@ -181,9 +188,12 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
                                     'assets/icons/transfer.svg',
                                     width: 20,
                                     height: 20,
-                                    colorFilter: const ColorFilter.mode(
-                                      EasySubwayAccessibleColors
-                                          .interactionOnBrand,
+                                    colorFilter: ColorFilter.mode(
+                                      highContrast
+                                          ? EasySubwayAccessibleColors
+                                                .highContrastText
+                                          : EasySubwayAccessibleColors
+                                                .interactionOnBrand,
                                       BlendMode.srcIn,
                                     ),
                                   ),
@@ -218,71 +228,80 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        '일정 선택',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: EasySubwayFontWeight.emphasis,
-                          color: EasySubwayAccessibleColors.text,
-                        ),
-                      ),
-                      // Roundtrip Toggle / Segment
-                      Semantics(
-                        label: '여정 종류',
-                        child: InkWell(
-                          key: const Key('trainSearchTripType'),
-                          onTap: _loading
-                              ? null
-                              : () {
-                                  setState(() {
-                                    _roundTrip = !_roundTrip;
-                                    _returnDate = _roundTrip
-                                        ? _departureDate
-                                        : null;
-                                    _clearResult();
-                                  });
-                                },
-                          borderRadius: BorderRadius.circular(
-                            EasySubwayRadius.control,
+                  SizedBox(
+                    width: double.infinity,
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        const Text(
+                          '일정 선택',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: EasySubwayFontWeight.emphasis,
+                            color: EasySubwayAccessibleColors.text,
                           ),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(
-                              minHeight: EasySubwayTouchTarget.iconOnly,
+                        ),
+                        // Roundtrip Toggle / Segment
+                        Semantics(
+                          label: '여정 종류',
+                          child: InkWell(
+                            key: const Key('trainSearchTripType'),
+                            onTap: _loading
+                                ? null
+                                : () {
+                                    setState(() {
+                                      _roundTrip = !_roundTrip;
+                                      _returnDate = _roundTrip
+                                          ? _departureDate
+                                          : null;
+                                      _clearResult();
+                                    });
+                                  },
+                            borderRadius: BorderRadius.circular(
+                              EasySubwayRadius.control,
                             ),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 6,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(
+                                minHeight: EasySubwayTouchTarget.iconOnly,
                               ),
-                              child: Row(
-                                children: [
-                                  AppSvgIcon.tabler(
-                                    _roundTrip ? 'square-check' : 'square',
-                                    size: 22,
-                                    color: _roundTrip
-                                        ? EasySubwayAccessibleColors.primary
-                                        : EasySubwayAccessibleColors.mutedText,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  const Text(
-                                    '왕복',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: EasySubwayFontWeight.regular,
-                                      color: EasySubwayAccessibleColors
-                                          .secondaryText,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 6,
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    AppSvgIcon.tabler(
+                                      _roundTrip ? 'square-check' : 'square',
+                                      size: 22,
+                                      color: _roundTrip
+                                          ? brandActionColor
+                                          : EasySubwayAccessibleColors
+                                                .mutedText,
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(width: 4),
+                                    const Text(
+                                      '왕복',
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight:
+                                            EasySubwayFontWeight.regular,
+                                        color: EasySubwayAccessibleColors
+                                            .secondaryText,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 14),
 
@@ -293,8 +312,8 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
                       'assets/icons/calendar.svg',
                       width: 22,
                       height: 22,
-                      colorFilter: const ColorFilter.mode(
-                        EasySubwayAccessibleColors.primary,
+                      colorFilter: ColorFilter.mode(
+                        brandActionColor,
                         BlendMode.srcIn,
                       ),
                     ),
@@ -310,8 +329,8 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
                         'assets/icons/calendar.svg',
                         width: 22,
                         height: 22,
-                        colorFilter: const ColorFilter.mode(
-                          EasySubwayAccessibleColors.primary,
+                        colorFilter: ColorFilter.mode(
+                          brandActionColor,
                           BlendMode.srcIn,
                         ),
                       ),
@@ -332,8 +351,8 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
                       'assets/icons/train.svg',
                       width: 28,
                       height: 28,
-                      colorFilter: const ColorFilter.mode(
-                        EasySubwayAccessibleColors.primary,
+                      colorFilter: ColorFilter.mode(
+                        brandActionColor,
                         BlendMode.srcIn,
                       ),
                     ),
@@ -354,7 +373,7 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
                       key: const Key('trainSearchSubmitButton'),
                       onPressed: _loading ? null : _submit,
                       style: FilledButton.styleFrom(
-                        backgroundColor: EasySubwayAccessibleColors.primary,
+                        backgroundColor: brandActionColor,
                         foregroundColor: EasySubwayAccessibleColors.surface,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(
@@ -1077,15 +1096,42 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
               ),
             ),
             const SizedBox(height: 10),
-            Text(
-              '$departureTime → $arrivalTime · ${journey.durationMinutes}분',
-              style: const TextStyle(
-                color: EasySubwayAccessibleColors.text,
-                fontSize: 18,
-                fontWeight: EasySubwayFontWeight.emphasis,
-                letterSpacing: -0.5,
+            if (isScaledUp)
+              Wrap(
+                spacing: 4,
+                runSpacing: 2,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    '$departureTime → $arrivalTime',
+                    style: const TextStyle(
+                      color: EasySubwayAccessibleColors.text,
+                      fontSize: 18,
+                      fontWeight: EasySubwayFontWeight.emphasis,
+                      letterSpacing: -0.5,
+                    ),
+                  ),
+                  Text(
+                    '· ${journey.durationMinutes}분',
+                    style: const TextStyle(
+                      color: EasySubwayAccessibleColors.text,
+                      fontSize: 18,
+                      fontWeight: EasySubwayFontWeight.emphasis,
+                      letterSpacing: -0.5,
+                    ),
+                  ),
+                ],
+              )
+            else
+              Text(
+                '$departureTime → $arrivalTime · ${journey.durationMinutes}분',
+                style: const TextStyle(
+                  color: EasySubwayAccessibleColors.text,
+                  fontSize: 18,
+                  fontWeight: EasySubwayFontWeight.emphasis,
+                  letterSpacing: -0.5,
+                ),
               ),
-            ),
             const SizedBox(height: 6),
             // Seat Status & Fare
             Wrap(
@@ -1191,10 +1237,7 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
                     children: [
                       trainSummaryColumn,
                       const SizedBox(height: 10),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: korailAction,
-                      ),
+                      korailAction,
                     ],
                   )
                 : Row(
@@ -1687,10 +1730,13 @@ class _TrainTimetableModalContentState
   @override
   Widget build(BuildContext context) {
     final journey = widget.journey;
+    final highContrast = MediaQuery.highContrastOf(context);
     final isSrt = journey.trainType == TrainSearchTrainType.srt;
     final primaryColor = isSrt
         ? const Color(0xFF8B1538)
-        : EasySubwayAccessibleColors.interactionOnBrand;
+        : (highContrast
+              ? EasySubwayAccessibleColors.highContrastPrimary
+              : EasySubwayAccessibleColors.interactionOnBrand);
 
     return SafeArea(
       child: ConstrainedBox(
@@ -1781,7 +1827,7 @@ class _TrainTimetableModalContentState
                 child: SingleChildScrollView(
                   child: _selectedTab == 0
                       ? _buildTimetableTable(primaryColor)
-                      : _buildFareTable(),
+                      : _buildFareTable(highContrast: highContrast),
                 ),
               ),
               if (widget.onOpenKorailTalk != null) ...[
@@ -2111,7 +2157,7 @@ class _TrainTimetableModalContentState
     );
   }
 
-  Widget _buildFareTable() {
+  Widget _buildFareTable({bool highContrast = false}) {
     final fare = widget.journey.adultFareWon;
     final specialFare = (fare * 1.4).round();
     final childFare = (fare * 0.5).round();
@@ -2127,7 +2173,12 @@ class _TrainTimetableModalContentState
       ),
       child: Column(
         children: [
-          _fareRow('일반실 (어른)', '${_formatWon(fare)}원', isBold: true),
+          _fareRow(
+            '일반실 (어른)',
+            '${_formatWon(fare)}원',
+            isBold: true,
+            highContrast: highContrast,
+          ),
           const Divider(height: 1, color: EasySubwayAccessibleColors.line),
           _fareRow('특실 / 우등실 (어른)', '${_formatWon(specialFare)}원'),
           const Divider(height: 1, color: EasySubwayAccessibleColors.line),
@@ -2139,7 +2190,12 @@ class _TrainTimetableModalContentState
     );
   }
 
-  Widget _fareRow(String title, String price, {bool isBold = false}) {
+  Widget _fareRow(
+    String title,
+    String price, {
+    bool isBold = false,
+    bool highContrast = false,
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
@@ -2164,7 +2220,9 @@ class _TrainTimetableModalContentState
               fontSize: 14,
               fontWeight: EasySubwayFontWeight.regular,
               color: isBold
-                  ? EasySubwayAccessibleColors.interactionOnBrand
+                  ? (highContrast
+                        ? EasySubwayAccessibleColors.highContrastText
+                        : EasySubwayAccessibleColors.interactionOnBrand)
                   : EasySubwayAccessibleColors.text,
             ),
           ),

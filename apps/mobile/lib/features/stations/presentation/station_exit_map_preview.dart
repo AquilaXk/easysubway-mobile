@@ -138,15 +138,19 @@ class _StationExitMapPreviewState extends State<StationExitMapPreview>
   void didUpdateWidget(covariant StationExitMapPreview oldWidget) {
     super.didUpdateWidget(oldWidget);
     final oldPoints = _previewPointsFor(oldWidget);
+    final sdkConfigChanged =
+        oldWidget.nativeAppKey != widget.nativeAppKey ||
+        oldWidget.nativeSdkInitialized != widget.nativeSdkInitialized ||
+        oldWidget.sdkInitializer != widget.sdkInitializer;
     if (oldWidget.station.id != widget.station.id ||
         oldWidget.station.latitude != widget.station.latitude ||
         oldWidget.station.longitude != widget.station.longitude ||
-        oldWidget.nativeAppKey != widget.nativeAppKey ||
+        sdkConfigChanged ||
         !listEquals(oldPoints, _points)) {
       _finishController();
       _pois.clear();
       _mapFailed = false;
-      if (oldWidget.nativeAppKey != widget.nativeAppKey) {
+      if (sdkConfigChanged) {
         _sdkInitializedByRetry = false;
         _sdkInitializing = false;
       }
@@ -177,9 +181,10 @@ class _StationExitMapPreviewState extends State<StationExitMapPreview>
         _sdkInitializedByRetry ||
         (widget.nativeSdkInitialized ??
             (widget.nativeMapBuilder != null || kakaoMapSdkInitialized));
-    final canRetrySdkInit =
-        widget.nativeAppKey.trim().isNotEmpty &&
-        (widget.nativeSdkInitialized == null || widget.sdkInitializer != null);
+    final canRetrySdkInit = widget.nativeAppKey.trim().isNotEmpty;
+    final retryColor = MediaQuery.highContrastOf(context)
+        ? EasySubwayAccessibleColors.highContrastPrimary
+        : EasySubwayAccessibleColors.interactionOnBrand;
     if (widget.nativeAppKey.trim().isEmpty || !nativeSdkInitialized) {
       return _MapMessagePanel(
         message: '네트워크 오류가 발생했습니다.',
@@ -189,6 +194,7 @@ class _StationExitMapPreviewState extends State<StationExitMapPreview>
                 key: const Key('stationExitMapRetryButton'),
                 onPressed: _sdkInitializing ? null : _retrySdkInit,
                 style: TextButton.styleFrom(
+                  foregroundColor: retryColor,
                   minimumSize: const Size.square(
                     EasySubwayTouchTarget.iconOnly,
                   ),
@@ -206,6 +212,7 @@ class _StationExitMapPreviewState extends State<StationExitMapPreview>
           key: const Key('stationExitMapRetryButton'),
           onPressed: _retry,
           style: TextButton.styleFrom(
+            foregroundColor: retryColor,
             minimumSize: const Size.square(EasySubwayTouchTarget.iconOnly),
           ),
           child: const Text('다시 시도'),
@@ -471,16 +478,19 @@ class _StationExitMapPreviewState extends State<StationExitMapPreview>
     if (appKey.trim().isEmpty) {
       return;
     }
+    final retryGeneration = _generation;
     setState(() => _sdkInitializing = true);
     try {
       final initializer =
           widget.sdkInitializer ?? KakaoMapSdk.instance.initialize;
       await initializer(appKey);
+      if (!mounted ||
+          retryGeneration != _generation ||
+          widget.nativeAppKey != appKey) {
+        return;
+      }
       if (widget.sdkInitializer == null || appKey == kakaoMapNativeAppKey) {
         markKakaoMapSdkInitialized();
-      }
-      if (!mounted) {
-        return;
       }
       _finishController();
       _pois.clear();
@@ -492,7 +502,7 @@ class _StationExitMapPreviewState extends State<StationExitMapPreview>
       });
     } on Object catch (error, stackTrace) {
       _reportSanitizedError(error, stackTrace, '카카오맵 SDK 초기화 재시도 실패');
-      if (mounted) {
+      if (mounted && retryGeneration == _generation) {
         setState(() => _sdkInitializing = false);
       }
     }
