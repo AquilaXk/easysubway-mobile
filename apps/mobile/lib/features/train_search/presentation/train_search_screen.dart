@@ -73,14 +73,23 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
     return Scaffold(
       backgroundColor: EasySubwayAccessibleColors.surfaceScaffold,
       appBar: EasySubwayFamilyAppBar(
-        title: const Text(
-          '기차 조회',
-          style: TextStyle(
-            color: EasySubwayAccessibleColors.onPrimary,
-            fontSize: 22,
-            fontWeight: EasySubwayFontWeight.emphasis,
-            letterSpacing: -0.4,
-          ),
+        title: Builder(
+          builder: (context) {
+            final highContrast = MediaQuery.highContrastOf(context);
+            final titleColor = highContrast
+                ? (Theme.of(context).appBarTheme.foregroundColor ??
+                      EasySubwayAccessibleColors.highContrastText)
+                : EasySubwayAccessibleColors.onPrimary;
+            return Text(
+              '기차 조회',
+              style: TextStyle(
+                color: titleColor,
+                fontSize: 22,
+                fontWeight: EasySubwayFontWeight.emphasis,
+                letterSpacing: -0.4,
+              ),
+            );
+          },
         ),
         dividerKey: const Key('trainSearchHeaderDivider'),
       ),
@@ -1708,7 +1717,6 @@ class _TrainTimetableModalContentState
 
               // Segmented Control: 기차 시각 | 운임요금 (Screen 3 1:1)
               SubwaySegmentedTabs<int>(
-                minHeight: 40,
                 options: const [
                   SubwaySegmentOption<int>(value: 0, label: '기차 시각'),
                   SubwaySegmentOption<int>(value: 1, label: '운임요금'),

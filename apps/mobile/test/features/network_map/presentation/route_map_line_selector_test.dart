@@ -227,6 +227,20 @@ void main() {
 
       expect(stripRect.contains(tester.getCenter(_chip('gtx-a'))), isTrue);
     });
+
+    testWidgets('노선 칩 스크롤 영역과 전체 노선 버튼 사이에 1px 세로 구분선을 표시한다', (tester) async {
+      useLogicalViewport(tester, const Size(360, 800));
+      await tester.pumpWidget(_app(_strip()));
+
+      final dividerFinder = find.byKey(const Key('routeMapLineStripDivider'));
+      expect(dividerFinder, findsOneWidget);
+      final dividerRect = tester.getRect(dividerFinder);
+      final scrollRect = tester.getRect(find.byType(SingleChildScrollView));
+      final sheetButtonRect = tester.getRect(_sheetButton);
+      expect(dividerRect.width, 1);
+      expect(dividerRect.left, greaterThanOrEqualTo(scrollRect.right));
+      expect(dividerRect.right, lessThanOrEqualTo(sheetButtonRect.left));
+    });
   });
 
   group('노선 선택 시트', () {

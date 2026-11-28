@@ -2042,7 +2042,7 @@ String formatStationDirectionName(
     return '$next 방면';
   }
 
-  return clean.endsWith('방면') ? clean : '$clean 방면';
+  return clean.contains('방면') ? clean : '$clean 방면';
 }
 
 Color _parseLineColor(String? colorStr) {

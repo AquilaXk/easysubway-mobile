@@ -156,6 +156,7 @@ class _NetworkMapCanvasState extends State<NetworkMapCanvas>
   bool _cameraFrameCallbackScheduled = false;
   bool _gestureActive = false;
   (String, bool)? _cameraFocusedStationKey;
+  bool _cameraFocusedAvoidedBottom = false;
   NetworkMapLineFocusRequest? _cameraFocusedLine;
   MapCameraState? _gestureStartCamera;
   Offset? _gestureStartFocalPoint;
@@ -625,6 +626,11 @@ class _NetworkMapCanvasState extends State<NetworkMapCanvas>
     );
   }
 
+  bool _shouldAvoidBottomForLargeText() =>
+      MediaQuery.textScalerOf(context).scale(1.0) > 1.0 &&
+      MediaQuery.sizeOf(context).height >= 640 &&
+      _obscuredBottom > 0;
+
   MapCameraState _focusCameraOnStation(
     MapCameraState camera,
     NetworkMapData data,
@@ -642,9 +648,11 @@ class _NetworkMapCanvasState extends State<NetworkMapCanvas>
     final focusedStationKey = focusedStation == null
         ? null
         : (focusedStation.id, widget.preserveFocusedStationScale);
+    final avoidBottom = _shouldAvoidBottomForLargeText();
     if (!_gestureActive &&
         focusedStation != null &&
-        _cameraFocusedStationKey != focusedStationKey) {
+        (_cameraFocusedStationKey != focusedStationKey ||
+            (avoidBottom && !_cameraFocusedAvoidedBottom))) {
       final stationCenter = Offset(
         geometry.x(focusedStation),
         geometry.y(focusedStation),
@@ -656,10 +664,18 @@ class _NetworkMapCanvasState extends State<NetworkMapCanvas>
                     stationCenter,
                     scale: camera.scale,
                     obscuredTop: obscuredTop,
+                    obscuredBottom: avoidBottom ? _obscuredBottom : 0,
                   ),
                   revision: camera.revision + 1,
                 )
-                .clamped(viewportMargin: clampMargin)
+                .clamped(
+                  viewportMargin: avoidBottom
+                      ? networkMapCameraClampMargin(
+                          obscuredTop,
+                          obscuredBottom: _obscuredBottom,
+                        )
+                      : clampMargin,
+                )
           : networkMapStationFocusCameraForRegion(
               initialBounds: initialCameraBounds,
               stationCenter: stationCenter,
@@ -673,6 +689,7 @@ class _NetworkMapCanvasState extends State<NetworkMapCanvas>
               obscuredBottom: _obscuredBottom,
             );
       _cameraFocusedStationKey = focusedStationKey;
+      _cameraFocusedAvoidedBottom = avoidBottom;
       _pendingCamera = null;
       _camera = focusedCamera;
       widget.onViewportChanged(focusedCamera.visibleSourceRect);
@@ -680,6 +697,7 @@ class _NetworkMapCanvasState extends State<NetworkMapCanvas>
     }
     if (focusedStation == null) {
       _cameraFocusedStationKey = null;
+      _cameraFocusedAvoidedBottom = false;
     }
     return camera;
   }
@@ -1131,9 +1149,11 @@ class _NetworkMapCanvasState extends State<NetworkMapCanvas>
     // GPS 포커스(preserveFocusedStationScale)는 상단 오버레이 기준 가시 중앙에 역을 두는
     // 기존 계약을 유지하고, 역 탭·검색 포커스는 하단 패널 위 가시 영역으로 역과 말풍선을
     // 함께 올려 가리지 않게 한다.
-    final effectiveBottomInset =
+    final keepCenteredIgnoringBottom =
         widget.focusedStationId == station.id &&
-            widget.preserveFocusedStationScale
+        widget.preserveFocusedStationScale &&
+        !_shouldAvoidBottomForLargeText();
+    final effectiveBottomInset = keepCenteredIgnoringBottom
         ? 0.0
         : _stationPopoverBottomInset(
             alignedStation,

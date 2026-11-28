@@ -684,6 +684,8 @@ void main() {
     // 5. Fallback
     expect(formatStationDirectionName('미정 방면'), '미정 방면');
     expect(formatStationDirectionName('미정'), '미정 방면');
+    expect(formatStationDirectionName('역삼 방면 (내선)'), '역삼 방면 (내선)');
+    expect(formatStationDirectionName('교대 방면 (외선)'), '교대 방면 (외선)');
   });
 
   testWidgets(

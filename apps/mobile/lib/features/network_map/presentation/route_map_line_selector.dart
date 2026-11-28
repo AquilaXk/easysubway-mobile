@@ -104,8 +104,9 @@ class _RouteMapLineStripState extends State<RouteMapLineStrip> {
                 Expanded(
                   child: SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: EasySubwaySpacing.md,
+                    padding: const EdgeInsets.only(
+                      left: EasySubwaySpacing.md,
+                      right: EasySubwaySpacing.sm,
                     ),
                     child: Row(
                       children: [
@@ -125,6 +126,17 @@ class _RouteMapLineStripState extends State<RouteMapLineStrip> {
                     ),
                   ),
                 ),
+                SizedBox(
+                  key: const Key('routeMapLineStripDivider'),
+                  width: 1,
+                  height: 22,
+                  child: ColoredBox(
+                    color: MediaQuery.highContrastOf(context)
+                        ? EasySubwayAccessibleColors.highContrastText
+                        : EasySubwayAccessibleColors.line,
+                  ),
+                ),
+                const SizedBox(width: EasySubwaySpacing.xs),
                 _SheetButton(onPressed: widget.onOpenSheet),
                 const SizedBox(width: EasySubwaySpacing.sm),
               ],

@@ -104,24 +104,48 @@ class _StationExitSectionState extends State<StationExitSection> {
                 ),
               ),
               Positioned(
-                top: 8,
-                right: 8,
-                child: Material(
-                  color: EasySubwayAccessibleColors.surface,
-                  shape: const CircleBorder(
-                    side: BorderSide(color: EasySubwayAccessibleColors.line),
-                  ),
-                  elevation: 1,
-                  child: InkWell(
-                    key: const Key('stationExitMapExpandButton'),
-                    customBorder: const CircleBorder(),
-                    onTap: () => _openSelectedExit(context),
-                    child: const Padding(
-                      padding: EdgeInsets.all(8),
-                      child: AppSvgIcon.tabler(
-                        'arrows-maximize',
-                        size: 16,
-                        color: EasySubwayAccessibleColors.text,
+                top: 2,
+                right: 2,
+                child: Semantics(
+                  container: true,
+                  button: true,
+                  label: '${selectedExit.name} 지도 크게 보기',
+                  excludeSemantics: true,
+                  onTap: () => _openSelectedExit(context),
+                  child: SizedBox(
+                    width: EasySubwayTouchTarget.iconOnly,
+                    height: EasySubwayTouchTarget.iconOnly,
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: InkWell(
+                        key: const Key('stationExitMapExpandButton'),
+                        customBorder: const CircleBorder(),
+                        splashColor: Colors.transparent,
+                        highlightColor: Colors.transparent,
+                        splashFactory: NoSplash.splashFactory,
+                        onTap: () => _openSelectedExit(context),
+                        child: Center(
+                          child: Material(
+                            color: EasySubwayAccessibleColors.surface,
+                            shape: const CircleBorder(
+                              side: BorderSide(
+                                color: EasySubwayAccessibleColors.line,
+                              ),
+                            ),
+                            elevation: 1,
+                            child: const SizedBox(
+                              width: 36,
+                              height: 36,
+                              child: Center(
+                                child: AppSvgIcon.tabler(
+                                  'arrows-maximize',
+                                  size: 18,
+                                  color: EasySubwayAccessibleColors.text,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -241,7 +265,7 @@ class _ExitSelector extends StatelessWidget {
                       child: Wrap(
                         alignment: WrapAlignment.center,
                         crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: EasySubwaySpacing.xs,
+                        spacing: 2,
                         children: [
                           _ExitNumberBadge(number: exit.exitNumber),
                           const Text('번 출구', style: _labelStyle),

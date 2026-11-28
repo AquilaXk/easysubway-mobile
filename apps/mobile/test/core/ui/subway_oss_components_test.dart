@@ -140,6 +140,89 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets(
+    'SubwaySegmentedTabs는 minHeight 40을 받아도 1.0x 가로·2.0x 세로 스택 모두 48dp 이상 높이를 유지한다',
+    (tester) async {
+      Widget buildTabs({
+        required double width,
+        required double textScale,
+        bool highContrast = false,
+      }) {
+        return MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(
+              textScaler: TextScaler.linear(textScale),
+              highContrast: highContrast,
+            ),
+            child: Scaffold(
+              body: Align(
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width: width,
+                  child: SubwaySegmentedTabs<int>(
+                    minHeight: 40,
+                    options: const [
+                      SubwaySegmentOption<int>(
+                        value: 0,
+                        label: '기차 시각',
+                        itemKey: Key('seg-0'),
+                      ),
+                      SubwaySegmentOption<int>(
+                        value: 1,
+                        label: '운임요금',
+                        itemKey: Key('seg-1'),
+                      ),
+                    ],
+                    selectedValue: 0,
+                    onChanged: (_) {},
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+
+      // 1.0x 가로 Row
+      await tester.pumpWidget(buildTabs(width: 390, textScale: 1.0));
+      expect(
+        tester.getSize(find.byKey(const Key('seg-0'))).height,
+        greaterThanOrEqualTo(48.0),
+      );
+      expect(
+        tester.getSize(find.byKey(const Key('seg-1'))).height,
+        greaterThanOrEqualTo(48.0),
+      );
+
+      // 2.0x 좁은 폭 세로 스택
+      await tester.pumpWidget(buildTabs(width: 240, textScale: 2.0));
+      expect(
+        tester.getSize(find.byKey(const Key('seg-0'))).height,
+        greaterThanOrEqualTo(48.0),
+      );
+      expect(
+        tester.getSize(find.byKey(const Key('seg-1'))).height,
+        greaterThanOrEqualTo(48.0),
+      );
+
+      // 고대비 모드에서 외곽 보더가 highContrastText 1.5dp로 강화된다.
+      await tester.pumpWidget(
+        buildTabs(width: 390, textScale: 1.0, highContrast: true),
+      );
+      final outerDecoration =
+          tester
+                  .widget<DecoratedBox>(find.byType(DecoratedBox).first)
+                  .decoration
+              as ShapeDecoration;
+      final outerShape = outerDecoration.shape as RoundedRectangleBorder;
+      expect(
+        outerShape.side.color,
+        EasySubwayAccessibleColors.highContrastText,
+      );
+      expect(outerShape.side.width, 1.5);
+    },
+  );
+
   testWidgets('JourneySegmentBar 도보 구간은 60초 이상이면 도보 아이콘 배지를 표시한다', (
     tester,
   ) async {

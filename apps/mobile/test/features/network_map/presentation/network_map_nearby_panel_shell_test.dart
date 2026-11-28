@@ -135,4 +135,59 @@ void main() {
     expect(root, contains('NetworkMapNearbyPanelShell('));
     expect(root, isNot(contains('class _NetworkMapNearbyStationPanel')));
   });
+
+  testWidgets(
+    '390x844 포트레이트 2.0x에서 미확장 shell 높이는 화면 높이의 45% 이하로 상한되어 본문이 스크롤된다',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(390, 844),
+              textScaler: TextScaler.linear(2.0),
+            ),
+            child: Scaffold(
+              body: Align(
+                alignment: Alignment.bottomCenter,
+                child: NetworkMapNearbyPanelShell(
+                  expanded: false,
+                  lineTabs: const [
+                    SizedBox(key: Key('lineTab1'), width: 48, height: 48),
+                  ],
+                  onClose: () {},
+                  body: const SizedBox(key: Key('tallNearbyBody'), height: 520),
+                  surfaceColor: EasySubwayAccessibleColors.surfaceDefault,
+                  borderColor: EasySubwayAccessibleColors.borderSubtle,
+                  contentPrimaryColor:
+                      EasySubwayAccessibleColors.contentPrimary,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final panelSize = tester.getSize(
+        find.byKey(const Key('networkMapNearbyStationPanel')),
+      );
+      expect(panelSize.height, lessThanOrEqualTo(844 * 0.45 + 0.01));
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('networkMapNearbyStationPanel')),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is SingleChildScrollView &&
+                widget.scrollDirection == Axis.vertical,
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

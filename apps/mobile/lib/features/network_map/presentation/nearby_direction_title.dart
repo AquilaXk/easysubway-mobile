@@ -25,16 +25,21 @@ class NearbyDirectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
+    final titleText = label.runes.length <= 8
+        ? FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(label, maxLines: 1, softWrap: false, style: style),
+          )
+        : Text(
             label,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: style,
-          ),
-        ),
+          );
+    return Row(
+      children: [
+        Expanded(child: titleText),
         if (showChevron)
           const AppSvgIcon.tabler(
             'chevron-right',

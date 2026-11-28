@@ -101,17 +101,18 @@ Widget _home({
   NetworkMapData? data,
   Rect? initialViewport,
   ValueChanged<Rect>? onViewportChanged,
+  Size screen = _screen,
 }) {
   return MaterialApp(
     debugShowCheckedModeBanner: false,
     home: MediaQuery(
       data: MediaQueryData(
-        size: _screen,
+        size: screen,
         padding: const EdgeInsets.only(top: _statusBarInset),
         textScaler: TextScaler.linear(textScale),
       ),
       child: SizedBox.fromSize(
-        size: _screen,
+        size: screen,
         child: NetworkMapChrome(
           topBar: NetworkMapTopBar(
             regions: const [NetworkMapRegion(name: '수도권')],
@@ -902,5 +903,44 @@ void main() {
         greaterThanOrEqualTo(20.0),
       );
     });
+
+    testWidgets(
+      '2.0x preserveFocusedStationScale=true에서도 390x844 화면에서는 역과 말풍선이 하단 시트 위로 올라온다',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        await _show(
+          tester,
+          _home(
+            screen: const Size(390, 844),
+            threeRows: false,
+            noticeBar: true,
+            noticeBarHeight: 90,
+            nearbyPanelHeight: 380,
+            textScale: 2.0,
+            waypointStationId: 'station-end',
+            selectedStationId: 'station-end',
+            focusedStationId: 'station-end',
+            preserveFocusedStationScale: true,
+            data: _tallData,
+          ),
+        );
+
+        final pinBox = _pinRect(tester);
+        final popoverBox = tester.getRect(
+          find.byKey(const Key('networkMapStationSheet')),
+        );
+        final bottomSheetBox = tester.getRect(
+          find.byKey(const Key('nearbyTestSheet')),
+        );
+        final topBarBox = tester.getRect(find.byType(NetworkMapTopBar));
+
+        expect(pinBox.bottom, lessThanOrEqualTo(bottomSheetBox.top + 0.01));
+        expect(popoverBox.top, greaterThanOrEqualTo(topBarBox.bottom));
+        expect(popoverBox.bottom, lessThanOrEqualTo(bottomSheetBox.top + 0.01));
+      },
+    );
   });
 }

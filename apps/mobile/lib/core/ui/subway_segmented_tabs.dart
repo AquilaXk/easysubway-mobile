@@ -1,4 +1,6 @@
 // Ported/adapted from Forui FTabs & flutter-shadcn-ui ShadToggleGroup (MIT License).
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../accessible_design.dart';
@@ -28,7 +30,7 @@ class SubwaySegmentedTabs<T> extends StatelessWidget {
     required this.options,
     required this.selectedValue,
     required this.onChanged,
-    this.minHeight = 44,
+    this.minHeight = EasySubwayTouchTarget.iconOnly,
   });
 
   final List<SubwaySegmentOption<T>> options;
@@ -38,18 +40,25 @@ class SubwaySegmentedTabs<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final highContrast = MediaQuery.highContrastOf(context);
+    final enforcedMinHeight = math.max(
+      minHeight,
+      EasySubwayTouchTarget.iconOnly,
+    );
     final scaledItemMinWidth = MediaQuery.textScalerOf(context).scale(84);
     final stackVertically = MediaQuery.textScalerOf(context).scale(14) > 20;
     return DecoratedBox(
-      decoration: const ShapeDecoration(
+      decoration: ShapeDecoration(
         color: EasySubwayAccessibleColors.surfaceSubtle,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(
+          borderRadius: const BorderRadius.all(
             Radius.circular(EasySubwayRadius.control),
           ),
           side: BorderSide(
-            color: EasySubwayAccessibleColors.borderSubtle,
-            width: 1,
+            color: highContrast
+                ? EasySubwayAccessibleColors.highContrastText
+                : EasySubwayAccessibleColors.borderSubtle,
+            width: highContrast ? 1.5 : 1,
           ),
         ),
       ),
@@ -69,7 +78,8 @@ class SubwaySegmentedTabs<T> extends StatelessWidget {
                     _buildSegment(
                       options[i],
                       expand: true,
-                      effectiveMinHeight: minHeight < 48 ? minHeight : 48,
+                      effectiveMinHeight: enforcedMinHeight,
+                      highContrast: highContrast,
                     ),
                   ],
                 ],
@@ -82,7 +92,8 @@ class SubwaySegmentedTabs<T> extends StatelessWidget {
                     child: _buildSegment(
                       option,
                       expand: true,
-                      effectiveMinHeight: minHeight,
+                      effectiveMinHeight: enforcedMinHeight,
+                      highContrast: highContrast,
                     ),
                   ),
               ],
@@ -97,13 +108,18 @@ class SubwaySegmentedTabs<T> extends StatelessWidget {
     SubwaySegmentOption<T> option, {
     required bool expand,
     required double effectiveMinHeight,
+    required bool highContrast,
   }) {
     final selected = option.value == selectedValue;
     final enabled = onChanged != null;
     final fg = selected
-        ? EasySubwayAccessibleColors.interactionPrimary
+        ? (highContrast
+              ? EasySubwayAccessibleColors.highContrastText
+              : EasySubwayAccessibleColors.interactionPrimary)
         : (enabled
-              ? EasySubwayAccessibleColors.contentSecondary
+              ? (highContrast
+                    ? EasySubwayAccessibleColors.highContrastText
+                    : EasySubwayAccessibleColors.contentSecondary)
               : EasySubwayAccessibleColors.contentMuted);
 
     return Semantics(
@@ -124,9 +140,11 @@ class SubwaySegmentedTabs<T> extends StatelessWidget {
             Radius.circular(EasySubwayRadius.control),
           ),
           side: selected
-              ? const BorderSide(
-                  color: EasySubwayAccessibleColors.interactionSecondaryBorder,
-                  width: 1,
+              ? BorderSide(
+                  color: highContrast
+                      ? EasySubwayAccessibleColors.highContrastText
+                      : EasySubwayAccessibleColors.interactionSecondaryBorder,
+                  width: highContrast ? 1.5 : 1,
                 )
               : BorderSide.none,
         ),

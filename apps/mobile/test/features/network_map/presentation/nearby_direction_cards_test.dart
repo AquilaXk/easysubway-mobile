@@ -6,6 +6,8 @@ import 'package:easysubway_mobile/features/stations/presentation/service_pattern
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../support/korean_test_font.dart';
+
 const _line3Orange = Color(0xFFEF7C1C);
 
 Widget _host(Widget child, {double width = 390, double textScale = 1}) {
@@ -348,6 +350,52 @@ void main() {
 
       await expectLater(tester, meetsGuideline(textContrastGuideline));
       handle.dispose();
+    });
+
+    testWidgets('2.0배 390dp 폭에서 짧은 방면 라벨 신논현 방면은 한 줄로 유지된다', (tester) async {
+      await tester.runAsync(loadKoreanTestFont);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(fontFamily: koreanTestFontFamily),
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(390, 844),
+              textScaler: TextScaler.linear(2.0),
+            ),
+            child: Scaffold(
+              body: Center(
+                child: SizedBox(
+                  width: 390,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: NearbyArrivalPanel(
+                      data: const NearbyArrivalPanelData(
+                        status: NearbyArrivalPanelStatus.fresh,
+                        arrivals: [],
+                      ),
+                      leftName: '신논현',
+                      rightName: '양재',
+                      onOpenDirection: () {},
+                      now: DateTime(2026, 10, 24, 12, 37),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final titleFinder = find.text('신논현 방면');
+      expect(titleFinder, findsOneWidget);
+      final titleWidget = tester.widget<Text>(titleFinder);
+      expect(titleWidget.maxLines, 1);
+      expect(
+        find.ancestor(of: titleFinder, matching: find.byType(FittedBox)),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
     });
   });
 }

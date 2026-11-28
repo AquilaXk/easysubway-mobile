@@ -32,6 +32,14 @@ class NetworkMapNearbyPanelShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final detail = expandedDetail;
+    final viewportHeight = MediaQuery.sizeOf(context).height;
+    final capCollapsedHeight = !expanded && viewportHeight >= 640;
+    final panelBody = capCollapsedHeight
+        ? Flexible(
+            fit: FlexFit.loose,
+            child: SingleChildScrollView(child: body),
+          )
+        : body;
     final panel = SafeArea(
       top: expanded,
       bottom: true,
@@ -86,7 +94,7 @@ class NetworkMapNearbyPanelShell extends StatelessWidget {
               ),
             ),
             Divider(height: 1, color: borderColor),
-            body,
+            panelBody,
             if (detail != null) ...[
               Divider(height: 1, color: borderColor),
               Expanded(child: detail),
@@ -103,6 +111,11 @@ class NetworkMapNearbyPanelShell extends StatelessWidget {
       child: expanded
           ? SizedBox.expand(
               key: const Key('networkMapNearbyStationPanelExpanded'),
+              child: panel,
+            )
+          : capCollapsedHeight
+          ? ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: viewportHeight * 0.45),
               child: panel,
             )
           : panel,

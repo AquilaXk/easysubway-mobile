@@ -566,6 +566,19 @@ void main() {
     expect(find.text('KTX 101'), findsWidgets);
     expect(find.text('기차 시각'), findsOneWidget);
     expect(find.text('운임요금'), findsOneWidget);
+    expect(
+      tester
+          .getSize(
+            find
+                .ancestor(
+                  of: find.text('기차 시각'),
+                  matching: find.byType(InkWell),
+                )
+                .first,
+          )
+          .height,
+      greaterThanOrEqualTo(48.0),
+    );
     expect(find.text('정차역'), findsOneWidget);
     expect(find.text('출발역'), findsOneWidget);
     expect(find.text('도착역'), findsOneWidget);

@@ -225,12 +225,17 @@ class _StationDetailAppBarTitle extends StatelessWidget {
   }
 
   Widget _titleWithMarks(BuildContext context, StationDetail detail) {
+    final highContrast = MediaQuery.highContrastOf(context);
+    final titleColor = highContrast
+        ? (Theme.of(context).appBarTheme.foregroundColor ??
+              EasySubwayAccessibleColors.highContrastText)
+        : EasySubwayAccessibleColors.onPrimary;
     final name = Text(
       detail.displayName,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-        color: EasySubwayAccessibleColors.onPrimary,
+        color: titleColor,
         fontWeight: EasySubwayFontWeight.emphasis,
         height: 1.2,
       ),

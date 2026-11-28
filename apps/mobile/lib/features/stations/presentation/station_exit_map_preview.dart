@@ -565,8 +565,8 @@ class _MapMessagePanel extends StatelessWidget {
       label: '$message $detail',
       child: Container(
         key: const Key('stationExitMapPreview'),
-        constraints: const BoxConstraints(minHeight: 144),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+        constraints: const BoxConstraints(minHeight: 168),
+        padding: const EdgeInsets.fromLTRB(16, 28, 16, 16),
         decoration: BoxDecoration(
           color: EasySubwayAccessibleColors.surface,
           borderRadius: BorderRadius.circular(8),

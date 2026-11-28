@@ -178,6 +178,64 @@ void main() {
       expect(presentExit.semanticLabel, contains('계단만 있는 길 있음'));
     },
   );
+
+  testWidgets(
+    'stationExitMapExpandButton은 48dp 이상 히트 박스와 출구정보 제목과 분리된 독립 버튼 시맨틱스를 가진다',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      try {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text('출구정보'),
+                    StationExitSection(
+                      station: _station,
+                      exits: _exits,
+                      mapLauncher: _RecordingMapLauncher(),
+                      mapPreviewBuilder:
+                          ({
+                            required station,
+                            required exits,
+                            required selectedExitId,
+                            required onOpenSelected,
+                          }) => SizedBox(
+                            height: 168,
+                            child: Center(
+                              child: Text('preview-$selectedExitId'),
+                            ),
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final expandFinder = find.byKey(
+          const Key('stationExitMapExpandButton'),
+        );
+        final size = tester.getSize(expandFinder);
+        expect(size.width, greaterThanOrEqualTo(48));
+        expect(size.height, greaterThanOrEqualTo(48));
+
+        final buttonSemantics = tester.getSemantics(expandFinder);
+        expect(buttonSemantics.flagsCollection.isButton, isTrue);
+        expect(buttonSemantics.label, contains('지도 크게 보기'));
+        expect(buttonSemantics.label, isNot(contains('출구정보')));
+
+        final headingSemantics = tester.getSemantics(find.text('출구정보'));
+        expect(headingSemantics.label, isNot(contains('지도 크게 보기')));
+      } finally {
+        semantics.dispose();
+      }
+    },
+  );
 }
 
 class _FailingMapLauncher implements KakaoMapLauncher {
