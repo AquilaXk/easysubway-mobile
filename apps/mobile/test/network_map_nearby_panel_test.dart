@@ -1,5 +1,6 @@
 import 'package:easysubway_mobile/accessible_design.dart';
 import 'package:easysubway_mobile/core/ui/app_svg_icon.dart';
+import 'package:easysubway_mobile/design_tokens.dart';
 import 'package:easysubway_mobile/features/network_map/presentation/nearby_data_source_toggle.dart';
 import 'package:easysubway_mobile/features/network_map/presentation/nearby_direction_columns.dart';
 import 'package:easysubway_mobile/features/network_map/presentation/nearby_station_line_bar.dart';
@@ -413,55 +414,71 @@ void main() {
       );
     }
 
-    testWidgets('두 세그먼트를 렌더하고 선택 세그먼트만 brandSignature 테두리를 갖는다', (
-      tester,
-    ) async {
+    testWidgets('두 세그먼트를 렌더하고 선택 세그먼트만 연보라 테두리와 흰 표면을 갖는다', (tester) async {
       await tester.pumpWidget(hostToggle(isRealtime: true));
 
       expect(find.text('실시간'), findsOneWidget);
       expect(find.text('시간표'), findsOneWidget);
 
       final realtimeDeco =
-          segmentContainer(tester, '실시간').decoration! as BoxDecoration;
+          segmentContainer(tester, '실시간').decoration! as ShapeDecoration;
       final timetableDeco =
-          segmentContainer(tester, '시간표').decoration! as BoxDecoration;
-      // 선택 칸만 흰 배경 + brandSignature 2dp pill이다.
-      expect(realtimeDeco.color, Colors.white);
+          segmentContainer(tester, '시간표').decoration! as ShapeDecoration;
+      final realtimeShape = realtimeDeco.shape as RoundedRectangleBorder;
+      final timetableShape = timetableDeco.shape as RoundedRectangleBorder;
+      expect(realtimeDeco.color, EasySubwayAccessibleColors.surfaceDefault);
       expect(
-        (realtimeDeco.border! as Border).top.color,
-        EasySubwayAccessibleColors.brandSignature,
+        realtimeShape.side.color,
+        EasySubwayAccessibleColors.interactionSecondaryBorder,
       );
-      expect((realtimeDeco.border! as Border).top.width, 2);
-      // 비선택 칸은 pill을 그리지 않는다(단일 배경 track이 뒤에서 감싼다).
+      expect(realtimeShape.side.width, 1);
+      expect(
+        realtimeShape.borderRadius,
+        const BorderRadius.all(Radius.circular(EasySubwayRadius.control - 2)),
+      );
+      expect(
+        tester.widget<Text>(find.text('실시간')).style!.color,
+        EasySubwayAccessibleColors.interactionOnBrand,
+      );
       expect(timetableDeco.color, Colors.transparent);
-      expect(timetableDeco.border, isNull);
+      expect(timetableShape.side, BorderSide.none);
       expect(
         tester.widget<Text>(find.text('시간표')).style!.color,
         EasySubwayAccessibleColors.contentSecondary,
       );
     });
 
-    testWidgets('두 칸이 간격 없이 하나의 단일 배경 track 안에 붙어 있다', (tester) async {
+    testWidgets('두 칸이 8dp 각진 단일 트랙 안에 간격 없이 붙어 있고 터치 높이는 48dp 이상이다', (
+      tester,
+    ) async {
       await tester.pumpWidget(hostToggle(isRealtime: true));
 
-      // 단일 라운드 배경이 두 칸을 하나로 감싼다(시각 118×32, radius 16).
       final track = tester.widget<Container>(
         find.byKey(const Key('networkMapNearbyDataSourceToggleTrack')),
       );
-      final trackDeco = track.decoration! as BoxDecoration;
-      expect(trackDeco.color, EasySubwayAccessibleColors.nearbyToggleIdleFill);
+      final trackDeco = track.decoration! as ShapeDecoration;
+      final trackShape = trackDeco.shape as RoundedRectangleBorder;
+      expect(trackDeco.color, EasySubwayAccessibleColors.surfaceSubtle);
       expect(
-        trackDeco.borderRadius,
-        const BorderRadius.all(Radius.circular(16)),
+        trackShape.borderRadius,
+        const BorderRadius.all(Radius.circular(EasySubwayRadius.control)),
+      );
+      expect(trackShape.side.color, EasySubwayAccessibleColors.borderSubtle);
+      expect(
+        tester
+            .getSize(find.byKey(const Key('networkMapNearbyDataSourceToggle')))
+            .height,
+        greaterThanOrEqualTo(kMinInteractiveDimension),
       );
       expect(
-        tester.getSize(
-          find.byKey(const Key('networkMapNearbyDataSourceToggleTrack')),
-        ),
-        const Size(118, 32),
+        tester
+            .getSize(
+              find.byKey(const Key('networkMapNearbyDataSourceToggleTrack')),
+            )
+            .height,
+        lessThan(44),
       );
 
-      // 두 칸 사이 간격이 0이다: 왼쪽 칸의 오른쪽 끝과 오른쪽 칸의 왼쪽 끝이 맞닿는다.
       final realtimeRect = tester.getRect(find.text('실시간'));
       final timetableRect = tester.getRect(find.text('시간표'));
       final leftSegment = tester.getRect(
@@ -476,6 +493,28 @@ void main() {
       );
       expect(realtimeRect.center.dx, lessThan(timetableRect.center.dx));
       expect(rightSegment.left - leftSegment.right, moreOrLessEquals(0));
+    });
+
+    testWidgets('2.0배 큰 글씨에서는 세로 2행으로 접혀 넘치지 않는다', (tester) async {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2.0)),
+          child: hostToggle(isRealtime: false),
+        ),
+      );
+
+      final leftSegment = tester.getRect(
+        find.byKey(
+          const ValueKey('networkMapNearbyDataSourceToggleSegment-실시간'),
+        ),
+      );
+      final rightSegment = tester.getRect(
+        find.byKey(
+          const ValueKey('networkMapNearbyDataSourceToggleSegment-시간표'),
+        ),
+      );
+      expect(leftSegment.bottom, lessThanOrEqualTo(rightSegment.top));
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('선택 세그먼트는 Semantics selected를 노출한다', (tester) async {
@@ -538,18 +577,14 @@ void main() {
       await tester.pumpWidget(hostToggle(isRealtime: true, enabled: false));
 
       final realtimeDeco =
-          segmentContainer(tester, '실시간').decoration! as BoxDecoration;
+          segmentContainer(tester, '실시간').decoration! as ShapeDecoration;
+      final realtimeShape = realtimeDeco.shape as RoundedRectangleBorder;
       expect(
         realtimeDeco.color,
         Colors.transparent,
-        reason: '비활성 선택 세그먼트는 흰 pill을 그리지 않는다',
+        reason: '비활성 선택 세그먼트는 활성 표면을 그리지 않는다',
       );
-      expect(
-        realtimeDeco.border,
-        isNull,
-        reason: '비활성은 brandSignature 테두리를 걷어낸다',
-      );
-      // 단일 배경 track은 비활성에서도 idleFill을 유지한다.
+      expect(realtimeShape.side, BorderSide.none, reason: '비활성은 활성 테두리를 걷어낸다');
       final trackDeco =
           tester
                   .widget<Container>(
@@ -558,8 +593,8 @@ void main() {
                     ),
                   )
                   .decoration!
-              as BoxDecoration;
-      expect(trackDeco.color, EasySubwayAccessibleColors.nearbyToggleIdleFill);
+              as ShapeDecoration;
+      expect(trackDeco.color, EasySubwayAccessibleColors.surfaceSubtle);
 
       final realtimeText = tester.widget<Text>(find.text('실시간'));
       expect(realtimeText.style!.color, EasySubwayAccessibleColors.mutedText);

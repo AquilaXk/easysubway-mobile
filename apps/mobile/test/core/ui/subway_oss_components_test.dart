@@ -10,6 +10,7 @@ import 'package:easysubway_mobile/features/facility_report/domain/facility_repor
 import 'package:easysubway_mobile/features/facility_report/presentation/facility_report_type_options.dart';
 import 'package:easysubway_mobile/features/journey/presentation/result/journey_result_view_model.dart';
 import 'package:easysubway_mobile/features/journey/presentation/result/journey_result_widgets.dart';
+import 'package:easysubway_mobile/features/journey/presentation/result/journey_timeline.dart';
 import 'package:easysubway_mobile/features/mobility_profile/mobility_preset_labels.dart';
 import 'package:easysubway_mobile/features/mobility_profile/mobility_profile_policy.dart';
 import 'package:easysubway_mobile/features/network_map/presentation/nearby_direction_title.dart';
@@ -219,6 +220,240 @@ void main() {
       ),
     );
     expect(find.byType(SvgPicture), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'JourneySegmentBar는 2.0배 390dp 폭에서 도보 배지와 탑승 막대가 한 줄 수평선상에 정렬된다',
+    (tester) async {
+      final now = DateTime.utc(2026, 11, 27, 0, 0);
+      final vm = JourneyResultViewModel.fromJourney(
+        Journey(
+          journeyId: 'j-align-2x',
+          status: JourneyStatus.found,
+          planSource: JourneyPlanSource.serverTimetableRaptor,
+          plannedDepartureTime: now,
+          plannedArrivalTime: now.add(const Duration(minutes: 35)),
+          realtimeDepartureTime: null,
+          realtimeArrivalTime: null,
+          durationSeconds: 2100,
+          transferCount: 1,
+          walkingDistanceMeters: 300,
+          fare: const JourneyFare(
+            status: JourneyFareStatus.available,
+            adultCardWon: 1400,
+            sourceSnapshotIds: [],
+          ),
+          timeSource: JourneyTimeSource.timetable,
+          accessibility: const JourneyAccessibility(
+            result: JourneyAccessibilityResult.verified,
+            stairFree: true,
+            reasonCodes: [],
+          ),
+          legs: [
+            const JourneyEntryLeg(
+              fromStationId: 'st-gangnam',
+              durationSeconds: 120,
+            ),
+            JourneyRideLeg(
+              lineId: '2',
+              tripId: 't-2',
+              directionStationId: 'st-gyodae',
+              fromStationId: 'st-gangnam',
+              toStationId: 'st-gyodae',
+              plannedDepartureTime: now.add(const Duration(minutes: 3)),
+              plannedArrivalTime: now.add(const Duration(minutes: 15)),
+              realtimeDepartureTime: null,
+              realtimeArrivalTime: null,
+              servicePattern: JourneyServicePattern.local,
+              stops: [
+                JourneyRideStop(
+                  stationId: 'st-gangnam',
+                  plannedArrivalTime: null,
+                  plannedDepartureTime: now.add(const Duration(minutes: 3)),
+                  realtimeArrivalTime: null,
+                  realtimeDepartureTime: null,
+                ),
+                JourneyRideStop(
+                  stationId: 'st-gyodae',
+                  plannedArrivalTime: now.add(const Duration(minutes: 15)),
+                  plannedDepartureTime: null,
+                  realtimeArrivalTime: null,
+                  realtimeDepartureTime: null,
+                ),
+              ],
+            ),
+            const JourneyTransferLeg(
+              fromStationId: 'st-gyodae',
+              toStationId: 'st-gyodae',
+              durationSeconds: 180,
+            ),
+            JourneyRideLeg(
+              lineId: '3',
+              tripId: 't-3',
+              directionStationId: 'st-yangjae',
+              fromStationId: 'st-gyodae',
+              toStationId: 'st-yangjae',
+              plannedDepartureTime: now.add(const Duration(minutes: 26)),
+              plannedArrivalTime: now.add(const Duration(minutes: 34)),
+              realtimeDepartureTime: null,
+              realtimeArrivalTime: null,
+              servicePattern: JourneyServicePattern.local,
+              stops: [
+                JourneyRideStop(
+                  stationId: 'st-gyodae',
+                  plannedArrivalTime: null,
+                  plannedDepartureTime: now.add(const Duration(minutes: 26)),
+                  realtimeArrivalTime: null,
+                  realtimeDepartureTime: null,
+                ),
+                JourneyRideStop(
+                  stationId: 'st-yangjae',
+                  plannedArrivalTime: now.add(const Duration(minutes: 34)),
+                  plannedDepartureTime: null,
+                  realtimeArrivalTime: null,
+                  realtimeDepartureTime: null,
+                ),
+              ],
+            ),
+            const JourneyExitLeg(
+              fromStationId: 'st-yangjae',
+              durationSeconds: 60,
+            ),
+          ],
+        ),
+        stationName: (id) => switch (id) {
+          'st-gangnam' => '강남',
+          'st-gyodae' => '교대',
+          _ => '양재',
+        },
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(390, 844),
+              textScaler: TextScaler.linear(2.0),
+            ),
+            child: Scaffold(
+              body: Padding(
+                padding: const EdgeInsets.all(32),
+                child: JourneySegmentBar(
+                  semanticsLabel: vm.segmentsSemanticsLabel,
+                  segments: vm.segments,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final walks = find.byWidgetPredicate(
+        (w) => w is AppSvgIcon && w.assetPath.endsWith('/walk.svg'),
+      );
+      expect(walks, findsNWidgets(3));
+      final firstWalkCenterY = tester.getCenter(walks.at(0)).dy;
+      final lastWalkCenterY = tester.getCenter(walks.at(2)).dy;
+      expect(lastWalkCenterY, closeTo(firstWalkCenterY, 2.0));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('JourneyTimeline은 하차역 노드에 walk 아이콘을 두지 않고 도보 행에만 둔다', (
+    tester,
+  ) async {
+    final now = DateTime.utc(2026, 11, 27, 0, 0);
+    final vm = JourneyResultViewModel.fromJourney(
+      Journey(
+        journeyId: 'j-timeline-icons',
+        status: JourneyStatus.found,
+        planSource: JourneyPlanSource.serverTimetableRaptor,
+        plannedDepartureTime: now,
+        plannedArrivalTime: now.add(const Duration(minutes: 20)),
+        realtimeDepartureTime: null,
+        realtimeArrivalTime: null,
+        durationSeconds: 1200,
+        transferCount: 0,
+        walkingDistanceMeters: 150,
+        fare: const JourneyFare(
+          status: JourneyFareStatus.available,
+          adultCardWon: 1400,
+          sourceSnapshotIds: [],
+        ),
+        timeSource: JourneyTimeSource.timetable,
+        accessibility: const JourneyAccessibility(
+          result: JourneyAccessibilityResult.verified,
+          stairFree: true,
+          reasonCodes: [],
+        ),
+        legs: [
+          const JourneyEntryLeg(
+            fromStationId: 'st-gangnam',
+            durationSeconds: 120,
+          ),
+          JourneyRideLeg(
+            lineId: '2',
+            tripId: 't-2',
+            directionStationId: 'st-gyodae',
+            fromStationId: 'st-gangnam',
+            toStationId: 'st-gyodae',
+            plannedDepartureTime: now.add(const Duration(minutes: 2)),
+            plannedArrivalTime: now.add(const Duration(minutes: 18)),
+            realtimeDepartureTime: null,
+            realtimeArrivalTime: null,
+            servicePattern: JourneyServicePattern.local,
+            stops: [
+              JourneyRideStop(
+                stationId: 'st-gangnam',
+                plannedArrivalTime: null,
+                plannedDepartureTime: now.add(const Duration(minutes: 2)),
+                realtimeArrivalTime: null,
+                realtimeDepartureTime: null,
+              ),
+              JourneyRideStop(
+                stationId: 'st-gyodae',
+                plannedArrivalTime: now.add(const Duration(minutes: 18)),
+                plannedDepartureTime: null,
+                realtimeArrivalTime: null,
+                realtimeDepartureTime: null,
+              ),
+            ],
+          ),
+          const JourneyExitLeg(
+            fromStationId: 'st-gyodae',
+            durationSeconds: 120,
+          ),
+        ],
+      ),
+      stationName: (id) => id == 'st-gangnam' ? '강남' : '교대',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: JourneyTimeline(
+              nodes: vm.timeline,
+              isRideExpanded: (_) => false,
+              onToggleRide: (_) {},
+              boardingExtras: (_) => const SizedBox.shrink(),
+              alightingExtras: (_) => const SizedBox.shrink(),
+              transferExtras: (_) => const SizedBox.shrink(),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('강남역 출발'), findsOneWidget);
+    expect(find.text('교대역 도착'), findsOneWidget);
+    final alightRow = find.byKey(const Key('journey-alight-heading-1'));
+    expect(alightRow, findsOneWidget);
+    // 도보 아이콘은 출발·도착 도보 행 2곳에만 있고 하차역 원에는 없다.
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is AppSvgIcon && w.assetPath.endsWith('/walk.svg'),
+      ),
+      findsNWidgets(2),
+    );
     expect(tester.takeException(), isNull);
   });
 

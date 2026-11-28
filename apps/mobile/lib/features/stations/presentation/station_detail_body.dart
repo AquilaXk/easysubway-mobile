@@ -1751,10 +1751,14 @@ class _StationTimetableEntry extends StatefulWidget {
   State<_StationTimetableEntry> createState() => _StationTimetableEntryState();
 }
 
-class _StationTimetableEntryState extends State<_StationTimetableEntry> {
+class _StationTimetableEntryState extends State<_StationTimetableEntry>
+    with AutomaticKeepAliveClientMixin {
   StationTimetable? _timetable;
   bool _unavailable = false;
   int _loadToken = 0;
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
@@ -1866,6 +1870,7 @@ class _StationTimetableEntryState extends State<_StationTimetableEntry> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final timetable = _timetable;
     if (timetable == null && !_unavailable) {
       return const SizedBox.shrink();

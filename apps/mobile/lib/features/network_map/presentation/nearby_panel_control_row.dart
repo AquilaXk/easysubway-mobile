@@ -4,8 +4,8 @@ import '../../../accessible_design.dart';
 import '../../../core/ui/app_svg_icon.dart';
 import '../../../design_tokens.dart';
 
-/// 노선 바 아래 줄. 상용 지하철 서비스처럼 왼쪽에 실시간·시간표 토글, 오른쪽에
-/// 실시간을 받은 시각과 새로고침을 둔다. 시각([receivedAtLabel])과
+/// 노선 바 아래 줄. 왼쪽에 실시간·시간표 토글, 오른쪽에
+/// 실시간 수신 시각과 새로고침 버튼을 둔다. 시각([receivedAtLabel])과
 /// 새로고침([onRefresh])은 실시간일 때만 넘어온다.
 class NearbyPanelControlRow extends StatelessWidget {
   const NearbyPanelControlRow({
@@ -38,13 +38,16 @@ class NearbyPanelControlRow extends StatelessWidget {
           Expanded(
             child: time == null
                 ? const SizedBox.shrink()
-                : Semantics(
-                    label: '${time.spoken} 기준',
-                    excludeSemantics: true,
-                    child: Text(
-                      time.visible,
-                      textAlign: TextAlign.end,
-                      style: _timeStyle,
+                : Padding(
+                    padding: const EdgeInsets.only(right: EasySubwaySpacing.sm),
+                    child: Semantics(
+                      label: '${time.spoken} 기준',
+                      excludeSemantics: true,
+                      child: Text(
+                        time.visible,
+                        textAlign: TextAlign.end,
+                        style: _timeStyle,
+                      ),
                     ),
                   ),
           ),
@@ -52,6 +55,22 @@ class NearbyPanelControlRow extends StatelessWidget {
             IconButton.outlined(
               tooltip: '새로고침',
               onPressed: refresh,
+              style: IconButton.styleFrom(
+                minimumSize: const Size(
+                  kMinInteractiveDimension,
+                  kMinInteractiveDimension,
+                ),
+                backgroundColor: EasySubwayAccessibleColors.surfaceDefault,
+                side: const BorderSide(
+                  color: EasySubwayAccessibleColors.borderSubtle,
+                ),
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.all(
+                    Radius.circular(EasySubwayRadius.control),
+                  ),
+                ),
+                splashFactory: NoSplash.splashFactory,
+              ),
               icon: const AppSvgIcon.tabler(
                 'refresh',
                 size: 18,

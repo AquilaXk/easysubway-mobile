@@ -326,10 +326,10 @@ class _SideName extends StatelessWidget {
               chevron,
               const SizedBox(width: 4),
               label,
-              const SizedBox(width: 2),
+              const SizedBox(width: 4),
             ]
           : [
-              const SizedBox(width: 2),
+              const SizedBox(width: 4),
               label,
               const SizedBox(width: 4),
               chevron,

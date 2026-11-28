@@ -1,3 +1,5 @@
+import 'package:easysubway_mobile/accessible_design.dart';
+import 'package:easysubway_mobile/core/ui/app_svg_icon.dart';
 import 'package:easysubway_mobile/design_tokens.dart';
 import 'package:easysubway_mobile/features/network_map/presentation/station_popover_menu.dart';
 import 'package:easysubway_mobile/features/route_draft/domain/route_draft.dart';
@@ -64,24 +66,34 @@ void main() {
     expect(bottom, greaterThan(top));
   });
 
-  testWidgets('역할 핀은 출발 초록, 경유 회색, 도착 빨강이다', (tester) async {
+  testWidgets('출발·경유·도착 부채꼴 칸에 역할별 Tabler 아이콘과 색을 입히고 부채꼴 아치를 이룬다', (
+    tester,
+  ) async {
     await _pump(tester);
 
     Color pinColor(String label) => tester
-        .widget<Icon>(
+        .widget<AppSvgIcon>(
           find.descendant(
             of: find.ancestor(
               of: find.text(label),
               matching: find.byType(InkWell),
             ),
-            matching: find.byIcon(Icons.location_on),
+            matching: find.byType(AppSvgIcon),
           ),
         )
         .color!;
 
-    expect(pinColor('출발'), EasySubwayPopoverColors.originPin);
-    expect(pinColor('경유'), EasySubwayPopoverColors.waypointPin);
-    expect(pinColor('도착'), EasySubwayPopoverColors.destinationPin);
+    expect(pinColor('출발'), EasySubwayFanMenuColors.pinEdgeDeparture);
+    expect(pinColor('경유'), EasySubwayAccessibleColors.statusWarningContent);
+    expect(pinColor('도착'), EasySubwayFanMenuColors.pinEdgeArrival);
+
+    final originCenter = tester.getCenter(find.text('출발'));
+    final waypointCenter = tester.getCenter(find.text('경유'));
+    final destinationCenter = tester.getCenter(find.text('도착'));
+    expect(waypointCenter.dy, lessThan(originCenter.dy));
+    expect(waypointCenter.dy, lessThan(destinationCenter.dy));
+    expect(originCenter.dx, lessThan(waypointCenter.dx));
+    expect(waypointCenter.dx, lessThan(destinationCenter.dx));
   });
 
   testWidgets('각 칸을 누르면 그 동작을 부른다', (tester) async {
@@ -168,12 +180,46 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('역 동작이 없으면 아랫줄을 그리지 않는다', (tester) async {
-    await _pump(tester, withStationActions: false);
+  testWidgets('역 동작이 없으면 아랫줄을 그리지 않고 중앙 아치에 역 이름을 둔다', (tester) async {
+    await _pump(tester, withStationActions: false, stationName: '강남역');
 
     expect(find.text('실시간'), findsNothing);
     expect(find.text('전체 시간표'), findsNothing);
     expect(find.text('출발'), findsOneWidget);
+    expect(find.text('강남역'), findsOneWidget);
+  });
+
+  testWidgets('부채꼴 바깥 여백 탭은 닫고, 아치 안쪽·부채꼴 외곽 날개 탭을 정확히 분기한다', (tester) async {
+    final handle = tester.ensureSemantics();
+    final calls = await _pump(
+      tester,
+      disabled: const {RouteDraftSlot.destination},
+    );
+    final topLeft = tester.getTopLeft(find.byType(StationPopoverMenu));
+
+    // 부채꼴 실루엣 안쪽 중앙 허브 탭은 닫히지 않는다.
+    await tester.tapAt(topLeft + const Offset(116, 86));
+    expect(calls.closes, 0);
+    expect(calls.actions, isEmpty);
+
+    // 경유 부채꼴의 외곽 부채살 날개(54x50 버튼 바깥)를 탭하면 경유가 선택된다.
+    await tester.tapAt(topLeft + const Offset(80, 26));
+    expect(calls.actions, [RouteDraftSlot.waypoint]);
+
+    // 비활성 도착 부채꼴의 외곽 날개를 탭하면 무시되고 닫히지도 않는다.
+    await tester.tapAt(topLeft + const Offset(216, 86));
+    expect(calls.actions, [RouteDraftSlot.waypoint]);
+    expect(calls.closes, 0);
+
+    // 스크린리더 tap 액션으로 출발역 설정을 실행한다.
+    final originNode = tester.getSemantics(find.bySemanticsLabel('출발역으로 설정'));
+    originNode.owner!.performAction(originNode.id, SemanticsAction.tap);
+    expect(calls.actions, [RouteDraftSlot.waypoint, RouteDraftSlot.origin]);
+
+    // 부채꼴 실루엣 바깥 여백 탭은 닫기를 부른다.
+    await tester.tapAt(topLeft + const Offset(4, 4));
+    expect(calls.closes, 1);
+    handle.dispose();
   });
 
   testWidgets('메뉴 크기는 설계 비율 그대로이고 꼬리 끝이 아래 가운데다', (tester) async {

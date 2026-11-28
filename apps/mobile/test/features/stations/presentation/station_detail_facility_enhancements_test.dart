@@ -5,6 +5,7 @@ import 'package:easysubway_mobile/features/stations/domain/station_line.dart';
 import 'package:easysubway_mobile/features/stations/domain/station_models.dart';
 import 'package:easysubway_mobile/features/stations/domain/station_repositories.dart';
 import 'package:easysubway_mobile/features/stations/presentation/station_detail_body.dart';
+import 'package:easysubway_mobile/features/stations/presentation/station_facility_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -858,6 +859,103 @@ void main() {
       expect(find.textContaining('남태령 방면'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'StationDetailBody를 아래로 스크롤했다가 되돌려도 첫차·막차 시간표 요약이 접히지 않고 재조회하지 않는다',
+    (tester) async {
+      tester.view.devicePixelRatio = 2.0;
+      tester.view.physicalSize = const Size(360, 640) * 2.0;
+      addTearDown(tester.view.reset);
+
+      final timetableRepo = _StationAwareTimetableRepository();
+      final longFacilities = [
+        for (var i = 0; i < 8; i++)
+          StationFacilityInfo(
+            id: 'facility-keep-$i',
+            stationId: 'station-sangnoksu',
+            exitId: '',
+            type: 'TOILET',
+            name: '대합실 화장실 ${i + 1}',
+            floorFrom: 'B1',
+            floorTo: 'B1',
+            description: '개찰구 밖 대합실 ${i + 1}',
+            status: 'NORMAL',
+            dataConfidence: 'HIGH',
+            lastUpdatedAt: '2026-09-27',
+          ),
+      ];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StationDetailBody(
+              state: StationDetailState(
+                status: StationDetailStatus.success,
+                detail: testStation,
+                exits: testExits,
+                facilities: longFacilities,
+              ),
+              onRetryRealtime: _noop,
+              onOpenFacilityReport: _noopFacility,
+              timetableRepository: timetableRepo,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(timetableRepo.requestedStationIds, ['station-sangnoksu']);
+      expect(find.textContaining('반월 방면'), findsOneWidget);
+
+      final listState = tester.state<ScrollableState>(
+        find.descendant(
+          of: find.byKey(const Key('stationDetailList')),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      listState.position.jumpTo(listState.position.maxScrollExtent);
+      await tester.pump();
+      expect(find.textContaining('반월 방면'), findsNothing);
+
+      listState.position.jumpTo(0.0);
+      await tester.pump();
+
+      expect(find.textContaining('반월 방면'), findsOneWidget);
+      expect(find.text('첫차'), findsOneWidget);
+      expect(timetableRepo.requestedStationIds, ['station-sangnoksu']);
+    },
+  );
+
+  testWidgets('StationFacilityCard의 최근 확인 시각은 카드 전체와 분리된 Semantics 노드를 가진다', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      final facility = testFacilities.first;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 320,
+              child: StationFacilityCard(
+                facility: facility,
+                station: testStation,
+                onReportTap: _noop,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final updatedTextFinder = find.text(facility.updatedLabel);
+      expect(updatedTextFinder, findsOneWidget);
+      final cardRect = tester.getRect(find.byType(StationFacilityCard));
+      final updatedRect = tester.getSemantics(updatedTextFinder).rect;
+      expect(updatedRect.height, lessThan(cardRect.height * 0.5));
+    } finally {
+      semantics.dispose();
+    }
+  });
 }
 
 void _noop() {}

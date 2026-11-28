@@ -207,11 +207,14 @@ class StationFacilityCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                   Expanded(
-                    child: Text(
-                      facility.updatedLabel,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: EasySubwayAccessibleColors.mutedText,
-                        height: 1.3,
+                    child: Semantics(
+                      container: true,
+                      child: Text(
+                        facility.updatedLabel,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: EasySubwayAccessibleColors.mutedText,
+                          height: 1.3,
+                        ),
                       ),
                     ),
                   ),

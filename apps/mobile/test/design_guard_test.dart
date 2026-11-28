@@ -472,8 +472,6 @@ void main() {
       // 노선 바 양끝 반원은 LayoutBuilder 계산값이라 리터럴 매치 없음.
       // — 오너 결정 2026-07-16, #2200
       'lib/features/network_map/presentation/nearby_station_line_bar.dart': 1,
-      // 주변역 패널 실시간/시간표 토글 세그먼트(16). — 오너 결정 2026-07-16, #2200
-      'lib/features/network_map/presentation/nearby_data_source_toggle.dart': 1,
       // 홈 풍선형 운행 공지 배너(radius 14) 제거로 예외 삭제.
       // — 오너 결정 2026-07-16, #2200
     }, rule: '과한 라운딩(radius > 8)');

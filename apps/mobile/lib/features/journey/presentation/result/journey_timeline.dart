@@ -10,8 +10,8 @@ import 'journey_result_view_model.dart';
 import 'journey_result_widgets.dart';
 
 /// 경로 상세의 세로 타임라인. 행마다 왼쪽 선 칸과 오른쪽 내용 칸을 둔다. 선 칸은
-/// 탑승 구간이 노선색 굵은 선, 걷는 구간이 회색 점선이고, 승차·하차 단계에는
-/// 열차·도보 아이콘 원과 시각 칩을 얹는다.
+/// 탑승 구간이 노선색 굵은 선, 걷는 구간이 회색 점선이고, 승차 단계는 열차 아이콘,
+/// 하차 단계는 노선색 정차 링, 도보 행은 점선과 도보 아이콘을 얹는다.
 ///
 /// 행 구조는 OpenTripPlanner otp-ui `packages/itinerary-body/src/ItineraryBody/
 /// place-row.tsx`(MIT)의 LineColumn·PlaceHeader·PlaceDetails 배치와, 같은 저장소
@@ -77,20 +77,56 @@ class JourneyTimeline extends StatelessWidget {
                   content: _transferContent(node),
                 ),
               ],
-              JourneyDepartureNode(:final walkLabel, :final semanticsLabel) ||
-              JourneyArrivalNode(:final walkLabel, :final semanticsLabel) => [
-                _row(
-                  railWidth: railWidth,
-                  rail: const _RailSpec.walk(),
-                  showDivider: index > 0,
-                  content: Semantics(
-                    label: semanticsLabel,
-                    child: ExcludeSemantics(
-                      child: Text(walkLabel, style: _secondaryStyle),
+              JourneyDepartureNode(
+                :final stationHeading,
+                :final departureTime,
+                :final walkLabel,
+                :final semanticsLabel,
+              ) =>
+                [
+                  _row(
+                    railWidth: railWidth,
+                    rail: _RailSpec(
+                      below: const _Track.walk(),
+                      marker: _StepMarker.endpoint(
+                        svgIconName: 'map-pin',
+                        color: EasySubwayFanMenuColors.pinEdgeDeparture,
+                        time: departureTime,
+                      ),
+                    ),
+                    showDivider: index > 0,
+                    content: _endpointWalkContent(
+                      stationTitle: '$stationHeading 출발',
+                      walkLabel: walkLabel,
+                      semanticsLabel: semanticsLabel,
                     ),
                   ),
-                ),
-              ],
+                ],
+              JourneyArrivalNode(
+                :final stationHeading,
+                :final arrivalTime,
+                :final walkLabel,
+                :final semanticsLabel,
+              ) =>
+                [
+                  _row(
+                    railWidth: railWidth,
+                    rail: _RailSpec(
+                      above: const _Track.walk(),
+                      marker: _StepMarker.endpoint(
+                        svgIconName: 'flag',
+                        color: EasySubwayFanMenuColors.pinEdgeArrival,
+                        time: arrivalTime,
+                      ),
+                    ),
+                    showDivider: index > 0,
+                    content: _endpointWalkContent(
+                      stationTitle: '$stationHeading 도착',
+                      walkLabel: walkLabel,
+                      semanticsLabel: semanticsLabel,
+                    ),
+                  ),
+                ],
             },
           ),
         ),
@@ -100,6 +136,45 @@ class JourneyTimeline extends StatelessWidget {
       key: const Key('journey-timeline'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: rows,
+    );
+  }
+
+  Widget _endpointWalkContent({
+    required String stationTitle,
+    required String walkLabel,
+    required String semanticsLabel,
+  }) {
+    return Semantics(
+      label: semanticsLabel,
+      child: ExcludeSemantics(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              stationTitle,
+              style: _bodyStyle.copyWith(
+                fontWeight: EasySubwayFontWeight.emphasis,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(top: 4),
+                  child: AppSvgIcon.tabler(
+                    'walk',
+                    size: 16,
+                    color: EasySubwayAccessibleColors.contentSecondary,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(child: Text(walkLabel, style: _secondaryStyle)),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -119,7 +194,7 @@ class JourneyTimeline extends StatelessWidget {
         rail: _RailSpec(
           above: arrivesFromWalk ? const _Track.walk() : null,
           below: ride,
-          marker: _StepMarker(
+          marker: _StepMarker.boarding(
             svgIconName: 'train',
             color: lineColor,
             time: node.departureTime,
@@ -147,9 +222,8 @@ class JourneyTimeline extends StatelessWidget {
         rail: _RailSpec(
           above: ride,
           below: leavesOnWalk ? const _Track.walk() : null,
-          marker: _StepMarker(
-            svgIconName: 'walk',
-            color: EasySubwayAccessibleColors.mutedText,
+          marker: _StepMarker.alighting(
+            color: lineColor,
             time: node.arrivalTime,
           ),
         ),
@@ -302,9 +376,28 @@ class JourneyTimeline extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(node.walkLabel, style: _secondaryStyle),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(top: 4),
+                      child: AppSvgIcon.tabler(
+                        'walk',
+                        size: 16,
+                        color: EasySubwayAccessibleColors.contentSecondary,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(node.walkLabel, style: _secondaryStyle),
+                    ),
+                  ],
+                ),
                 if (node.waitLabel case final wait?)
-                  Text(wait, style: _secondaryStyle),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 22),
+                    child: Text(wait, style: _secondaryStyle),
+                  ),
               ],
             ),
           ),
@@ -538,45 +631,60 @@ class _TrainCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      label: node.trainSemanticsLabel,
-      child: ExcludeSemantics(
-        child: DecoratedBox(
-          key: Key('journey-train-card-${node.legIndex}'),
-          decoration: ShapeDecoration(
-            shape: RoundedRectangleBorder(
-              side: const BorderSide(color: EasySubwayAccessibleColors.line),
-              borderRadius: BorderRadius.circular(EasySubwayRadius.card),
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Semantics(
+        label: node.trainSemanticsLabel,
+        child: ExcludeSemantics(
+          child: DecoratedBox(
+            key: Key('journey-train-card-${node.legIndex}'),
+            decoration: ShapeDecoration(
+              color: EasySubwayAccessibleColors.surfaceBrandChrome,
+              shape: RoundedRectangleBorder(
+                side: const BorderSide(color: EasySubwayAccessibleColors.line),
+                borderRadius: BorderRadius.circular(EasySubwayRadius.control),
+              ),
             ),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: EasySubwaySpacing.lg,
-              vertical: EasySubwaySpacing.md,
-            ),
-            child: Wrap(
-              spacing: EasySubwaySpacing.sm,
-              children: [
-                Text(
-                  node.departureTime,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: EasySubwayFontWeight.emphasis,
-                    color: EasySubwayAccessibleColors.text,
-                    fontFeatures: [FontFeature.tabularFigures()],
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: EasySubwaySpacing.md,
+                vertical: EasySubwaySpacing.xs + 2,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const AppSvgIcon.tabler(
+                    'clock',
+                    size: 14,
+                    color: EasySubwayAccessibleColors.interactionOnBrand,
                   ),
-                ),
-                if (node.remainingLabel case final remaining?)
-                  Text(
-                    remaining,
-                    key: Key('journey-train-remaining-${node.legIndex}'),
-                    style: const TextStyle(
-                      fontSize: 18,
-                      color: EasySubwayAccessibleColors.statusDangerContent,
-                      fontFeatures: [FontFeature.tabularFigures()],
+                  const SizedBox(width: EasySubwaySpacing.xs + 2),
+                  Flexible(
+                    child: Text(
+                      '${node.departureTime} 출발',
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: EasySubwayFontWeight.emphasis,
+                        color: EasySubwayAccessibleColors.text,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ),
-              ],
+                  if (node.remainingLabel case final remaining?) ...[
+                    const SizedBox(width: EasySubwaySpacing.xs + 2),
+                    Text(
+                      remaining,
+                      key: Key('journey-train-remaining-${node.legIndex}'),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: EasySubwayFontWeight.emphasis,
+                        color: EasySubwayAccessibleColors.statusDangerContent,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
           ),
         ),
@@ -588,20 +696,35 @@ class _TrainCard extends StatelessWidget {
 /// 선 칸의 한 구간. 탑승은 노선색 실선, 걷기는 회색 점선이다.
 class _Track {
   const _Track.solid(this.color) : dotted = false;
-  const _Track.walk() : color = EasySubwayAccessibleColors.line, dotted = true;
+  const _Track.walk()
+    : color = EasySubwayAccessibleColors.contentMuted,
+      dotted = true;
 
   final Color color;
   final bool dotted;
 }
 
+enum _StepMarkerKind { boarding, alighting, endpoint }
+
 class _StepMarker {
-  const _StepMarker({
+  const _StepMarker.boarding({
     required this.svgIconName,
     required this.color,
     required this.time,
-  });
+  }) : kind = _StepMarkerKind.boarding;
 
-  final String svgIconName;
+  const _StepMarker.alighting({required this.color, required this.time})
+    : kind = _StepMarkerKind.alighting,
+      svgIconName = null;
+
+  const _StepMarker.endpoint({
+    required this.svgIconName,
+    required this.color,
+    required this.time,
+  }) : kind = _StepMarkerKind.endpoint;
+
+  final _StepMarkerKind kind;
+  final String? svgIconName;
   final Color color;
   final String time;
 }
@@ -629,23 +752,87 @@ class _Rail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final marker = spec.marker;
-    return CustomPaint(
-      painter: _RailPainter(spec),
-      child: marker == null
-          ? const SizedBox.expand()
-          : Column(
-              children: [
-                const SizedBox(height: EasySubwaySpacing.md),
-                _markerIcon(marker),
-                _markerTime(marker),
-              ],
+    if (marker == null) {
+      return CustomPaint(
+        painter: _ContinuousRailPainter(spec),
+        child: const SizedBox.expand(),
+      );
+    }
+
+    return Column(
+      children: [
+        if (spec.above case final track?)
+          SizedBox(
+            height: EasySubwaySpacing.md,
+            width: double.infinity,
+            child: CustomPaint(
+              painter: _TrackSegmentPainter(
+                track: track,
+                topInset: 0,
+                bottomInset: 3,
+              ),
             ),
+          )
+        else
+          const SizedBox(height: EasySubwaySpacing.md),
+        _markerIcon(marker),
+        const SizedBox(height: 3),
+        _markerTime(marker),
+        if (spec.below case final track?)
+          Expanded(
+            child: SizedBox(
+              width: double.infinity,
+              child: CustomPaint(
+                painter: _TrackSegmentPainter(
+                  track: track,
+                  topInset: 4,
+                  bottomInset: 0,
+                ),
+              ),
+            ),
+          )
+        else
+          const Spacer(),
+      ],
     );
   }
 
   Widget _markerIcon(_StepMarker marker) {
+    if (marker.kind == _StepMarkerKind.alighting) {
+      return SizedBox.square(
+        dimension: _markerDiameter,
+        child: Center(
+          child: SizedBox.square(
+            dimension: _alightingDiameter,
+            child: DecoratedBox(
+              decoration: ShapeDecoration(
+                color: EasySubwayAccessibleColors.surface,
+                shape: CircleBorder(
+                  side: BorderSide(color: marker.color, width: 2.5),
+                ),
+              ),
+              child: Center(
+                child: SizedBox.square(
+                  dimension: 10,
+                  child: DecoratedBox(
+                    decoration: ShapeDecoration(
+                      color: marker.color,
+                      shape: const CircleBorder(),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    final diameter = marker.kind == _StepMarkerKind.endpoint
+        ? _alightingDiameter
+        : _markerDiameter;
+    final iconSize = marker.kind == _StepMarkerKind.endpoint ? 14.0 : 16.0;
     return SizedBox.square(
-      dimension: _markerDiameter,
+      dimension: diameter,
       child: DecoratedBox(
         decoration: ShapeDecoration(
           color: EasySubwayAccessibleColors.surface,
@@ -653,8 +840,8 @@ class _Rail extends StatelessWidget {
         ),
         child: Center(
           child: AppSvgIcon.tabler(
-            marker.svgIconName,
-            size: 16,
+            marker.svgIconName!,
+            size: iconSize,
             color: marker.color,
           ),
         ),
@@ -682,20 +869,22 @@ class _Rail extends StatelessWidget {
   }
 }
 
-class _RailPainter extends CustomPainter {
-  _RailPainter(this.spec);
+const _alightingDiameter = 24.0;
+
+class _ContinuousRailPainter extends CustomPainter {
+  _ContinuousRailPainter(this.spec);
 
   final _RailSpec spec;
 
   @override
   void paint(Canvas canvas, Size size) {
     final x = size.width / 2;
-    final split = spec.marker != null
-        ? EasySubwaySpacing.md + _markerDiameter / 2
-        : size.height / 2;
-    if (spec.above case final track?) _paintTrack(canvas, track, x, 0, split);
+    final split = size.height / 2;
+    if (spec.above case final track?) {
+      _paintTrackSpan(canvas, track, x, 0, split);
+    }
     if (spec.below case final track?) {
-      _paintTrack(canvas, track, x, split, size.height);
+      _paintTrackSpan(canvas, track, x, split, size.height);
     }
     if (spec.stopDot) {
       canvas.drawCircle(
@@ -706,31 +895,62 @@ class _RailPainter extends CustomPainter {
     }
   }
 
-  void _paintTrack(
-    Canvas canvas,
-    _Track track,
-    double x,
-    double top,
-    double bottom,
-  ) {
-    final paint = Paint()..color = track.color;
-    if (!track.dotted) {
-      canvas.drawRect(
-        Rect.fromLTRB(
-          x - _rideTrackWidth / 2,
-          top,
-          x + _rideTrackWidth / 2,
-          bottom,
-        ),
-        paint,
-      );
-      return;
-    }
-    for (var y = top + _walkDotGap / 2; y < bottom; y += _walkDotGap) {
-      canvas.drawCircle(Offset(x, y), _walkDotRadius, paint);
-    }
+  @override
+  bool shouldRepaint(_ContinuousRailPainter oldDelegate) =>
+      oldDelegate.spec != spec;
+}
+
+class _TrackSegmentPainter extends CustomPainter {
+  const _TrackSegmentPainter({
+    required this.track,
+    required this.topInset,
+    required this.bottomInset,
+  });
+
+  final _Track track;
+  final double topInset;
+  final double bottomInset;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final start = topInset;
+    final end = size.height - bottomInset;
+    if (end <= start) return;
+    _paintTrackSpan(canvas, track, size.width / 2, start, end);
   }
 
   @override
-  bool shouldRepaint(_RailPainter oldDelegate) => oldDelegate.spec != spec;
+  bool shouldRepaint(_TrackSegmentPainter oldDelegate) =>
+      oldDelegate.track != track ||
+      oldDelegate.topInset != topInset ||
+      oldDelegate.bottomInset != bottomInset;
+}
+
+void _paintTrackSpan(
+  Canvas canvas,
+  _Track track,
+  double x,
+  double top,
+  double bottom,
+) {
+  final paint = Paint()..color = track.color;
+  if (!track.dotted) {
+    canvas.drawRect(
+      Rect.fromLTRB(
+        x - _rideTrackWidth / 2,
+        top,
+        x + _rideTrackWidth / 2,
+        bottom,
+      ),
+      paint,
+    );
+    return;
+  }
+  for (
+    var y = top + _walkDotGap / 2;
+    y <= bottom - _walkDotRadius;
+    y += _walkDotGap
+  ) {
+    canvas.drawCircle(Offset(x, y), _walkDotRadius, paint);
+  }
 }

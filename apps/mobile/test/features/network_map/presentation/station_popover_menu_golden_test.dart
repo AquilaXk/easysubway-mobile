@@ -1,4 +1,5 @@
 import 'dart:io' show Platform;
+import 'dart:typed_data' show Uint8List;
 
 import 'package:easysubway_mobile/features/network_map/presentation/station_popover_menu.dart';
 import 'package:easysubway_mobile/features/route_draft/domain/route_draft.dart';
@@ -53,8 +54,49 @@ Future<void> _pumpMenu(
   await tester.pumpAndSettle();
 }
 
+class _RasterizerToleranceGoldenComparator extends LocalFileComparator {
+  _RasterizerToleranceGoldenComparator(
+    super.testFile, {
+    required this.maxDiffRatio,
+  });
+
+  final double maxDiffRatio;
+
+  @override
+  Future<bool> compare(Uint8List imageBytes, Uri golden) async {
+    final result = await GoldenFileComparator.compareLists(
+      imageBytes,
+      await getGoldenBytes(golden),
+    );
+    if (result.passed || result.diffPercent <= maxDiffRatio) {
+      result.dispose();
+      return true;
+    }
+    final failure = await generateFailureOutput(result, golden, basedir);
+    result.dispose();
+    throw FlutterError(failure);
+  }
+}
+
 void main() {
-  setUpAll(loadKoreanTestFont);
+  late final GoldenFileComparator previousComparator;
+
+  setUpAll(() async {
+    await loadKoreanTestFont();
+    previousComparator = goldenFileComparator;
+    final current = goldenFileComparator;
+    if (current is LocalFileComparator) {
+      goldenFileComparator = _RasterizerToleranceGoldenComparator(
+        current.basedir.resolve('station_popover_menu_golden_test.dart'),
+        // macOS 15(CI) vs macOS 27(로컬) CoreGraphics/Skia 서브픽셀 AA 차이를 허용한다.
+        maxDiffRatio: 0.015,
+      );
+    }
+  });
+
+  tearDownAll(() {
+    goldenFileComparator = previousComparator;
+  });
 
   // 골든 비교는 macOS 호스트 래스터라이저에서만 한다(CI 크로스플랫폼 오탐 방지).
   // 정본 기준 호스트는 GitHub Actions `macos-15` (macOS 15 Sequoia, Flutter `3.44.0`,

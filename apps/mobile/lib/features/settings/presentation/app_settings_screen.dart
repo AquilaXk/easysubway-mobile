@@ -711,24 +711,36 @@ class _SegmentButtonGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (stackVertically) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) const SizedBox(height: 6),
-            children[i],
-          ],
-        ],
-      );
-    }
-    return Row(
-      children: [
-        for (var i = 0; i < children.length; i++) ...[
-          if (i > 0) const SizedBox(width: 6),
-          Expanded(child: children[i]),
-        ],
-      ],
+    final inner = stackVertically
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < children.length; i++) ...[
+                if (i > 0) const SizedBox(height: 2),
+                children[i],
+              ],
+            ],
+          )
+        : Row(
+            children: [
+              for (var i = 0; i < children.length; i++) ...[
+                if (i > 0) const SizedBox(width: 2),
+                Expanded(child: children[i]),
+              ],
+            ],
+          );
+
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        color: EasySubwayAccessibleColors.surfaceSubtle,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(EasySubwayRadius.control),
+          side: const BorderSide(
+            color: EasySubwayAccessibleColors.borderSubtle,
+          ),
+        ),
+      ),
+      child: Padding(padding: const EdgeInsets.all(2), child: inner),
     );
   }
 }
@@ -753,13 +765,9 @@ class _SegmentButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final primaryColor = EasySubwayAccessibleColors.primary;
-    final borderColor = selected
-        ? primaryColor
-        : EasySubwayAccessibleColors.line;
-    final backgroundColor = selected
-        ? EasySubwayAccessibleColors.surface
-        : EasySubwayAccessibleColors.surfaceSubtle;
+    final foreground = selected
+        ? EasySubwayAccessibleColors.interactionOnBrand
+        : EasySubwayAccessibleColors.contentSecondary;
 
     final semanticLabel = '$title, $subtitle';
     final label = Text(
@@ -768,7 +776,7 @@ class _SegmentButton extends StatelessWidget {
       maxLines: allowShrink ? 1 : 2,
       overflow: TextOverflow.ellipsis,
       style: textTheme.bodyMedium?.copyWith(
-        color: selected ? primaryColor : EasySubwayAccessibleColors.text,
+        color: foreground,
         fontWeight: selected
             ? EasySubwayFontWeight.emphasis
             : EasySubwayFontWeight.regular,
@@ -784,22 +792,31 @@ class _SegmentButton extends StatelessWidget {
       child: ExcludeSemantics(
         child: Material(
           key: buttonKey,
-          color: backgroundColor,
-          borderRadius: BorderRadius.circular(EasySubwayRadius.control),
+          color: selected
+              ? EasySubwayAccessibleColors.surfaceDefault
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(EasySubwayRadius.control - 2),
           child: InkWell(
+            splashFactory: NoSplash.splashFactory,
+            highlightColor: Colors.transparent,
+            hoverColor: Colors.transparent,
             onTap: () {
               unawaited(HapticFeedback.selectionClick());
               onTap();
             },
-            borderRadius: BorderRadius.circular(EasySubwayRadius.control),
+            borderRadius: BorderRadius.circular(EasySubwayRadius.control - 2),
             child: DecoratedBox(
               decoration: ShapeDecoration(
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(EasySubwayRadius.control),
-                  side: BorderSide(
-                    color: borderColor,
-                    width: selected ? 1.5 : 1.0,
+                  borderRadius: BorderRadius.circular(
+                    EasySubwayRadius.control - 2,
                   ),
+                  side: selected
+                      ? const BorderSide(
+                          color: EasySubwayAccessibleColors
+                              .interactionSecondaryBorder,
+                        )
+                      : BorderSide.none,
                 ),
               ),
               child: ConstrainedBox(

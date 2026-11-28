@@ -1,64 +1,215 @@
+// Signature fan-shaped station action popover combining radial role arcs
+// (departure / waypoint / arrival) with a central station hub, docked
+// station-action row, and speech-bubble tail tip, using vendored Tabler Icons
+// (MIT License).
+
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../accessible_design.dart';
+import '../../../core/ui/app_svg_icon.dart';
 import '../../../core/ui/line_mark.dart';
 import '../../../design_tokens.dart';
 import '../../route_draft/domain/route_draft.dart';
 
-/// 역 말풍선의 설계 크기. 위젯은 이 크기로 그린 뒤 실제 폭에 맞춰 같은 비율로
-/// 줄이거나 늘린다. 배치와 카메라 이동이 같은 크기를 보도록 단일 출처로 둔다.
-const Size kStationPopoverDesignSize = Size(232, 134);
+/// 부채꼴 역 메뉴 설계 기준 크기. 뷰포트 폭이 좁으면 이 비율 그대로 줄어든다.
+const Size kStationPopoverDesignSize = Size(232, 168);
 
-/// 말풍선 아래 꼬리 끝(설계 좌표). 이 점이 누른 역 노드의 앵커점에 닿게 배치한다.
-const Offset kStationPopoverTailTip = Offset(116, 134);
+/// 말풍선 아래 꼬리 끝(설계 좌표). 누른 역 노드의 앵커점에 닿게 배치한다.
+const Offset kStationPopoverTailTip = Offset(116, 168);
 
-/// 말풍선 몸통 아래 꼬리의 높이와 밑변(설계 좌표).
-const double kStationPopoverTailHeight = 9;
-const double kStationPopoverTailBase = 18;
+const Offset _fanPivot = Offset(116, 114);
+const double _outerFanRadius = 109;
+const double _innerFanRadius = 54;
+const double _outerBubbleRadius = 113;
+const double _hubTop = 104;
+const double _hubBottom = 156;
+const double _hubLeft = 4;
+const double _hubRight = 228;
+const double _tailHalfBase = 9;
+const double _hitBoxWidth = 54;
+const double _hitBoxHeight = 50;
 
-/// 출발·경유·도착 칸 하나의 표시 정보.
-typedef _SlotCopy = ({
-  String label,
-  String setLabel,
-  String clearLabel,
-  Color pin,
-});
+double _degToRad(double degrees) => degrees * (math.pi / 180.0);
 
-const Map<RouteDraftSlot, _SlotCopy> _slotCopy = {
-  RouteDraftSlot.origin: (
-    label: '출발',
-    setLabel: '출발역으로 설정',
-    clearLabel: '출발역 해제',
-    pin: EasySubwayPopoverColors.originPin,
+class _FanSlotSpec {
+  const _FanSlotSpec({
+    required this.slot,
+    required this.iconName,
+    required this.idleLabel,
+    required this.clearLabel,
+    required this.idleVerb,
+    required this.clearVerb,
+    required this.startDeg,
+    required this.sweepDeg,
+    required this.idleFill,
+    required this.idleInk,
+    required this.idleIconInk,
+    required this.selectedFill,
+    required this.selectedInk,
+    required this.selectedEdge,
+  });
+
+  final RouteDraftSlot slot;
+  final String iconName;
+  final String idleLabel;
+  final String clearLabel;
+  final String idleVerb;
+  final String clearVerb;
+  final double startDeg;
+  final double sweepDeg;
+  final Color idleFill;
+  final Color idleInk;
+  final Color idleIconInk;
+  final Color selectedFill;
+  final Color selectedInk;
+  final Color selectedEdge;
+
+  double get midRad => _degToRad(startDeg + sweepDeg / 2);
+
+  Offset get center {
+    const midRadius = 84.5;
+    return Offset(
+      _fanPivot.dx + midRadius * math.cos(midRad),
+      _fanPivot.dy + midRadius * math.sin(midRad),
+    );
+  }
+
+  Path buildWedgePath() {
+    final outerRect = Rect.fromCircle(
+      center: _fanPivot,
+      radius: _outerFanRadius,
+    );
+    final innerRect = Rect.fromCircle(
+      center: _fanPivot,
+      radius: _innerFanRadius,
+    );
+    final startRad = _degToRad(startDeg);
+    final sweepRad = _degToRad(sweepDeg);
+    return Path()
+      ..arcTo(outerRect, startRad, sweepRad, true)
+      ..arcTo(innerRect, startRad + sweepRad, -sweepRad, false)
+      ..close();
+  }
+}
+
+const List<_FanSlotSpec> _fanSlots = [
+  _FanSlotSpec(
+    slot: RouteDraftSlot.origin,
+    iconName: 'map-pin',
+    idleLabel: '출발',
+    clearLabel: '출발 해제',
+    idleVerb: '출발역으로 설정',
+    clearVerb: '출발역 해제',
+    startDeg: -168,
+    sweepDeg: 50,
+    idleFill: EasySubwayAccessibleColors.statusInfoSurface,
+    idleInk: EasySubwayFanMenuColors.pinEdgeDeparture,
+    idleIconInk: EasySubwayFanMenuColors.pinEdgeDeparture,
+    selectedFill: EasySubwayFanMenuColors.departure,
+    selectedInk: EasySubwayAccessibleColors.interactionOnPrimary,
+    selectedEdge: EasySubwayFanMenuColors.pinEdgeDeparture,
   ),
-  RouteDraftSlot.waypoint: (
-    label: '경유',
-    setLabel: '경유지로 추가',
-    clearLabel: '경유지 해제',
-    pin: EasySubwayPopoverColors.waypointPin,
+  _FanSlotSpec(
+    slot: RouteDraftSlot.waypoint,
+    iconName: 'route',
+    idleLabel: '경유',
+    clearLabel: '경유 해제',
+    idleVerb: '경유지로 추가',
+    clearVerb: '경유지 해제',
+    startDeg: -115,
+    sweepDeg: 50,
+    idleFill: EasySubwayAccessibleColors.statusWarningSurface,
+    idleInk: EasySubwayFanMenuColors.ink,
+    idleIconInk: EasySubwayAccessibleColors.statusWarningContent,
+    selectedFill: EasySubwayFanMenuColors.waypoint,
+    selectedInk: EasySubwayFanMenuColors.ink,
+    selectedEdge: EasySubwayFanMenuColors.pinEdgeWaypoint,
   ),
-  RouteDraftSlot.destination: (
-    label: '도착',
-    setLabel: '도착역으로 설정',
-    clearLabel: '도착역 해제',
-    pin: EasySubwayPopoverColors.destinationPin,
+  _FanSlotSpec(
+    slot: RouteDraftSlot.destination,
+    iconName: 'flag',
+    idleLabel: '도착',
+    clearLabel: '도착 해제',
+    idleVerb: '도착역으로 설정',
+    clearVerb: '도착역 해제',
+    startDeg: -62,
+    sweepDeg: 50,
+    idleFill: EasySubwayAccessibleColors.statusDangerSurface,
+    idleInk: EasySubwayFanMenuColors.pinEdgeArrival,
+    idleIconInk: EasySubwayFanMenuColors.pinEdgeArrival,
+    selectedFill: EasySubwayFanMenuColors.arrival,
+    selectedInk: EasySubwayAccessibleColors.interactionOnPrimary,
+    selectedEdge: EasySubwayFanMenuColors.pinEdgeArrival,
   ),
-};
-
-const _slotOrder = [
-  RouteDraftSlot.origin,
-  RouteDraftSlot.waypoint,
-  RouteDraftSlot.destination,
 ];
 
-/// 노선도에서 누른 역 위에 뜨는 어두운 말풍선. 상용 지하철 서비스처럼 윗줄은
-/// 출발·경유·도착 핀, 아랫줄은 실시간·전체 시간표다. 이미 정한 칸은 `출발 해제`처럼
-/// 쓰고, 누르면 같은 슬롯을 보내 부모가 해제한다. 닫기 칸은 없고, 지도 빈 곳을
-/// 누르거나 스크린리더의 닫기 동작([onClose])으로 닫는다.
-///
-/// [kStationPopoverDesignSize]로 그린 뒤 [width]에 맞춰 같은 비율로 맞춘다. 배치
-/// 정책이 같은 크기로 위치를 계산한다. 크기가 정해진 칸이라 글자 배율은 노선 마크와
-/// 같은 상한([lineMarkFixedChromeMaxTextScale])까지 따르고, 넘치는 라벨은 줄여 맞춘다.
+Path _buildUnifiedBubblePath({required bool hasStationActions}) {
+  final outerRect = Rect.fromCircle(
+    center: _fanPivot,
+    radius: _outerBubbleRadius,
+  );
+  const bgStartDeg = -174.0;
+  const bgSweepDeg = 168.0;
+  final startRad = _degToRad(bgStartDeg);
+  final sweepRad = _degToRad(bgSweepDeg);
+  final endRad = startRad + sweepRad;
+  final leftShoulderX = _fanPivot.dx + _outerBubbleRadius * math.cos(startRad);
+  final leftShoulderY = _fanPivot.dy + _outerBubbleRadius * math.sin(startRad);
+  final rightShoulderX = _fanPivot.dx + _outerBubbleRadius * math.cos(endRad);
+  final rightShoulderY = _fanPivot.dy + _outerBubbleRadius * math.sin(endRad);
+
+  final tailCx = kStationPopoverTailTip.dx;
+  final tailTipY = kStationPopoverTailTip.dy;
+  const cornerR = EasySubwayRadius.control;
+
+  final path = Path()..arcTo(outerRect, startRad, sweepRad, true);
+
+  if (hasStationActions) {
+    path
+      ..lineTo(_hubRight, _hubBottom - cornerR)
+      ..quadraticBezierTo(
+        _hubRight,
+        _hubBottom,
+        _hubRight - cornerR,
+        _hubBottom,
+      )
+      ..lineTo(tailCx + _tailHalfBase, _hubBottom)
+      ..lineTo(tailCx, tailTipY)
+      ..lineTo(tailCx - _tailHalfBase, _hubBottom)
+      ..lineTo(_hubLeft + cornerR, _hubBottom)
+      ..quadraticBezierTo(_hubLeft, _hubBottom, _hubLeft, _hubBottom - cornerR)
+      ..lineTo(leftShoulderX, leftShoulderY);
+  } else {
+    const compactBottom = _hubBottom - 6;
+    const shoulderTangentLead = 34.0;
+    path
+      ..cubicTo(
+        rightShoulderX - math.sin(endRad) * shoulderTangentLead,
+        rightShoulderY + math.cos(endRad) * shoulderTangentLead,
+        tailCx + _tailHalfBase + 46,
+        compactBottom,
+        tailCx + _tailHalfBase + 16,
+        compactBottom,
+      )
+      ..lineTo(tailCx + _tailHalfBase, compactBottom)
+      ..lineTo(tailCx, tailTipY)
+      ..lineTo(tailCx - _tailHalfBase, compactBottom)
+      ..lineTo(tailCx - _tailHalfBase - 16, compactBottom)
+      ..cubicTo(
+        tailCx - _tailHalfBase - 46,
+        compactBottom,
+        leftShoulderX + math.sin(startRad) * shoulderTangentLead,
+        leftShoulderY - math.cos(startRad) * shoulderTangentLead,
+        leftShoulderX,
+        leftShoulderY,
+      );
+  }
+  return path..close();
+}
+
+/// 노선도에서 역을 누르면 그 역 바로 위에 뜨는 시그니쳐 부채꼴 액션 메뉴.
 class StationPopoverMenu extends StatelessWidget {
   const StationPopoverMenu({
     required this.width,
@@ -79,27 +230,35 @@ class StationPopoverMenu extends StatelessWidget {
   final VoidCallback onClose;
   final VoidCallback? onRealtime;
   final VoidCallback? onTimetable;
-
-  /// 화면에는 그리지 않고 스크린리더 그룹 라벨로만 쓴다. `서울역`처럼 역으로 끝나는
-  /// 표시명을 넘긴다.
   final String? stationName;
 
-  static const _stationActionsHeight = 52.0;
-  static const _labelStyle = TextStyle(
-    color: EasySubwayPopoverColors.onSurface,
-    fontSize: 15,
-    fontWeight: EasySubwayFontWeight.regular,
+  static const _slotLabelStyle = TextStyle(
+    fontSize: 11.5,
+    fontWeight: EasySubwayFontWeight.emphasis,
+    height: 1.1,
+  );
+
+  static const _actionLabelStyle = TextStyle(
+    color: EasySubwayAccessibleColors.contentPrimary,
+    fontSize: 13.5,
+    fontWeight: EasySubwayFontWeight.emphasis,
+    height: 1.15,
   );
 
   @override
   Widget build(BuildContext context) {
     const design = kStationPopoverDesignSize;
-    final name = stationName?.trim();
-    final hasStationName = name != null && name.isNotEmpty;
+    final name = stationName?.trim() ?? '';
+    final hasStationName = name.isNotEmpty;
+    final hasStationActions = onRealtime != null || onTimetable != null;
+    final bubblePath = _buildUnifiedBubblePath(
+      hasStationActions: hasStationActions,
+    );
+    final wedgePaths = [for (final spec in _fanSlots) spec.buildWedgePath()];
+
     return Semantics(
       container: true,
-      explicitChildNodes: true,
-      liveRegion: hasStationName,
+      liveRegion: true,
       label: hasStationName ? '$name 메뉴' : null,
       onDismiss: onClose,
       child: SizedBox(
@@ -112,16 +271,68 @@ class StationPopoverMenu extends StatelessWidget {
               maxScaleFactor: lineMarkFixedChromeMaxTextScale,
               child: Material(
                 type: MaterialType.transparency,
-                child: Column(
+                child: Stack(
+                  clipBehavior: Clip.none,
                   children: [
-                    Expanded(child: _body()),
-                    CustomPaint(
-                      size: const Size(
-                        double.infinity,
-                        kStationPopoverTailHeight,
+                    Positioned.fill(
+                      child: GestureDetector(
+                        excludeFromSemantics: true,
+                        behavior: HitTestBehavior.opaque,
+                        onTapUp: (details) => _handleBackgroundTap(
+                          details.localPosition,
+                          bubblePath: bubblePath,
+                          wedgePaths: wedgePaths,
+                        ),
+                        child: const SizedBox.expand(),
                       ),
-                      painter: _TailPainter(EasySubwayPopoverColors.surface),
                     ),
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: CustomPaint(
+                          painter: _FanMenuPainter(
+                            bubblePath: bubblePath,
+                            wedgePaths: wedgePaths,
+                            selectedSlots: selectedSlots,
+                            disabledSlots: disabledSlots,
+                            hasStationActions: hasStationActions,
+                          ),
+                        ),
+                      ),
+                    ),
+                    for (final spec in _fanSlots) _buildFanSlotButton(spec),
+                    if (hasStationName)
+                      Positioned(
+                        left: _fanPivot.dx - 44,
+                        top: hasStationActions ? 74 : 90,
+                        width: 88,
+                        height: 24,
+                        child: IgnorePointer(
+                          child: ExcludeSemantics(
+                            child: Center(
+                              child: Text(
+                                name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: EasySubwayAccessibleColors
+                                      .contentSecondary,
+                                  fontSize: 12,
+                                  fontWeight: EasySubwayFontWeight.emphasis,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (hasStationActions)
+                      Positioned(
+                        left: _hubLeft + 4,
+                        top: _hubTop + 2,
+                        width: _hubRight - _hubLeft - 8,
+                        height: _hubBottom - _hubTop - 4,
+                        child: _buildStationActionRow(),
+                      ),
                   ],
                 ),
               ),
@@ -132,117 +343,260 @@ class StationPopoverMenu extends StatelessWidget {
     );
   }
 
-  Widget _body() {
-    final realtime = onRealtime;
-    final timetable = onTimetable;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(EasySubwayRadius.card),
-      child: ColoredBox(
-        color: EasySubwayPopoverColors.surface,
-        child: Column(
-          children: [
-            Expanded(
-              child: Row(
+  void _handleBackgroundTap(
+    Offset localPosition, {
+    required Path bubblePath,
+    required List<Path> wedgePaths,
+  }) {
+    for (var i = 0; i < _fanSlots.length; i++) {
+      if (wedgePaths[i].contains(localPosition)) {
+        final slot = _fanSlots[i].slot;
+        if (!disabledSlots.contains(slot)) {
+          onAction(slot);
+        }
+        return;
+      }
+    }
+    if (!bubblePath.contains(localPosition)) {
+      onClose();
+    }
+  }
+
+  Widget _buildFanSlotButton(_FanSlotSpec spec) {
+    final selected = selectedSlots.contains(spec.slot);
+    final disabled = disabledSlots.contains(spec.slot);
+    final label = selected ? spec.clearLabel : spec.idleLabel;
+    final spoken = selected ? spec.clearVerb : spec.idleVerb;
+    final textColor = disabled
+        ? EasySubwayAccessibleColors.contentSecondary
+        : selected
+        ? spec.selectedInk
+        : spec.idleInk;
+    final iconColor = disabled
+        ? EasySubwayAccessibleColors.contentSecondary
+        : selected
+        ? spec.selectedInk
+        : spec.idleIconInk;
+    final center = spec.center;
+
+    return Positioned(
+      left: center.dx - _hitBoxWidth / 2,
+      top: center.dy - _hitBoxHeight / 2,
+      width: _hitBoxWidth,
+      height: _hitBoxHeight,
+      child: Semantics(
+        button: true,
+        enabled: !disabled,
+        label: spoken,
+        onTap: disabled ? null : () => onAction(spec.slot),
+        excludeSemantics: true,
+        child: InkWell(
+          splashFactory: NoSplash.splashFactory,
+          highlightColor: Colors.transparent,
+          hoverColor: Colors.transparent,
+          customBorder: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(
+              Radius.circular(EasySubwayRadius.control),
+            ),
+          ),
+          onTap: disabled ? null : () => onAction(spec.slot),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  for (final slot in _slotOrder)
-                    Expanded(child: _slotButton(slot)),
+                  AppSvgIcon.tabler(spec.iconName, size: 16, color: iconColor),
+                  const SizedBox(height: 3),
+                  _fittedLabel(
+                    label,
+                    style: _slotLabelStyle.copyWith(color: textColor),
+                  ),
                 ],
               ),
             ),
-            if (realtime != null || timetable != null)
-              SizedBox(
-                height: _stationActionsHeight,
-                child: Row(
-                  children: [
-                    if (realtime != null)
-                      Expanded(child: _actionButton('실시간', realtime)),
-                    if (realtime != null && timetable != null)
-                      const SizedBox(width: 2),
-                    if (timetable != null)
-                      Expanded(child: _actionButton('전체 시간표', timetable)),
-                  ],
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _slotButton(RouteDraftSlot slot) {
-    final copy = _slotCopy[slot]!;
-    final selected = selectedSlots.contains(slot);
-    final enabled = !disabledSlots.contains(slot);
-    final onTap = enabled ? () => onAction(slot) : null;
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: selected ? copy.clearLabel : copy.setLabel,
-      onTap: onTap,
-      excludeSemantics: true,
-      child: Opacity(
-        opacity: enabled ? 1 : EasySubwayFanMenuColors.disabledOpacity,
-        child: InkWell(
-          onTap: onTap,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.location_on, size: 26, color: copy.pin),
-              const SizedBox(height: 2),
-              _fittedLabel(selected ? '${copy.label} 해제' : copy.label),
-            ],
           ),
         ),
       ),
     );
   }
 
-  Widget _actionButton(String label, VoidCallback onTap) {
+  Widget _buildStationActionRow() {
+    return Row(
+      children: [
+        Expanded(
+          child: _buildStationAction(
+            iconName: 'clock',
+            label: '실시간',
+            onTap: onRealtime,
+          ),
+        ),
+        const VerticalDivider(
+          width: 1,
+          thickness: 1,
+          indent: 10,
+          endIndent: 10,
+          color: EasySubwayAccessibleColors.borderSubtle,
+        ),
+        Expanded(
+          child: _buildStationAction(
+            iconName: 'calendar',
+            label: '전체 시간표',
+            onTap: onTimetable,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStationAction({
+    required String iconName,
+    required String label,
+    required VoidCallback? onTap,
+  }) {
+    final enabled = onTap != null;
+    final ink = enabled
+        ? EasySubwayAccessibleColors.contentPrimary
+        : EasySubwayAccessibleColors.contentSecondary;
+    final iconInk = enabled
+        ? EasySubwayAccessibleColors.interactionOnBrand
+        : EasySubwayAccessibleColors.contentSecondary;
+
     return Semantics(
       button: true,
+      enabled: enabled,
       label: label,
       onTap: onTap,
       excludeSemantics: true,
-      child: Material(
-        color: EasySubwayPopoverColors.actionSurface,
-        child: InkWell(
-          onTap: onTap,
-          child: Center(child: _fittedLabel(label)),
+      child: InkWell(
+        splashFactory: NoSplash.splashFactory,
+        highlightColor: Colors.transparent,
+        hoverColor: Colors.transparent,
+        borderRadius: const BorderRadius.all(
+          Radius.circular(EasySubwayRadius.control - 2),
+        ),
+        onTap: onTap,
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: EasySubwaySpacing.xs,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AppSvgIcon.tabler(iconName, size: 15, color: iconInk),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: _fittedLabel(
+                    label,
+                    style: _actionLabelStyle.copyWith(color: ink),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
 
-  Widget _fittedLabel(String label) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: EasySubwaySpacing.xs),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(label, maxLines: 1, style: _labelStyle),
-      ),
+  Widget _fittedLabel(String label, {required TextStyle style}) {
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(label, maxLines: 1, style: style),
     );
   }
 }
 
-/// 몸통 아래 가운데에서 역을 가리키는 꼬리.
-class _TailPainter extends CustomPainter {
-  _TailPainter(this.color) : _paint = Paint()..color = color;
+class _FanMenuPainter extends CustomPainter {
+  const _FanMenuPainter({
+    required this.bubblePath,
+    required this.wedgePaths,
+    required this.selectedSlots,
+    required this.disabledSlots,
+    required this.hasStationActions,
+  });
 
-  final Color color;
-  final Paint _paint;
+  final Path bubblePath;
+  final List<Path> wedgePaths;
+  final Set<RouteDraftSlot> selectedSlots;
+  final Set<RouteDraftSlot> disabledSlots;
+  final bool hasStationActions;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final center = size.width / 2;
-    const halfBase = kStationPopoverTailBase / 2;
-    final path = Path()
-      ..moveTo(center - halfBase, 0)
-      ..lineTo(center + halfBase, 0)
-      ..lineTo(center, size.height)
-      ..close();
-    canvas.drawPath(path, _paint);
+    final bubbleFill = Paint()
+      ..color = EasySubwayAccessibleColors.surfaceDefault
+      ..style = PaintingStyle.fill;
+    final bubbleStroke = Paint()
+      ..color = EasySubwayAccessibleColors.interactionSecondaryBorder
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+
+    canvas.drawPath(bubblePath, bubbleFill);
+    canvas.drawPath(bubblePath, bubbleStroke);
+
+    for (var i = 0; i < _fanSlots.length; i++) {
+      final spec = _fanSlots[i];
+      final path = wedgePaths[i];
+      final disabled = disabledSlots.contains(spec.slot);
+      final selected = selectedSlots.contains(spec.slot);
+
+      final fillColor = disabled
+          ? EasySubwayAccessibleColors.surfaceSubtle
+          : selected
+          ? spec.selectedFill
+          : spec.idleFill;
+      final strokeColor = disabled
+          ? EasySubwayAccessibleColors.borderSubtle
+          : selected
+          ? spec.selectedEdge
+          : EasySubwayAccessibleColors.borderSubtle;
+
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = fillColor
+          ..style = PaintingStyle.fill,
+      );
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = strokeColor
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.0,
+      );
+    }
+
+    if (hasStationActions) {
+      final dockRect = RRect.fromRectAndRadius(
+        const Rect.fromLTRB(
+          _hubLeft + 4,
+          _hubTop + 2,
+          _hubRight - 4,
+          _hubBottom - 3,
+        ),
+        const Radius.circular(EasySubwayRadius.control - 2),
+      );
+      canvas.drawRRect(
+        dockRect,
+        Paint()
+          ..color = EasySubwayAccessibleColors.surfaceBrandChrome
+          ..style = PaintingStyle.fill,
+      );
+      canvas.drawLine(
+        const Offset(_hubLeft + 12, _hubTop + 2),
+        const Offset(_hubRight - 12, _hubTop + 2),
+        Paint()
+          ..color = EasySubwayAccessibleColors.borderSubtle
+          ..strokeWidth = 1.0,
+      );
+    }
   }
 
   @override
-  bool shouldRepaint(_TailPainter oldDelegate) => oldDelegate.color != color;
+  bool shouldRepaint(_FanMenuPainter oldDelegate) =>
+      oldDelegate.selectedSlots != selectedSlots ||
+      oldDelegate.disabledSlots != disabledSlots ||
+      oldDelegate.hasStationActions != hasStationActions;
 }

@@ -1,15 +1,18 @@
+// EasySubway-native crisp segmented toggle aligned with Forui (MIT) and
+// flutter-shadcn-ui (MIT) border-first tab primitives.
+
 import 'package:flutter/material.dart';
 
 import '../../../accessible_design.dart';
+import '../../../core/ui/app_svg_icon.dart';
+import '../../../design_tokens.dart';
 
-/// 주변역 패널 실시간/시간표 세그먼트 토글 (오너 스펙 2026-07-16, #2200/#2207).
+/// 주변역 패널의 실시간/시간표 전환 세그먼트 토글.
 ///
-/// 두 칸(59×48, 전체 118×48 터치 영역)이 하나의 라운드 컨테이너 안에 붙어 있는
-/// 단일 세그먼트 컨트롤이다. 비선택 surface와 secondary content가
-/// 두 칸을 하나로 감싸고(세로 inset 상하 8 → 시각 118×32, radius 16), 두 칸 사이
-/// 간격은 없다. 선택된 칸만 default surface + secondary border pill(59×32, radius
-/// 16)로 그 절반 위에 겹쳐 그린다. 전환 애니메이션·splash는 없다. 비선택 칸을
-/// 누르면 [onToggle]로 데이터 소스를 뒤집고, 선택된 칸 탭은 no-op이다.
+/// 8dp(`EasySubwayRadius.control`) 각진 트랙 위에 선택 세그먼트를 연보라
+/// 경계(`interactionSecondaryBorder`)와 짙은 잉크(`interactionOnBrand`)로
+/// 강조한다. 기본 배율에서는 한 줄로 두고 큰 글씨(약 1.45배 이상)에서는
+/// 세로 2행으로 접어 잘림과 겹침을 막는다.
 class NearbyDataSourceToggle extends StatelessWidget {
   const NearbyDataSourceToggle({
     required this.isRealtime,
@@ -18,7 +21,12 @@ class NearbyDataSourceToggle extends StatelessWidget {
     super.key,
   });
 
-  static const _radius = BorderRadius.all(Radius.circular(16));
+  static const _trackRadius = BorderRadius.all(
+    Radius.circular(EasySubwayRadius.control),
+  );
+  static const _segmentRadius = BorderRadius.all(
+    Radius.circular(EasySubwayRadius.control - 2),
+  );
 
   final bool isRealtime;
   final bool enabled;
@@ -26,46 +34,42 @@ class NearbyDataSourceToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isScaledUp = MediaQuery.textScalerOf(context).scale(12) > 16;
-    if (isScaledUp) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final stackVertically = scaler.scale(13) >= 19;
+
+    if (stackVertically) {
       return Semantics(
         key: const Key('networkMapNearbyDataSourceToggle'),
-        child: IntrinsicWidth(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              minWidth: 118,
-              minHeight: EasySubwayTouchTarget.iconOnly,
+        container: true,
+        child: Container(
+          key: const Key('networkMapNearbyDataSourceToggleTrack'),
+          decoration: ShapeDecoration(
+            color: EasySubwayAccessibleColors.surfaceSubtle,
+            shape: RoundedRectangleBorder(
+              borderRadius: _trackRadius,
+              side: const BorderSide(
+                color: EasySubwayAccessibleColors.borderSubtle,
+              ),
             ),
-            child: Stack(
-              alignment: Alignment.center,
+          ),
+          padding: const EdgeInsets.all(2),
+          child: IntrinsicWidth(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Positioned.fill(
-                  child: DecoratedBox(
-                    key: const Key('networkMapNearbyDataSourceToggleTrack'),
-                    decoration: const ShapeDecoration(
-                      color: EasySubwayAccessibleColors.nearbyToggleIdleFill,
-                      shape: RoundedRectangleBorder(borderRadius: _radius),
-                    ),
-                  ),
+                _buildStackedSegment(
+                  label: '실시간',
+                  iconName: 'clock',
+                  selected: isRealtime,
+                  showIcon: false,
                 ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _Segment(
-                      label: '실시간',
-                      selected: isRealtime,
-                      enabled: enabled,
-                      isScaledUp: true,
-                      onToggle: onToggle,
-                    ),
-                    _Segment(
-                      label: '시간표',
-                      selected: !isRealtime,
-                      enabled: enabled,
-                      isScaledUp: true,
-                      onToggle: onToggle,
-                    ),
-                  ],
+                const SizedBox(height: 2),
+                _buildStackedSegment(
+                  label: '시간표',
+                  iconName: 'calendar',
+                  selected: !isRealtime,
+                  showIcon: false,
                 ),
               ],
             ),
@@ -74,170 +78,193 @@ class NearbyDataSourceToggle extends StatelessWidget {
       );
     }
 
-    return SizedBox(
+    return ConstrainedBox(
       key: const Key('networkMapNearbyDataSourceToggle'),
-      width: 118,
-      height: 48,
+      constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
       child: Stack(
         alignment: Alignment.center,
         children: [
-          // 두 칸을 하나로 감싸는 단일 라운드 배경(118×32). 두 칸 사이 간격 없음.
           Container(
             key: const Key('networkMapNearbyDataSourceToggleTrack'),
-            width: 118,
-            height: 32,
-            decoration: const BoxDecoration(
-              color: EasySubwayAccessibleColors.nearbyToggleIdleFill,
-              borderRadius: _radius,
+            decoration: ShapeDecoration(
+              color: EasySubwayAccessibleColors.surfaceSubtle,
+              shape: RoundedRectangleBorder(
+                borderRadius: _trackRadius,
+                side: const BorderSide(
+                  color: EasySubwayAccessibleColors.borderSubtle,
+                ),
+              ),
+            ),
+            padding: const EdgeInsets.all(2),
+            child: ExcludeSemantics(
+              child: IntrinsicWidth(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _SegmentVisual(
+                      segmentKey: const ValueKey(
+                        'networkMapNearbyDataSourceToggleSegment-실시간',
+                      ),
+                      label: '실시간',
+                      iconName: 'clock',
+                      selected: isRealtime,
+                      enabled: enabled,
+                      showIcon: true,
+                      radius: _segmentRadius,
+                    ),
+                    _SegmentVisual(
+                      segmentKey: const ValueKey(
+                        'networkMapNearbyDataSourceToggleSegment-시간표',
+                      ),
+                      label: '시간표',
+                      iconName: 'calendar',
+                      selected: !isRealtime,
+                      enabled: enabled,
+                      showIcon: true,
+                      radius: _segmentRadius,
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _Segment(
-                label: '실시간',
-                selected: isRealtime,
-                enabled: enabled,
-                isScaledUp: false,
-                onToggle: onToggle,
-              ),
-              _Segment(
-                label: '시간표',
-                selected: !isRealtime,
-                enabled: enabled,
-                isScaledUp: false,
-                onToggle: onToggle,
-              ),
-            ],
+          Positioned.fill(
+            child: Row(
+              children: [
+                Expanded(
+                  child: _buildHitTarget(label: '실시간', selected: isRealtime),
+                ),
+                Expanded(
+                  child: _buildHitTarget(label: '시간표', selected: !isRealtime),
+                ),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
+
+  Widget _buildHitTarget({required String label, required bool selected}) {
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      selected: selected,
+      label: selected ? '$label 선택됨' : '$label으로 전환',
+      child: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: enabled && !selected ? onToggle : null,
+        child: const SizedBox.expand(),
+      ),
+    );
+  }
+
+  Widget _buildStackedSegment({
+    required String label,
+    required String iconName,
+    required bool selected,
+    required bool showIcon,
+  }) {
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      selected: selected,
+      label: selected ? '$label 선택됨' : '$label으로 전환',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: enabled && !selected ? onToggle : null,
+        child: ExcludeSemantics(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: kMinInteractiveDimension,
+            ),
+            child: _SegmentVisual(
+              segmentKey: ValueKey(
+                'networkMapNearbyDataSourceToggleSegment-$label',
+              ),
+              label: label,
+              iconName: iconName,
+              selected: selected,
+              enabled: enabled,
+              showIcon: showIcon,
+              radius: _segmentRadius,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
-class _Segment extends StatelessWidget {
-  const _Segment({
+class _SegmentVisual extends StatelessWidget {
+  const _SegmentVisual({
+    required this.segmentKey,
     required this.label,
+    required this.iconName,
     required this.selected,
     required this.enabled,
-    required this.isScaledUp,
-    required this.onToggle,
+    required this.showIcon,
+    required this.radius,
+    this.padding = const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
   });
 
+  final Key segmentKey;
   final String label;
+  final String iconName;
   final bool selected;
   final bool enabled;
-  final bool isScaledUp;
-  final VoidCallback onToggle;
+  final bool showIcon;
+  final BorderRadius radius;
+  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) {
-    final tappable = enabled && !selected;
-    // 비활성 상태는 선택 칸의 default surface·secondary border를 걷어내고 글자색을
-    // mutedText로 낮춰, 활성 토글과 시각적으로 구분한다(여전히 비탭).
-    final bool showPill;
-    final Color textColor;
-    if (!enabled) {
-      showPill = false;
-      textColor = EasySubwayAccessibleColors.mutedText;
-    } else if (selected) {
-      showPill = true;
-      textColor = EasySubwayAccessibleColors.brandSignature;
-    } else {
-      showPill = false;
-      textColor = EasySubwayAccessibleColors.nearbyToggleIdleText;
-    }
-    return Semantics(
-      button: true,
-      selected: selected,
-      enabled: enabled,
-      label: selected
-          ? '$label 선택됨'
-          : '${label == '실시간' ? '실시간으로' : '$label로'} 전환',
-      onTap: tappable ? onToggle : null,
-      excludeSemantics: true,
-      child: InkWell(
-        onTap: tappable ? onToggle : null,
-        splashFactory: NoSplash.splashFactory,
-        splashColor: Colors.transparent,
-        highlightColor: Colors.transparent,
-        child: isScaledUp
-            ? ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minWidth: 59,
-                  minHeight: EasySubwayTouchTarget.iconOnly,
-                ),
-                child: DecoratedBox(
-                  key: ValueKey(
-                    'networkMapNearbyDataSourceToggleSegment-$label',
-                  ),
-                  decoration: ShapeDecoration(
-                    color: showPill
-                        ? EasySubwayAccessibleColors.surfaceDefault
-                        : Colors.transparent,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: NearbyDataSourceToggle._radius,
-                      side: showPill
-                          ? const BorderSide(
-                              color: EasySubwayAccessibleColors.brandSignature,
-                              width: 2,
-                            )
-                          : BorderSide.none,
-                    ),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 8,
-                    ),
-                    child: Center(
-                      child: Text(
-                        label,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: EasySubwayFontWeight.emphasis,
-                          color: textColor,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              )
-            : SizedBox(
-                width: 59,
-                height: 48,
-                child: Center(
-                  child: Container(
-                    key: ValueKey(
-                      'networkMapNearbyDataSourceToggleSegment-$label',
-                    ),
-                    width: 59,
-                    height: 32,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: showPill
-                          ? EasySubwayAccessibleColors.surfaceDefault
-                          : Colors.transparent,
-                      borderRadius: NearbyDataSourceToggle._radius,
-                      border: showPill
-                          ? Border.all(
-                              color: EasySubwayAccessibleColors.brandSignature,
-                              width: 2,
-                            )
-                          : null,
-                    ),
-                    child: Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: EasySubwayFontWeight.emphasis,
-                        color: textColor,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+    final active = selected && enabled;
+    final foreground = !enabled
+        ? EasySubwayAccessibleColors.mutedText
+        : active
+        ? EasySubwayAccessibleColors.interactionOnBrand
+        : EasySubwayAccessibleColors.contentSecondary;
+
+    return Container(
+      key: segmentKey,
+      padding: padding,
+      decoration: ShapeDecoration(
+        color: active
+            ? EasySubwayAccessibleColors.surfaceDefault
+            : Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: active
+              ? const BorderSide(
+                  color: EasySubwayAccessibleColors.interactionSecondaryBorder,
+                )
+              : BorderSide.none,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (showIcon) ...[
+            AppSvgIcon.tabler(iconName, size: 13, color: foreground),
+            const SizedBox(width: 4),
+          ],
+          Text(
+            label,
+            maxLines: 1,
+            softWrap: false,
+            style: TextStyle(
+              color: foreground,
+              fontSize: 13,
+              fontWeight: active
+                  ? EasySubwayFontWeight.emphasis
+                  : EasySubwayFontWeight.regular,
+              height: 1.2,
+            ),
+          ),
+        ],
       ),
     );
   }

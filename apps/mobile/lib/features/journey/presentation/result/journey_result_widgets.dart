@@ -311,11 +311,13 @@ class JourneySegmentBar extends StatelessWidget {
   );
   static const _timeStyle = TextStyle(
     fontSize: 15,
+    height: 1.25,
     color: EasySubwayAccessibleColors.text,
     fontFeatures: [FontFeature.tabularFigures()],
   );
   static const _stationStyle = TextStyle(
     fontSize: 15,
+    height: 1.25,
     fontWeight: EasySubwayFontWeight.emphasis,
   );
 
@@ -323,14 +325,14 @@ class JourneySegmentBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final scaler = MediaQuery.textScalerOf(context);
     final barHeight = scaler.scale(_barHeight);
-    // 걷는 막대를 탑승 막대와 같은 높이에 두려고 출발 시각 줄 높이만큼 내린다.
+    // 걷는 막대를 탑승 막대와 같은 높이에 두려고 출발 시각 줄과 3dp 간격만큼 내린다.
     final timeLine = (TextPainter(
       text: const TextSpan(text: '00:00', style: _timeStyle),
       textDirection: TextDirection.ltr,
       textScaler: scaler,
       maxLines: 1,
     )..layout());
-    final walkTop = timeLine.height;
+    final walkTop = timeLine.height + _barVerticalGap;
     timeLine.dispose();
     return Semantics(
       label: semanticsLabel,
@@ -356,12 +358,15 @@ class JourneySegmentBar extends StatelessWidget {
     );
   }
 
+  static const double _barVerticalGap = 3;
+
   Widget _ride(JourneyResultSegment segment, String lineId, double barHeight) {
     final color = journeyLineColor(lineId);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(segment.departureTime!, maxLines: 1, style: _timeStyle),
+        const SizedBox(height: _barVerticalGap),
         Container(
           height: barHeight,
           decoration: BoxDecoration(
@@ -394,6 +399,7 @@ class JourneySegmentBar extends StatelessWidget {
             ],
           ),
         ),
+        const SizedBox(height: _barVerticalGap),
         Text(
           segment.boardingStationName!,
           maxLines: 1,
@@ -416,30 +422,40 @@ class _WalkSegmentConnector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final minWidth = showIcon ? 32.0 : JourneySegmentBar._walkMinWidth;
+    final badgeSize = (barHeight * 0.68).clamp(20.0, 26.0);
+    final iconSize = (badgeSize * 0.58).roundToDouble();
+    final minWidth = showIcon
+        ? badgeSize + 6.0
+        : JourneySegmentBar._walkMinWidth;
+    final badgeHalfGap = badgeSize / 2 + 2.0;
     return ConstrainedBox(
       constraints: BoxConstraints(minWidth: minWidth),
       child: SizedBox(
         height: barHeight,
         child: CustomPaint(
-          painter: _WalkConnectorPainter(hasBadge: showIcon),
+          painter: _WalkConnectorPainter(
+            hasBadge: showIcon,
+            badgeHalfGap: badgeHalfGap,
+          ),
           child: showIcon
-              ? const Center(
-                  child: DecoratedBox(
-                    decoration: ShapeDecoration(
-                      color: EasySubwayAccessibleColors.surfaceSubtle,
-                      shape: CircleBorder(
-                        side: BorderSide(
-                          color: EasySubwayAccessibleColors.borderSubtle,
+              ? Center(
+                  child: SizedBox.square(
+                    dimension: badgeSize,
+                    child: DecoratedBox(
+                      decoration: const ShapeDecoration(
+                        color: EasySubwayAccessibleColors.surfaceSubtle,
+                        shape: CircleBorder(
+                          side: BorderSide(
+                            color: EasySubwayAccessibleColors.borderSubtle,
+                          ),
                         ),
                       ),
-                    ),
-                    child: Padding(
-                      padding: EdgeInsets.all(3),
-                      child: AppSvgIcon.tabler(
-                        'walk',
-                        size: 12,
-                        color: EasySubwayAccessibleColors.contentSecondary,
+                      child: Center(
+                        child: AppSvgIcon.tabler(
+                          'walk',
+                          size: iconSize,
+                          color: EasySubwayAccessibleColors.contentSecondary,
+                        ),
                       ),
                     ),
                   ),
@@ -452,15 +468,19 @@ class _WalkSegmentConnector extends StatelessWidget {
 }
 
 class _WalkConnectorPainter extends CustomPainter {
-  const _WalkConnectorPainter({required this.hasBadge});
+  const _WalkConnectorPainter({
+    required this.hasBadge,
+    required this.badgeHalfGap,
+  });
 
   final bool hasBadge;
+  final double badgeHalfGap;
 
   @override
   void paint(Canvas canvas, Size size) {
     final y = size.height / 2;
     final paint = Paint()
-      ..color = EasySubwayAccessibleColors.borderSubtle
+      ..color = EasySubwayAccessibleColors.contentMuted
       ..strokeWidth = 2.0
       ..strokeCap = StrokeCap.round;
     if (!hasBadge) {
@@ -470,19 +490,19 @@ class _WalkConnectorPainter extends CustomPainter {
       return;
     }
     final cx = size.width / 2;
-    const badgeGap = 11.0;
     const dotStep = 5.0;
-    for (var x = cx - badgeGap - 2; x >= 2.0; x -= dotStep) {
-      canvas.drawCircle(Offset(x, y), 1.2, paint);
+    for (var x = cx - badgeHalfGap - 2; x >= 2.0; x -= dotStep) {
+      canvas.drawCircle(Offset(x, y), 1.3, paint);
     }
-    for (var x = cx + badgeGap + 2; x <= size.width - 2.0; x += dotStep) {
-      canvas.drawCircle(Offset(x, y), 1.2, paint);
+    for (var x = cx + badgeHalfGap + 2; x <= size.width - 2.0; x += dotStep) {
+      canvas.drawCircle(Offset(x, y), 1.3, paint);
     }
   }
 
   @override
   bool shouldRepaint(covariant _WalkConnectorPainter oldDelegate) =>
-      oldDelegate.hasBadge != hasBadge;
+      oldDelegate.hasBadge != hasBadge ||
+      oldDelegate.badgeHalfGap != badgeHalfGap;
 }
 
 /// 자식을 가로로 놓되 폭은 [weights] 비율로 남는 폭을 나눠 받고, 자식의 최소 고유

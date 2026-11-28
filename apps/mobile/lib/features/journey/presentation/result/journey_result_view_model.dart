@@ -260,6 +260,8 @@ final class JourneyDepartureNode extends JourneyTimelineNode {
   final String departureTime;
   final String walkLabel;
 
+  String get stationHeading => stationNameWithSuffix(stationName);
+
   String get semanticsLabel => '$stationName, $departureTime 출발, $walkLabel';
 }
 
@@ -462,6 +464,8 @@ final class JourneyArrivalNode extends JourneyTimelineNode {
   final String stationName;
   final String arrivalTime;
   final String walkLabel;
+
+  String get stationHeading => stationNameWithSuffix(stationName);
 
   String get semanticsLabel => '$stationName, $arrivalTime 도착, $walkLabel';
 }
