@@ -812,6 +812,11 @@ class _NetworkMapCanvasState extends State<NetworkMapCanvas>
         final stationPoint = camera.sourceToViewportPoint(
           _stationPopoverTailAnchorSource(selectedStation, geometry),
         );
+        final realtime = widget.realtimeActionFor?.call(selectedStation);
+        final timetable = widget.timetableActionFor?.call(selectedStation);
+        final hasStationName = selectedStation.displayName.trim().isNotEmpty;
+        final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+        final baseTextStyle = DefaultTextStyle.of(context).style;
         // #2109: 배치 규칙은 stationPopoverPlacement 단일 함수가 소유한다
         // (카메라 최소 패닝 _panCameraToRevealStationPopover와 동일 규칙 소비).
         final placement = stationPopoverPlacement(
@@ -824,10 +829,18 @@ class _NetworkMapCanvasState extends State<NetworkMapCanvas>
             camera,
             viewportHeight: constraints.maxHeight,
           ),
+          textScale: textScale,
+          hasStationName: hasStationName,
+          hasRealtime: realtime != null,
+          hasTimetable: timetable != null,
+          baseTextStyle: baseTextStyle,
         );
         final left = placement.left;
         final menuWidth = placement.menuWidth;
         final top = placement.top;
+        final clampedToTop =
+            top <= _obscuredTop + kStationPopoverViewportMargin + 0.01 &&
+            stationPoint.dy - placement.menuHeight < top;
         final selectedSlots = stationPopoverSelectedSlots(
           stationId: selectedStation.id,
           originStationId: widget.originStationId,
@@ -837,11 +850,16 @@ class _NetworkMapCanvasState extends State<NetworkMapCanvas>
         return Positioned(
           key: const Key('networkMapStationSheet'),
           left: left,
-          top: top,
+          top: clampedToTop ? top : null,
+          bottom: clampedToTop
+              ? null
+              : constraints.maxHeight - (top + placement.menuHeight),
           width: menuWidth,
           child: StationPopoverMenu(
             key: ValueKey('stationPopoverMenu-${selectedStation.id}'),
             width: menuWidth,
+            maxHeight: placement.availableHeight,
+            arrowCenterX: placement.arrowCenterX,
             stationName: selectedStation.displayName,
             selectedSlots: selectedSlots,
             disabledSlots: stationPopoverDisabledSlots(
@@ -874,12 +892,8 @@ class _NetworkMapCanvasState extends State<NetworkMapCanvas>
               _dismissSelection();
             },
             onClose: _dismissSelection,
-            onRealtime: _dismissingAfter(
-              widget.realtimeActionFor?.call(selectedStation),
-            ),
-            onTimetable: _dismissingAfter(
-              widget.timetableActionFor?.call(selectedStation),
-            ),
+            onRealtime: _dismissingAfter(realtime),
+            onTimetable: _dismissingAfter(timetable),
           ),
         );
       },
@@ -1132,6 +1146,11 @@ class _NetworkMapCanvasState extends State<NetworkMapCanvas>
       clampPosition: false,
       topInset: _obscuredTop,
       bottomInset: effectiveBottomInset,
+      textScale: MediaQuery.textScalerOf(context).scale(1.0),
+      hasStationName: alignedStation.displayName.trim().isNotEmpty,
+      hasRealtime: widget.realtimeActionFor?.call(alignedStation) != null,
+      hasTimetable: widget.timetableActionFor?.call(alignedStation) != null,
+      baseTextStyle: DefaultTextStyle.of(context).style,
     );
     final menuRect = placement.revealBounds;
     final revealOffset = stationPopoverRevealOffset(

@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' show Color, Offset, Rect, Size;
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
-import 'package:flutter/material.dart' show Colors;
+import 'package:flutter/material.dart' show Colors, TextStyle;
 
 import '../../route_draft/domain/route_draft.dart';
 import '../domain/route_map_design_space.dart';
@@ -28,6 +28,8 @@ class StationPopoverPlacement {
     required this.menuWidth,
     required this.menuHeight,
     required this.revealBounds,
+    this.availableHeight,
+    this.arrowCenterX,
   });
 
   /// 역 말풍선 Positioned의 left/top.
@@ -38,6 +40,12 @@ class StationPopoverPlacement {
 
   /// 화면 안에 들여야 하는 역 말풍선 뷰포트 bbox(카메라 패닝 대상).
   final Rect revealBounds;
+
+  /// 상·하단 오버레이를 제외한 가용 세로 높이(제약이 없으면 null).
+  final double? availableHeight;
+
+  /// 카드 왼쪽 기준 꼬리 끝 X 좌표(null이면 가로 정중앙).
+  final double? arrowCenterX;
 }
 
 /// 하단 시트가 열려 있을 때([bottomInset] > 0), 말풍선 꼬리 팁 아래로 뻗는
@@ -121,10 +129,13 @@ Offset stationPopoverRevealOffset({
 /// [topInset]·[bottomInset]은 상·하단 오버레이에 가려지는 높이이며, 클램프된 메뉴도
 /// 그 사이의 가시 영역에 둔다.
 @visibleForTesting
-double stationPopoverWidthForViewport(double viewportWidth) => math.min(
-  kStationPopoverDesignSize.width,
-  math.max(0.0, viewportWidth - (kStationPopoverViewportMargin * 2)),
-);
+double stationPopoverWidthForViewport(
+  double viewportWidth, {
+  double textScale = 1.0,
+}) => stationPopoverLayoutMetrics(
+  maxWidth: math.max(0.0, viewportWidth - (kStationPopoverViewportMargin * 2)),
+  textScale: textScale,
+).width;
 
 StationPopoverPlacement stationPopoverPlacement({
   required Offset stationPoint,
@@ -132,13 +143,13 @@ StationPopoverPlacement stationPopoverPlacement({
   required bool clampPosition,
   double topInset = 0,
   double bottomInset = 0,
+  double textScale = 1.0,
+  bool hasStationName = true,
+  bool hasRealtime = true,
+  bool hasTimetable = true,
+  TextStyle? baseTextStyle,
 }) {
   const margin = kStationPopoverViewportMargin;
-  const minPopoverHeight = 84.0;
-  final aspect =
-      kStationPopoverDesignSize.height / kStationPopoverDesignSize.width;
-  final baseWidth = stationPopoverWidthForViewport(viewport.width);
-  final baseHeight = baseWidth * aspect;
   final usableTopInset = topInset > 0 && topInset < viewport.height
       ? topInset
       : 0.0;
@@ -146,22 +157,24 @@ StationPopoverPlacement stationPopoverPlacement({
       bottomInset > 0 && usableTopInset + bottomInset < viewport.height
       ? bottomInset
       : 0.0;
-  var menuWidth = baseWidth;
-  var menuHeight = baseHeight;
-  if (usableTopInset > 0 || usableBottomInset > 0) {
-    final availableHeight =
-        viewport.height - usableTopInset - usableBottomInset - (margin * 2);
-    if (availableHeight < baseHeight) {
-      final clampedHeight = math.max(
-        math.min(baseHeight, minPopoverHeight),
-        availableHeight,
-      );
-      if (clampedHeight < baseHeight) {
-        menuHeight = clampedHeight;
-        menuWidth = menuHeight / aspect;
-      }
-    }
-  }
+  final maxWidth = math.max(0.0, viewport.width - (margin * 2));
+  final double? availableHeight = (usableTopInset > 0 || usableBottomInset > 0)
+      ? math.max(
+          0.0,
+          viewport.height - usableTopInset - usableBottomInset - (margin * 2),
+        )
+      : null;
+  final metrics = stationPopoverLayoutMetrics(
+    maxWidth: maxWidth,
+    maxHeight: availableHeight,
+    textScale: textScale,
+    hasStationName: hasStationName,
+    hasRealtime: hasRealtime,
+    hasTimetable: hasTimetable,
+    baseTextStyle: baseTextStyle,
+  );
+  final menuWidth = metrics.width;
+  final menuHeight = metrics.height;
   // 꼬리 팁(design 좌표 kStationPopoverTailTip)이 앵커점에 오도록 배치.
   // 팁은 가로 가운데, 세로 맨 아래라 top은 노드에서 메뉴 높이만큼 위다.
   var left =
@@ -172,10 +185,7 @@ StationPopoverPlacement stationPopoverPlacement({
       menuHeight *
           (kStationPopoverTailTip.dy / kStationPopoverDesignSize.height);
   if (clampPosition) {
-    final maxLeft = viewport.width - margin - menuWidth;
-    if (maxLeft >= margin) {
-      left = left.clamp(margin, maxLeft).toDouble();
-    }
+    var maxLeft = viewport.width - margin - menuWidth;
     final minTop = topInset + margin;
     final maxTop = viewport.height - usableBottomInset - margin - menuHeight;
     if (maxTop >= minTop) {
@@ -191,13 +201,34 @@ StationPopoverPlacement stationPopoverPlacement({
           ? top.clamp(minTop, fallbackMaxTop).toDouble()
           : math.max(margin, fallbackMaxTop);
     }
+    // 우측 하단 현위치 버튼(right: 20, size: 52) 영역과 겹치면 왼쪽으로 민다(꼬리는 역 앵커 유지).
+    const locationFabReserveWidth = 78.0;
+    final locationFabReserveHeight = usableBottomInset > 0 ? 78.0 : 92.0;
+    final fabTop =
+        viewport.height - usableBottomInset - locationFabReserveHeight;
+    if (top + menuHeight > fabTop &&
+        viewport.width - locationFabReserveWidth - menuWidth >= margin) {
+      maxLeft = math.min(
+        maxLeft,
+        viewport.width - locationFabReserveWidth - menuWidth,
+      );
+    }
+    if (maxLeft >= margin) {
+      left = left.clamp(margin, maxLeft).toDouble();
+    }
   }
+  final rawArrowCenterX = stationPoint.dx - left;
+  final double? arrowCenterX = (rawArrowCenterX - menuWidth / 2).abs() > 0.5
+      ? rawArrowCenterX
+      : null;
   return StationPopoverPlacement(
     left: left,
     top: top,
     menuWidth: menuWidth,
     menuHeight: menuHeight,
     revealBounds: Rect.fromLTWH(left, top, menuWidth, menuHeight),
+    availableHeight: availableHeight,
+    arrowCenterX: arrowCenterX,
   );
 }
 

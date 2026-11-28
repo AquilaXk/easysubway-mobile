@@ -174,7 +174,7 @@ void main() {
       }
     });
 
-    test('2.0x 하단 패널이 높으면 말풍선을 비례 축소해 상·하단 패널 사이에 맞춘다', () {
+    test('2.0x 하단 패널이 높으면 1행 가로 확장 모드로 상·하단 패널 사이에 맞추고 폭을 넓힌다', () {
       const viewport = Size(390, 844);
       const topInset = 267.0;
       const bottomInset = 415.0;
@@ -184,6 +184,7 @@ void main() {
         clampPosition: true,
         topInset: topInset,
         bottomInset: bottomInset,
+        textScale: 2.0,
       );
       final unclamped = stationPopoverPlacement(
         stationPoint: const Offset(195, 500),
@@ -191,10 +192,12 @@ void main() {
         clampPosition: false,
         topInset: topInset,
         bottomInset: bottomInset,
+        textScale: 2.0,
       );
 
       expect(clamped.menuWidth, unclamped.menuWidth);
       expect(clamped.menuHeight, unclamped.menuHeight);
+      expect(clamped.menuWidth, greaterThan(232));
       expect(clamped.menuHeight, lessThan(168));
       expect(
         clamped.top,

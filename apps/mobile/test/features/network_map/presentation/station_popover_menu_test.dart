@@ -1,6 +1,7 @@
 import 'package:easysubway_mobile/accessible_design.dart';
 import 'package:easysubway_mobile/core/ui/app_svg_icon.dart';
 import 'package:easysubway_mobile/design_tokens.dart';
+import 'package:easysubway_mobile/features/network_map/presentation/station_fan_menu_policy.dart';
 import 'package:easysubway_mobile/features/network_map/presentation/station_popover_menu.dart';
 import 'package:easysubway_mobile/features/route_draft/domain/route_draft.dart';
 import 'package:flutter/material.dart';
@@ -17,7 +18,9 @@ class _Calls {
 Future<_Calls> _pump(
   WidgetTester tester, {
   double width = 232,
+  double? maxHeight,
   double textScale = 1,
+  bool highContrast = false,
   Set<RouteDraftSlot> selected = const {},
   Set<RouteDraftSlot> disabled = const {},
   String? stationName = '충무로역',
@@ -30,11 +33,13 @@ Future<_Calls> _pump(
         data: MediaQueryData(
           size: const Size(412, 800),
           textScaler: TextScaler.linear(textScale),
+          highContrast: highContrast,
         ),
         child: Scaffold(
           body: Center(
             child: StationPopoverMenu(
               width: width,
+              maxHeight: maxHeight,
               stationName: stationName,
               selectedSlots: selected,
               disabledSlots: disabled,
@@ -225,7 +230,10 @@ void main() {
       withStationActions: false,
       disabled: const {RouteDraftSlot.destination},
     );
-    final topLeft = tester.getTopLeft(find.byType(StationPopoverMenu));
+    final rect = tester.getRect(find.byType(StationPopoverMenu));
+
+    // 컴팩트 팝오버는 150dp 빈 상단 여백 없이 실제 카드+꼬리 높이에 맞춰 타이트하게 감싼다.
+    expect(rect.height, lessThan(115));
 
     // 카드 안쪽 역 이름 헤더 탭은 닫히지 않는다.
     await tester.tap(find.text('충무로역'));
@@ -246,28 +254,24 @@ void main() {
     originNode.owner!.performAction(originNode.id, SemanticsAction.tap);
     expect(calls.actions, [RouteDraftSlot.waypoint, RouteDraftSlot.origin]);
 
-    // 컴팩트 팝오버 상단 여백(카드 바깥) 탭은 닫기를 부른다.
-    await tester.tapAt(topLeft + const Offset(4, 4));
+    // 말풍선 꼬리 옆 바깥 여백 탭은 닫기를 부른다.
+    await tester.tapAt(rect.bottomLeft + const Offset(8, -2));
     expect(calls.closes, 1);
     handle.dispose();
   });
 
-  testWidgets('메뉴 크기는 설계 비율 그대로이고 꼬리 끝이 아래 가운데다', (tester) async {
+  testWidgets('좁은 폭에서도 버튼 높이 48dp를 축소하지 않고 꼬리 끝이 아래 가운데다', (tester) async {
+    final handle = tester.ensureSemantics();
     await _pump(tester, width: 200);
 
     final size = tester.getSize(find.byType(StationPopoverMenu));
     expect(size.width, 200);
-    expect(
-      size.height,
-      closeTo(
-        200 *
-            kStationPopoverDesignSize.height /
-            kStationPopoverDesignSize.width,
-        0.01,
-      ),
-    );
+    expect(size.height, greaterThanOrEqualTo(140));
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
     expect(kStationPopoverTailTip.dx, kStationPopoverDesignSize.width / 2);
     expect(kStationPopoverTailTip.dy, kStationPopoverDesignSize.height);
+    handle.dispose();
   });
 
   for (final scale in [1.5, 2.0]) {
@@ -283,6 +287,93 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('2.0배 큰 글씨·좁은 세로 공간에서는 1행 가로 확장 모드로 48dp 터치 영역과 가독 크기를 지킨다', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final calls = await _pump(
+      tester,
+      width: 300,
+      maxHeight: 100,
+      textScale: 2.0,
+      selected: const {RouteDraftSlot.origin},
+    );
+
+    final size = tester.getSize(find.byType(StationPopoverMenu));
+    expect(size.width, 300);
+    expect(size.height, lessThanOrEqualTo(100));
+
+    final originDy = tester.getCenter(find.text('출발 해제')).dy;
+    final realtimeDy = tester.getCenter(find.text('실시간')).dy;
+    expect(realtimeDy, closeTo(originDy, 4.0));
+
+    await tester.tap(find.text('실시간'));
+    expect(calls.realtime, 1);
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+    expect(tester.takeException(), isNull);
+    handle.dispose();
+  });
+
+  testWidgets('2.0배 큰 글씨·중간 높이(130dp)에서는 2단 compactStacked로 전환해 모든 버튼을 지킨다', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final metrics = stationPopoverLayoutMetrics(
+      maxWidth: 366,
+      maxHeight: 130,
+      textScale: 2.0,
+      hasStationName: true,
+      hasRealtime: true,
+      hasTimetable: true,
+    );
+    expect(metrics.mode, StationPopoverLayoutMode.compactStacked);
+    expect(metrics.width, lessThanOrEqualTo(252));
+    expect(metrics.height, lessThanOrEqualTo(130));
+
+    await _pump(tester, width: metrics.width, maxHeight: 130, textScale: 2.0);
+    final originDy = tester.getCenter(find.text('출발')).dy;
+    final realtimeDy = tester.getCenter(find.text('실시간')).dy;
+    expect(realtimeDy, greaterThan(originDy + 24));
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+    expect(tester.takeException(), isNull);
+    handle.dispose();
+  });
+
+  test('하단 현위치 FAB 영역과 겹치면 말풍선을 왼쪽으로 밀고 꼬리 X만 역 앵커에 남긴다', () {
+    final placement = stationPopoverPlacement(
+      stationPoint: const Offset(195, 386),
+      viewport: const Size(390, 844),
+      clampPosition: true,
+      topInset: 263,
+      bottomInset: 450,
+      textScale: 2.0,
+      hasStationName: true,
+      hasRealtime: true,
+      hasTimetable: true,
+    );
+    expect(placement.menuWidth, 300);
+    expect(placement.left + placement.menuWidth, lessThanOrEqualTo(390 - 78));
+    expect(placement.arrowCenterX, isNotNull);
+    expect(placement.left + placement.arrowCenterX!, closeTo(195, 0.5));
+  });
+
+  testWidgets('고대비 모드에서도 모든 버튼이 48dp 터치 영역과 명암비 기준을 충족한다', (tester) async {
+    final handle = tester.ensureSemantics();
+    await _pump(
+      tester,
+      highContrast: true,
+      selected: const {RouteDraftSlot.origin},
+      disabled: const {RouteDraftSlot.destination},
+    );
+
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(textContrastGuideline));
+    expect(tester.takeException(), isNull);
+    handle.dispose();
+  });
 
   testWidgets('버튼은 48dp 터치 영역을 가진다', (tester) async {
     final handle = tester.ensureSemantics();
