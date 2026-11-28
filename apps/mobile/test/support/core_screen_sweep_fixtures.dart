@@ -21,6 +21,8 @@ import 'package:easysubway_mobile/features/service_notice/domain/service_notice.
 import 'package:easysubway_mobile/features/stations/domain/station_line.dart';
 import 'package:easysubway_mobile/features/stations/domain/station_models.dart';
 import 'package:easysubway_mobile/features/stations/domain/station_repositories.dart';
+import 'package:easysubway_mobile/features/train_search/domain/train_search_models.dart';
+import 'package:easysubway_mobile/features/train_search/domain/train_search_scope_policy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -839,6 +841,63 @@ class SweepPendingConsentDataPackStateRepository
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class SweepTrainSearchRepository implements TrainSearchRepository {
+  const SweepTrainSearchRepository();
+
+  @override
+  Future<List<TrainStation>> stations(
+    String query, {
+    TrainSearchTrainType? type,
+  }) async {
+    if (query.contains('서울')) {
+      return const [TrainStation(id: 'NAT010000', name: '서울')];
+    }
+    if (query.contains('대전')) {
+      return const [TrainStation(id: 'NAT011668', name: '대전')];
+    }
+    return const [];
+  }
+
+  @override
+  Future<TrainSearchResult> search(TrainSearchCriteria criteria) async {
+    final day = DateTime(
+      criteria.departureDate.year,
+      criteria.departureDate.month,
+      criteria.departureDate.day,
+    );
+    return TrainSearchResult(
+      observedAt: DateTime.utc(2026, 7, 19, 12),
+      outbound: [
+        TrainJourney(
+          trainNumber: '101',
+          trainType: TrainSearchTrainType.ktx,
+          departureStationId: 'NAT010000',
+          departureStationName: '서울',
+          departureAt: day.add(const Duration(hours: 9)),
+          arrivalStationId: 'NAT011668',
+          arrivalStationName: '대전',
+          arrivalAt: day.add(const Duration(hours: 10, minutes: 2)),
+          durationMinutes: 62,
+          adultFareWon: 23700,
+        ),
+        TrainJourney(
+          trainNumber: '301',
+          trainType: TrainSearchTrainType.srt,
+          departureStationId: 'NAT010000',
+          departureStationName: '서울',
+          departureAt: day.add(const Duration(hours: 10, minutes: 15)),
+          arrivalStationId: 'NAT011668',
+          arrivalStationName: '대전',
+          arrivalAt: day.add(const Duration(hours: 11, minutes: 13)),
+          durationMinutes: 58,
+          adultFareWon: 21500,
+        ),
+      ],
+      inbound: const [],
+    );
+  }
+}
+
 /// 전수 검사용으로 구성한 앱. 저장소는 모두 고정 응답이라 네트워크·DB에 닿지 않는다.
 ///
 /// [stationResults]는 역 검색 포트가 돌려줄 결과다.
@@ -867,6 +926,7 @@ EasySubwayApp buildSweepApp({
     favoriteRouteRepository: const SweepFavoriteRouteRepository(),
     noticeRepository: SweepNoticeRepository(),
     notificationRepository: SweepNotificationSettingsRepository(),
+    trainSearchRepository: const SweepTrainSearchRepository(),
     userDataDeletionRepository: SweepUserDataDeletionRepository(),
     notificationPermissionProvider: SweepNotificationPermissionProvider(),
     onboardingStore: onboardingStore,

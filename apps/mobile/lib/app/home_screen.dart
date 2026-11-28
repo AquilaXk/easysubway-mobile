@@ -367,25 +367,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final currentPreset =
         mobilityPresetFromRepresentativeMobilityType(_mobilityType) ??
         MobilityPreset.standard;
-    void openSupportAccess() {
-      unawaited(
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => SupportAccessScreen(
-              accessInfo: supportAccessInfo,
-              launcher: supportAccessLauncher,
-              userDataDeletionAccessItem: userDataDeletionRepository == null
-                  ? null
-                  : UserDataDeletionAccessItem(
-                      repository: userDataDeletionRepository,
-                      onDeleted: onUserDataDeleted,
-                    ),
-            ),
-          ),
-        ),
-      );
-    }
-
     void openInquiry() {
       unawaited(
         Navigator.of(context).push(
@@ -416,6 +397,27 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                 );
               },
+            ),
+          ),
+        ),
+      );
+    }
+
+    void openSupportAccess() {
+      unawaited(
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => SupportAccessScreen(
+              accessInfo: supportAccessInfo,
+              launcher: supportAccessLauncher,
+              userDataDeletionAccessItem: userDataDeletionRepository == null
+                  ? null
+                  : UserDataDeletionAccessItem(
+                      repository: userDataDeletionRepository,
+                      onDeleted: onUserDataDeleted,
+                    ),
+              onOpenInquiry: openInquiry,
+              onOpenServiceInfo: openServiceInfo,
             ),
           ),
         ),

@@ -17,6 +17,7 @@ import 'package:easysubway_mobile/features/network_map/domain/network_map_models
 import 'package:easysubway_mobile/features/notifications/notification_settings.dart';
 import 'package:easysubway_mobile/features/onboarding/onboarding.dart';
 import 'package:easysubway_mobile/features/stations/domain/station_repositories.dart';
+import 'package:easysubway_mobile/features/train_search/domain/train_search_models.dart';
 import 'package:easysubway_mobile/features/account/user_data_deletion.dart';
 import 'package:flutter/material.dart';
 
@@ -36,6 +37,7 @@ EasySubwayApp buildEasySubwayTestApp({
   NotificationSettingsRepository? notificationRepository,
   NotificationPermissionProvider? notificationPermissionProvider,
   CurrentLocationProvider? locationProvider,
+  TrainSearchRepository? trainSearchRepository,
   UserDataDeletionRepository? userDataDeletionRepository,
   NoticeRepository? noticeRepository,
   LegacyCredentialCleaner legacyCredentialCleaner =
@@ -88,6 +90,7 @@ EasySubwayApp buildEasySubwayTestApp({
           notificationRepository: notificationRepository,
           notificationPermissionProvider: notificationPermissionProvider,
           locationProvider: locationProvider,
+          trainSearchRepository: trainSearchRepository,
           userDataDeletionRepository: userDataDeletionRepository,
           noticeRepository: noticeRepository,
           enablePushNotifications: enablePushNotifications,

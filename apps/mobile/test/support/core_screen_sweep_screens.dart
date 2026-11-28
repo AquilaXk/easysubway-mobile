@@ -284,6 +284,21 @@ final sweepScreens = <SweepScreen>[
     find.byKey(const Key('trainSearchScrollView')),
   ),
   SweepScreen(
+    '기차 조회(결과)',
+    _openTrainSearchResults,
+    find.byKey(const Key('trainSearchJourneyCard-outbound-101')),
+  ),
+  SweepScreen(
+    '기차 조회(상세 모달)',
+    _openTrainTimetableModal,
+    find.text('기차 시간표 · 운임'),
+  ),
+  SweepScreen('기차 조회(운임 탭)', (context) async {
+    await _openTrainTimetableModal(context);
+    await context.tester.tap(find.text('운임요금'));
+    await context.tester.pumpAndSettle();
+  }, find.text('일반실 (어른)')),
+  SweepScreen(
     '제보 작성',
     _openFacilityReport,
     find.byKey(const Key('facilityReportScreen')),
@@ -627,6 +642,50 @@ Future<void> _openMenuEntry(SweepScreenContext context, String entryKey) async {
 Future<void> _openMenu(SweepScreenContext context) async {
   await context.tester.tap(find.byKey(const Key('networkMapMenuButton')));
   await context.tester.pumpAndSettle();
+}
+
+Future<void> _openTrainSearchResults(SweepScreenContext context) async {
+  await _openMenuEntry(context, 'networkMapMenuTrainSearchButton');
+  final tester = context.tester;
+  await tester.enterText(
+    find.byKey(const Key('trainSearchDepartureField')),
+    '서울',
+  );
+  await tester.pump(const Duration(milliseconds: 350));
+  await _tapEntry(
+    tester,
+    find.byKey(const Key('trainSearchStationSuggestion-departure-NAT010000')),
+  );
+  await tester.enterText(
+    find.byKey(const Key('trainSearchArrivalField')),
+    '대전',
+  );
+  await tester.pump(const Duration(milliseconds: 350));
+  await _tapEntry(
+    tester,
+    find.byKey(const Key('trainSearchStationSuggestion-arrival-NAT011668')),
+  );
+  await _tapEntry(tester, find.byKey(const Key('trainSearchSubmitButton')));
+  final card = find.byKey(const Key('trainSearchJourneyCard-outbound-101'));
+  await tester.scrollUntilVisible(
+    card,
+    200,
+    scrollable: find
+        .descendant(
+          of: find.byKey(const Key('trainSearchScrollView')),
+          matching: find.byType(Scrollable),
+        )
+        .first,
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> _openTrainTimetableModal(SweepScreenContext context) async {
+  await _openTrainSearchResults(context);
+  await _tapEntry(
+    context.tester,
+    find.byKey(const Key('trainSearchJourneyCard-outbound-101')),
+  );
 }
 
 Future<void> _openJourney(

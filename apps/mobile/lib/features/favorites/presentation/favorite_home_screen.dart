@@ -260,6 +260,12 @@ class _FavoriteHomeScreenState extends State<FavoriteHomeScreen> {
                                   _openFacilityReportFromFavorite(
                                     data.facilities[index],
                                   ),
+                              onRemove:
+                                  widget.favoriteFacilityRepository == null
+                                  ? null
+                                  : () => _removeFavoriteFacility(
+                                      data.facilities[index],
+                                    ),
                             ),
                             if (index < data.facilities.length - 1)
                               const _FavoriteHomeRowDivider(),
@@ -307,6 +313,19 @@ class _FavoriteHomeScreenState extends State<FavoriteHomeScreen> {
       await repository.removeFavoriteRoute(favorite.favoriteRouteId);
     } catch (error, stackTrace) {
       reportMobileError(error, stackTrace, context: '즐겨찾기 경로 삭제 중 예외가 발생했습니다.');
+    }
+    await _reloadFavoritesAfterReturn();
+  }
+
+  Future<void> _removeFavoriteFacility(FavoriteFacility favorite) async {
+    final repository = widget.favoriteFacilityRepository;
+    if (repository == null) {
+      return;
+    }
+    try {
+      await repository.removeFavoriteFacility(favorite.facilityId);
+    } catch (error, stackTrace) {
+      reportMobileError(error, stackTrace, context: '즐겨찾기 시설 삭제 중 예외가 발생했습니다.');
     }
     await _reloadFavoritesAfterReturn();
   }
@@ -723,10 +742,12 @@ class _FavoriteHomeFacilityRow extends StatelessWidget {
   const _FavoriteHomeFacilityRow({
     required this.facility,
     required this.onReportTap,
+    required this.onRemove,
   });
 
   final FavoriteFacility facility;
   final VoidCallback? onReportTap;
+  final VoidCallback? onRemove;
 
   static String _facilitySvgIconName(String type) {
     return switch (type) {
@@ -744,59 +765,124 @@ class _FavoriteHomeFacilityRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final highContrast = MediaQuery.highContrastOf(context);
+    final isScaledUp = MediaQuery.textScalerOf(context).scale(16) > 26;
+    final reportButton = onReportTap == null
+        ? null
+        : Semantics(
+            button: true,
+            enabled: true,
+            label: '${facility.displayName}, ${facility.stationLabel}, 시설 제보',
+            onTap: onReportTap,
+            child: ExcludeSemantics(
+              child: TextButton(
+                key: Key('favoriteFacilityReportButton-${facility.facilityId}'),
+                onPressed: onReportTap,
+                style: TextButton.styleFrom(
+                  foregroundColor: highContrast
+                      ? EasySubwayAccessibleColors.highContrastText
+                      : EasySubwayAccessibleColors.interactionOnBrand,
+                  minimumSize: const Size(
+                    EasySubwayTouchTarget.iconOnly,
+                    EasySubwayTouchTarget.iconOnly,
+                  ),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: const Text('시설 제보'),
+              ),
+            ),
+          );
+    final removeButton = onRemove == null
+        ? null
+        : Semantics(
+            button: true,
+            enabled: true,
+            label:
+                '${facility.displayName}, ${facility.stationLabel}, 즐겨찾기 시설 삭제',
+            onTap: onRemove,
+            child: ExcludeSemantics(
+              child: IconButton(
+                key: Key('favoriteFacilityRemoveButton-${facility.facilityId}'),
+                onPressed: onRemove,
+                tooltip: '즐겨찾기 시설 삭제',
+                style: IconButton.styleFrom(
+                  minimumSize: const Size.square(EasySubwayTouchTarget.general),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  padding: EdgeInsets.zero,
+                ),
+                icon: const AppSvgIcon.tabler(
+                  'trash',
+                  size: 20,
+                  color: EasySubwayAccessibleColors.mutedText,
+                ),
+              ),
+            ),
+          );
+
     return Material(
       color: EasySubwayAccessibleColors.surface,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            DecoratedBox(
-              decoration: const ShapeDecoration(
-                color: EasySubwayAccessibleColors.surfaceSubtle,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(
-                    Radius.circular(EasySubwayRadius.control),
-                  ),
-                ),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: AppSvgIcon.tabler(
-                  _facilitySvgIconName(facility.type),
-                  size: 18,
-                  color: EasySubwayAccessibleColors.contentSecondary,
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    facility.displayName,
-                    style: textTheme.bodyLarge?.copyWith(
-                      color: EasySubwayAccessibleColors.text,
-                      height: 1.25,
+            Row(
+              children: [
+                DecoratedBox(
+                  decoration: const ShapeDecoration(
+                    color: EasySubwayAccessibleColors.surfaceSubtle,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.all(
+                        Radius.circular(EasySubwayRadius.control),
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    facility.stationLabel,
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: EasySubwayAccessibleColors.mutedText,
-                      height: 1.3,
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: AppSvgIcon.tabler(
+                      _facilitySvgIconName(facility.type),
+                      size: 18,
+                      color: EasySubwayAccessibleColors.contentSecondary,
                     ),
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        facility.displayName,
+                        style: textTheme.bodyLarge?.copyWith(
+                          color: EasySubwayAccessibleColors.text,
+                          height: 1.25,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        facility.stationLabel,
+                        style: textTheme.bodyMedium?.copyWith(
+                          color: EasySubwayAccessibleColors.mutedText,
+                          height: 1.3,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (!isScaledUp) ...[?reportButton, ?removeButton],
+              ],
             ),
-            if (onReportTap != null)
-              TextButton(
-                key: Key('favoriteFacilityReportButton-${facility.facilityId}'),
-                onPressed: onReportTap,
-                child: const Text('시설 제보'),
+            if (isScaledUp &&
+                (reportButton != null || removeButton != null)) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 4,
+                children: [?reportButton, ?removeButton],
               ),
+            ],
           ],
         ),
       ),

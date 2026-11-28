@@ -157,7 +157,7 @@ void main() {
     await _pumpScreen(tester, repository: repository);
 
     expect(find.text('느린 걸음'), findsOneWidget);
-    expect(find.text('표준 걸음'), findsOneWidget);
+    expect(find.text('보통 걸음'), findsOneWidget);
     expect(find.text('빠른 걸음'), findsOneWidget);
     final standard = find.byKey(const Key('walking-pace-standard'));
     expect(

@@ -59,6 +59,7 @@ class StationExitMapPreview extends StatefulWidget {
     this.nativeAppKey = kakaoMapNativeAppKey,
     this.nativeSdkInitialized,
     this.nativeMapBuilder,
+    this.sdkInitializer,
     super.key,
   });
 
@@ -69,6 +70,7 @@ class StationExitMapPreview extends StatefulWidget {
   final String nativeAppKey;
   final bool? nativeSdkInitialized;
   final StationExitNativeMapBuilder? nativeMapBuilder;
+  final Future<void> Function(String appKey)? sdkInitializer;
 
   @override
   State<StationExitMapPreview> createState() => _StationExitMapPreviewState();
@@ -79,6 +81,8 @@ class _StationExitMapPreviewState extends State<StationExitMapPreview>
   KakaoMapController? _controller;
   final _pois = <String, Poi>{};
   bool _mapFailed = false;
+  bool _sdkInitializedByRetry = false;
+  bool _sdkInitializing = false;
   bool _appActive = true;
   bool _routeVisible = true;
   bool? _controllerRunning;
@@ -137,10 +141,15 @@ class _StationExitMapPreviewState extends State<StationExitMapPreview>
     if (oldWidget.station.id != widget.station.id ||
         oldWidget.station.latitude != widget.station.latitude ||
         oldWidget.station.longitude != widget.station.longitude ||
+        oldWidget.nativeAppKey != widget.nativeAppKey ||
         !listEquals(oldPoints, _points)) {
       _finishController();
       _pois.clear();
       _mapFailed = false;
+      if (oldWidget.nativeAppKey != widget.nativeAppKey) {
+        _sdkInitializedByRetry = false;
+        _sdkInitializing = false;
+      }
       _generation++;
       return;
     }
@@ -165,19 +174,42 @@ class _StationExitMapPreviewState extends State<StationExitMapPreview>
       return const SizedBox.shrink();
     }
     final nativeSdkInitialized =
-        widget.nativeSdkInitialized ??
-        (widget.nativeMapBuilder != null || kakaoMapSdkInitialized);
+        _sdkInitializedByRetry ||
+        (widget.nativeSdkInitialized ??
+            (widget.nativeMapBuilder != null || kakaoMapSdkInitialized));
+    final canRetrySdkInit =
+        widget.nativeAppKey.trim().isNotEmpty &&
+        (widget.nativeSdkInitialized == null || widget.sdkInitializer != null);
     if (widget.nativeAppKey.trim().isEmpty || !nativeSdkInitialized) {
-      return const _MapMessagePanel(
+      return _MapMessagePanel(
         message: '네트워크 오류가 발생했습니다.',
         detail: '네트워크 상태를 확인한 뒤 다시 시도해 주세요.',
+        action: canRetrySdkInit
+            ? TextButton(
+                key: const Key('stationExitMapRetryButton'),
+                onPressed: _sdkInitializing ? null : _retrySdkInit,
+                style: TextButton.styleFrom(
+                  minimumSize: const Size.square(
+                    EasySubwayTouchTarget.iconOnly,
+                  ),
+                ),
+                child: const Text('다시 시도'),
+              )
+            : null,
       );
     }
     if (_mapFailed) {
       return _MapMessagePanel(
         message: '네트워크 오류가 발생했습니다.',
         detail: '네트워크 상태를 확인한 뒤 다시 시도해 주세요.',
-        action: TextButton(onPressed: _retry, child: const Text('다시 시도')),
+        action: TextButton(
+          key: const Key('stationExitMapRetryButton'),
+          onPressed: _retry,
+          style: TextButton.styleFrom(
+            minimumSize: const Size.square(EasySubwayTouchTarget.iconOnly),
+          ),
+          child: const Text('다시 시도'),
+        ),
       );
     }
 
@@ -429,6 +461,41 @@ class _StationExitMapPreviewState extends State<StationExitMapPreview>
       _mapFailed = false;
       _generation++;
     });
+  }
+
+  Future<void> _retrySdkInit() async {
+    if (_sdkInitializing) {
+      return;
+    }
+    final appKey = widget.nativeAppKey;
+    if (appKey.trim().isEmpty) {
+      return;
+    }
+    setState(() => _sdkInitializing = true);
+    try {
+      final initializer =
+          widget.sdkInitializer ?? KakaoMapSdk.instance.initialize;
+      await initializer(appKey);
+      if (widget.sdkInitializer == null || appKey == kakaoMapNativeAppKey) {
+        markKakaoMapSdkInitialized();
+      }
+      if (!mounted) {
+        return;
+      }
+      _finishController();
+      _pois.clear();
+      setState(() {
+        _sdkInitializedByRetry = true;
+        _sdkInitializing = false;
+        _mapFailed = false;
+        _generation++;
+      });
+    } on Object catch (error, stackTrace) {
+      _reportSanitizedError(error, stackTrace, '카카오맵 SDK 초기화 재시도 실패');
+      if (mounted) {
+        setState(() => _sdkInitializing = false);
+      }
+    }
   }
 
   void _runControllerAction(Future<void> Function() action, String context) {

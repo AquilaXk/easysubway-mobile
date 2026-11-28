@@ -2,6 +2,7 @@ import 'package:easysubway_mobile/accessible_design.dart';
 import 'package:easysubway_mobile/app/accessibility_theme.dart';
 import 'package:easysubway_mobile/app/easy_subway_family_app_bar.dart';
 import 'package:easysubway_mobile/core/ui/app_svg_icon.dart';
+import 'package:easysubway_mobile/features/favorites/favorite_facility.dart';
 import 'package:easysubway_mobile/features/favorites/presentation/favorite_home_screen.dart';
 import 'package:easysubway_mobile/features/onboarding/onboarding.dart';
 import 'package:flutter/material.dart';
@@ -220,4 +221,112 @@ void main() {
       );
     },
   );
+
+  testWidgets(
+    'FavoriteHomeScreen 시설 즐겨찾기 행은 개별 시맨틱 라벨·48dp 삭제 버튼을 제공하고 2.0x에서도 overflow 없다',
+    (tester) async {
+      final repo = _FakeFavoriteFacilityRepository([
+        const FavoriteFacility(
+          userId: 'u1',
+          facilityId: 'fac-1',
+          stationId: 'station-seoul',
+          stationNameKo: '서울',
+          stationNameEn: 'Seoul',
+          exitId: 'exit-1',
+          type: 'ELEVATOR',
+          name: '1번 출구 엘리베이터',
+          floorFrom: '1F',
+          floorTo: 'B1',
+          description: '1번 출구 앞',
+          status: 'OPERATIONAL',
+          dataConfidence: 'HIGH',
+          lastUpdatedAt: '2026-09-01',
+          addedAt: '2026-09-01T10:00:00',
+        ),
+        const FavoriteFacility(
+          userId: 'u1',
+          facilityId: 'fac-2',
+          stationId: 'station-gangnam',
+          stationNameKo: '강남',
+          stationNameEn: 'Gangnam',
+          exitId: 'exit-2',
+          type: 'WHEELCHAIR_LIFT',
+          name: '2번 출구 리프트',
+          floorFrom: 'B1',
+          floorTo: 'B2',
+          description: '대합실 연결',
+          status: 'OPERATIONAL',
+          dataConfidence: 'HIGH',
+          lastUpdatedAt: '2026-09-01',
+          addedAt: '2026-09-01T10:05:00',
+        ),
+      ]);
+
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.physicalSize = const Size(360, 760);
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2.0)),
+            child: FavoriteHomeScreen(
+              favoriteRepository: null,
+              favoriteFacilityRepository: repo,
+              favoriteRouteRepository: null,
+              onOpenStationDetail: (_) async {},
+              onOpenFacilityReport: (_) async {},
+              onOpenFavoriteRoute: (_) async {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      final remove1 = find.byKey(
+        const Key('favoriteFacilityRemoveButton-fac-1'),
+      );
+      final remove2 = find.byKey(
+        const Key('favoriteFacilityRemoveButton-fac-2'),
+      );
+      final report1 = find.byKey(
+        const Key('favoriteFacilityReportButton-fac-1'),
+      );
+      expect(remove1, findsOneWidget);
+      expect(remove2, findsOneWidget);
+      expect(tester.getSize(remove1).width, greaterThanOrEqualTo(48));
+      expect(tester.getSize(remove1).height, greaterThanOrEqualTo(48));
+      expect(tester.getSize(report1).height, greaterThanOrEqualTo(48));
+
+      await tester.tap(remove1);
+      await tester.pumpAndSettle();
+
+      expect(repo.removedIds, ['fac-1']);
+      expect(remove1, findsNothing);
+      expect(remove2, findsOneWidget);
+    },
+  );
+}
+
+class _FakeFavoriteFacilityRepository implements FavoriteFacilityRepository {
+  _FakeFavoriteFacilityRepository(this._items);
+
+  final List<FavoriteFacility> _items;
+  final List<String> removedIds = <String>[];
+
+  @override
+  Future<List<FavoriteFacility>> listFavoriteFacilities() async =>
+      List<FavoriteFacility>.unmodifiable(_items);
+
+  @override
+  Future<void> removeFavoriteFacility(String facilityId) async {
+    removedIds.add(facilityId);
+    _items.removeWhere((item) => item.facilityId == facilityId);
+  }
+
+  @override
+  Future<FavoriteFacility> saveFavoriteFacility(String facilityId) {
+    throw UnimplementedError();
+  }
 }

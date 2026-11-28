@@ -24,15 +24,29 @@ class SupportAccessScreen extends StatelessWidget {
     required this.accessInfo,
     required this.launcher,
     required this.userDataDeletionAccessItem,
+    this.onOpenInquiry,
+    this.onOpenServiceInfo,
     super.key,
   });
 
   final SupportAccessInfo accessInfo;
   final SupportAccessLauncher launcher;
   final Widget? userDataDeletionAccessItem;
+  final VoidCallback? onOpenInquiry;
+  final VoidCallback? onOpenServiceInfo;
 
   @override
   Widget build(BuildContext context) {
+    final highContrast = MediaQuery.highContrastOf(context);
+    final appBarTheme = Theme.of(context).appBarTheme;
+    final appBarBackground = highContrast
+        ? (appBarTheme.backgroundColor ??
+              EasySubwayAccessibleColors.surfaceDefault)
+        : EasySubwayAccessibleColors.primary;
+    final appBarForeground = highContrast
+        ? (appBarTheme.foregroundColor ??
+              EasySubwayAccessibleColors.highContrastText)
+        : EasySubwayAccessibleColors.onPrimary;
     final deletionChildren = <Widget>[
       if (userDataDeletionAccessItem != null)
         userDataDeletionAccessItem!
@@ -54,23 +68,42 @@ class SupportAccessScreen extends StatelessWidget {
         ),
     ];
 
+    final linkChildren = <Widget>[
+      if (onOpenInquiry != null)
+        _SupportRouteTile(
+          key: const Key('supportGuideInquiryItem'),
+          iconName: 'send',
+          title: '문의하기',
+          subtitle: '이용 중 불편한 점이나 의견을 메일로 보낼 수 있어요',
+          onTap: onOpenInquiry!,
+        ),
+      if (onOpenServiceInfo != null)
+        _SupportRouteTile(
+          key: const Key('supportGuideServiceInfoItem'),
+          iconName: 'info-circle',
+          title: '서비스 정보',
+          subtitle: '앱 버전과 이용약관, 안내 자료를 볼 수 있어요',
+          onTap: onOpenServiceInfo!,
+        ),
+    ];
+
     return Scaffold(
       key: const Key('supportAccessScreen'),
-      backgroundColor: EasySubwayAccessibleColors.surface,
+      backgroundColor: EasySubwayAccessibleColors.scaffoldSurface,
       appBar: AppBar(
         key: const Key('supportAccessAppBar'),
-        title: const Text(
+        title: Text(
           '도움말',
           style: TextStyle(
-            color: EasySubwayAccessibleColors.onPrimary,
+            color: appBarForeground,
             fontSize: 21,
             fontWeight: EasySubwayFontWeight.emphasis,
             letterSpacing: -0.3,
           ),
         ),
         toolbarHeight: 60,
-        backgroundColor: EasySubwayAccessibleColors.primary,
-        foregroundColor: EasySubwayAccessibleColors.onPrimary,
+        backgroundColor: appBarBackground,
+        foregroundColor: appBarForeground,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         automaticallyImplyLeading: false,
@@ -83,23 +116,59 @@ class SupportAccessScreen extends StatelessWidget {
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             padding: EdgeInsets.zero,
           ),
-          icon: const AppSvgIcon.tabler(
+          icon: AppSvgIcon.tabler(
             'arrow-left',
             size: 26,
-            color: EasySubwayAccessibleColors.onPrimary,
+            color: appBarForeground,
           ),
         ),
-        flexibleSpace: const Align(
+        flexibleSpace: Align(
           alignment: Alignment.bottomCenter,
-          child: EasySubwayHeaderDivider.mapChrome(
-            key: Key('supportAccessHeaderDivider'),
-          ),
+          child: highContrast
+              ? const SizedBox(
+                  key: Key('supportAccessHeaderDivider'),
+                  height: 1,
+                  width: double.infinity,
+                  child: ColoredBox(
+                    color: EasySubwayAccessibleColors.highContrastText,
+                  ),
+                )
+              : const EasySubwayHeaderDivider.mapChrome(
+                  key: Key('supportAccessHeaderDivider'),
+                ),
         ),
       ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.only(bottom: 32),
           children: [
+            const _SupportSettingsSection(
+              key: Key('supportSection-guide'),
+              title: '주요 기능 안내',
+              children: [
+                _SupportGuideTile(
+                  iconName: 'map',
+                  title: '노선도와 역 둘러보기',
+                  subtitle: '노선도에서 역을 누르면 실시간 도착, 시간표, 출구 위치를 바로 확인할 수 있어요.',
+                ),
+                _SupportGuideTile(
+                  iconName: 'route',
+                  title: '이동 조건 맞춤 길찾기',
+                  subtitle: '출발역과 도착역을 고르고 계단 없이 또는 휠체어 이용 조건으로 경로를 찾을 수 있어요.',
+                ),
+                _SupportGuideTile(
+                  iconName: 'alert-circle',
+                  title: '고장 시설 제보하기',
+                  subtitle: '고장 난 엘리베이터나 리프트를 발견하면 역 화면에서 사진과 함께 알려줄 수 있어요.',
+                ),
+              ],
+            ),
+            if (linkChildren.isNotEmpty)
+              _SupportSettingsSection(
+                key: const Key('supportSection-links'),
+                title: '문의와 서비스 안내',
+                children: linkChildren,
+              ),
             if (deletionChildren.isNotEmpty)
               _SupportSettingsSection(
                 key: const Key('supportSection-privacy'),
@@ -234,6 +303,74 @@ class _SupportAccessItem extends StatelessWidget {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('연결할 수 없습니다. 직접 확인해 주세요: $targetText')),
+    );
+  }
+}
+
+class _SupportGuideTile extends StatelessWidget {
+  const _SupportGuideTile({
+    required this.iconName,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final String iconName;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      label: '$title, $subtitle',
+      child: ExcludeSemantics(
+        child: SubwayTile(
+          leadingIconName: iconName,
+          leadingColor: EasySubwayAccessibleColors.interactionOnBrand,
+          leadingSurfaceColor: EasySubwayAccessibleColors.surfaceBrandChrome,
+          title: title,
+          subtitle: subtitle,
+          showChevron: false,
+        ),
+      ),
+    );
+  }
+}
+
+class _SupportRouteTile extends StatelessWidget {
+  const _SupportRouteTile({
+    required this.iconName,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    super.key,
+  });
+
+  final String iconName;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      container: true,
+      label: '$title, $subtitle',
+      onTap: onTap,
+      child: ExcludeSemantics(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 60),
+          child: SubwayTile(
+            leadingIconName: iconName,
+            leadingColor: EasySubwayAccessibleColors.interactionOnBrand,
+            leadingSurfaceColor: EasySubwayAccessibleColors.surfaceBrandChrome,
+            title: title,
+            subtitle: subtitle,
+            onTap: onTap,
+          ),
+        ),
+      ),
     );
   }
 }

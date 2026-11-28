@@ -50,6 +50,55 @@ void main() {
     expect(find.text('다시 시도'), findsNothing);
   });
 
+  testWidgets('SDK 미초기화 상태에서 key와 sdkInitializer가 있으면 다시 시도로 복구한다', (
+    tester,
+  ) async {
+    var initAttempts = 0;
+    var nativeMapBuilt = false;
+    final reportedErrors = <FlutterErrorDetails>[];
+
+    await _pumpPreview(
+      tester,
+      nativeSdkInitialized: false,
+      sdkInitializer: (appKey) async {
+        initAttempts++;
+        if (initAttempts == 1) {
+          throw StateError('transient init failure: $appKey');
+        }
+      },
+      nativeMapBuilder: _recordingMapBuilder(
+        onBuild: (_) => nativeMapBuilt = true,
+      ),
+    );
+
+    final retryButton = find.byKey(const Key('stationExitMapRetryButton'));
+    expect(retryButton, findsOneWidget);
+    expect(tester.getSize(retryButton).height, greaterThanOrEqualTo(48));
+
+    await runWithMobileErrorReporter(
+      (details) => reportedErrors.add(details),
+      () async {
+        await tester.tap(retryButton);
+        await tester.pumpAndSettle();
+      },
+    );
+
+    expect(initAttempts, 1);
+    expect(nativeMapBuilt, isFalse);
+    expect(
+      reportedErrors.single.exception.toString(),
+      isNot(contains('test-native-map-key')),
+    );
+    expect(retryButton, findsOneWidget);
+
+    await tester.tap(retryButton);
+    await tester.pumpAndSettle();
+
+    expect(initAttempts, 2);
+    expect(nativeMapBuilt, isTrue);
+    expect(retryButton, findsNothing);
+  });
+
   testWidgets('출구와 역 좌표가 모두 없으면 미리보기를 생략한다', (tester) async {
     var mapBuildCount = 0;
     await _pumpPreview(
@@ -747,6 +796,7 @@ Future<void> _pumpPreview(
   VoidCallback? onOpenSelected,
   bool? nativeSdkInitialized,
   StationExitNativeMapBuilder? nativeMapBuilder,
+  Future<void> Function(String appKey)? sdkInitializer,
 }) {
   final resolvedExits =
       exits ??
@@ -764,6 +814,7 @@ Future<void> _pumpPreview(
             nativeAppKey: nativeAppKey,
             nativeSdkInitialized: nativeSdkInitialized,
             nativeMapBuilder: nativeMapBuilder,
+            sdkInitializer: sdkInitializer,
           ),
         ),
       ),

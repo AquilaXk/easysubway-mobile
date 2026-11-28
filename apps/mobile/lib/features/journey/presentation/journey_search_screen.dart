@@ -937,12 +937,6 @@ class _JourneySearchScreenState extends State<JourneySearchScreen>
   }
 
   Widget _walkingPaceControl(bool enabled, {bool compact = false}) {
-    const labels = <WalkingPace, String>{
-      WalkingPace.slow: '느린 걸음',
-      WalkingPace.standard: '표준 걸음',
-      WalkingPace.fast: '빠른 걸음',
-    };
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -961,7 +955,7 @@ class _JourneySearchScreenState extends State<JourneySearchScreen>
             for (final pace in WalkingPace.values)
               SubwaySegmentOption<WalkingPace>(
                 value: pace,
-                label: labels[pace]!,
+                label: walkingPaceDisplayName(pace),
                 iconName: walkingPaceSvgIcon(pace),
                 itemKey: Key('walking-pace-${pace.name}'),
               ),
