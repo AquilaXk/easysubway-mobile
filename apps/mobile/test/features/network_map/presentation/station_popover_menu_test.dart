@@ -66,7 +66,7 @@ void main() {
     expect(bottom, greaterThan(top));
   });
 
-  testWidgets('출발·경유·도착 부채꼴 칸에 역할별 Tabler 아이콘과 색을 입히고 부채꼴 아치를 이룬다', (
+  testWidgets('출발·경유·도착 칸에 역할별 Tabler 아이콘과 색을 입히고 가로 한 줄로 배치한다', (
     tester,
   ) async {
     await _pump(tester);
@@ -90,8 +90,8 @@ void main() {
     final originCenter = tester.getCenter(find.text('출발'));
     final waypointCenter = tester.getCenter(find.text('경유'));
     final destinationCenter = tester.getCenter(find.text('도착'));
-    expect(waypointCenter.dy, lessThan(originCenter.dy));
-    expect(waypointCenter.dy, lessThan(destinationCenter.dy));
+    expect(waypointCenter.dy, closeTo(originCenter.dy, 0.5));
+    expect(waypointCenter.dy, closeTo(destinationCenter.dy, 0.5));
     expect(originCenter.dx, lessThan(waypointCenter.dx));
     expect(waypointCenter.dx, lessThan(destinationCenter.dx));
   });
@@ -180,34 +180,64 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('역 동작이 없으면 아랫줄을 그리지 않고 중앙 아치에 역 이름을 둔다', (tester) async {
+  testWidgets('역 동작이 없으면 아랫줄을 그리지 않고 상단 헤더에 역 이름을 둔다', (tester) async {
     await _pump(tester, withStationActions: false, stationName: '강남역');
 
     expect(find.text('실시간'), findsNothing);
     expect(find.text('전체 시간표'), findsNothing);
     expect(find.text('출발'), findsOneWidget);
     expect(find.text('강남역'), findsOneWidget);
+    expect(
+      tester.getCenter(find.text('강남역')).dy,
+      lessThan(tester.getCenter(find.text('출발')).dy),
+    );
   });
 
-  testWidgets('부채꼴 바깥 여백 탭은 닫고, 아치 안쪽·부채꼴 외곽 날개 탭을 정확히 분기한다', (tester) async {
+  testWidgets('역 이름이 없거나 실시간/시간표 중 하나만 넘겨도 정상 렌더된다', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: StationPopoverMenu(
+              width: 232,
+              stationName: null,
+              selectedSlots: const {},
+              disabledSlots: const {},
+              onAction: (_) {},
+              onClose: () {},
+              onRealtime: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('실시간'), findsOneWidget);
+    expect(find.text('전체 시간표'), findsNothing);
+    expect(find.text('출발'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('팝오버 바깥 여백 탭은 닫고, 카드 내부·비활성 칸 탭은 닫히지 않는다', (tester) async {
     final handle = tester.ensureSemantics();
     final calls = await _pump(
       tester,
+      withStationActions: false,
       disabled: const {RouteDraftSlot.destination},
     );
     final topLeft = tester.getTopLeft(find.byType(StationPopoverMenu));
 
-    // 부채꼴 실루엣 안쪽 중앙 허브 탭은 닫히지 않는다.
-    await tester.tapAt(topLeft + const Offset(116, 86));
+    // 카드 안쪽 역 이름 헤더 탭은 닫히지 않는다.
+    await tester.tap(find.text('충무로역'));
     expect(calls.closes, 0);
     expect(calls.actions, isEmpty);
 
-    // 경유 부채꼴의 외곽 부채살 날개(54x50 버튼 바깥)를 탭하면 경유가 선택된다.
-    await tester.tapAt(topLeft + const Offset(80, 26));
+    // 경유 타일을 탭하면 경유가 선택된다.
+    await tester.tap(find.text('경유'));
     expect(calls.actions, [RouteDraftSlot.waypoint]);
 
-    // 비활성 도착 부채꼴의 외곽 날개를 탭하면 무시되고 닫히지도 않는다.
-    await tester.tapAt(topLeft + const Offset(216, 86));
+    // 비활성 도착 타일을 탭하면 무시되고 닫히지도 않는다.
+    await tester.tap(find.text('도착'), warnIfMissed: false);
     expect(calls.actions, [RouteDraftSlot.waypoint]);
     expect(calls.closes, 0);
 
@@ -216,7 +246,7 @@ void main() {
     originNode.owner!.performAction(originNode.id, SemanticsAction.tap);
     expect(calls.actions, [RouteDraftSlot.waypoint, RouteDraftSlot.origin]);
 
-    // 부채꼴 실루엣 바깥 여백 탭은 닫기를 부른다.
+    // 컴팩트 팝오버 상단 여백(카드 바깥) 탭은 닫기를 부른다.
     await tester.tapAt(topLeft + const Offset(4, 4));
     expect(calls.closes, 1);
     handle.dispose();
@@ -241,8 +271,14 @@ void main() {
   });
 
   for (final scale in [1.5, 2.0]) {
-    testWidgets('글자 $scale배에서도 넘치지 않는다', (tester) async {
-      await _pump(tester, textScale: scale, width: 196);
+    testWidgets('글자 $scale배에서도 긴 역명과 선택 해제 라벨이 넘치지 않는다', (tester) async {
+      await _pump(
+        tester,
+        textScale: scale,
+        width: 196,
+        stationName: '총신대입구(이수)역',
+        selected: const {RouteDraftSlot.origin},
+      );
 
       expect(tester.takeException(), isNull);
     });

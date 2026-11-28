@@ -74,9 +74,11 @@ SOFTWARE.
 
 - Upstream: https://github.com/duobaseio/forui
 - License: MIT License
+- Copyright (c) 2026 Duobase IO
 - Applied in:
   - `apps/mobile/lib/core/ui/subway_tile_group.dart` (ported from `FTileGroup` & `FTile` row/divider grouping architecture)
   - `apps/mobile/lib/core/ui/subway_segmented_tabs.dart` (ported from `FTabs`)
+  - `apps/mobile/lib/features/network_map/presentation/station_popover_menu.dart` (ported from `FPopover`, `FPortalArrowDecoration` & `FPopoverMenu`)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -101,6 +103,7 @@ limitations under the License.
 - Applied in:
   - `apps/mobile/lib/core/ui/subway_badge.dart` (ported from `ShadBadge` semantic variants)
   - `apps/mobile/lib/core/ui/subway_segmented_tabs.dart` (ported from `ShadToggleGroup` & `ShadTabs`)
+  - `apps/mobile/lib/features/network_map/presentation/station_popover_menu.dart` (ported from `ShadPopover` & `ShadToggleGroup` action tiles)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
