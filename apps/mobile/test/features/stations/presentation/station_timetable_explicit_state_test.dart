@@ -106,6 +106,34 @@ void main() {
     });
   }
 
+  testWidgets('역 시간표는 잘못된 호선 색상 코드에도 기본 색으로 안전하게 렌더된다', (tester) async {
+    await runWithMobileErrorReporter((_) {}, () async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: StationTimetableScreen(
+            stationId: 'station-gangnam',
+            stationName: '강남',
+            lines: const [
+              StationSearchLine(
+                id: 'seoul-2',
+                name: '2호선',
+                color: '#ZZZZZZ',
+                stationCode: '222',
+              ),
+            ],
+            repository: _ThrowingRepository(
+              const StationTimetableUnavailable('TIMETABLE_NOT_COVERED'),
+            ),
+            now: DateTime(2026, 10, 7, 9),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    });
+
+    expect(find.text('시간표 정보가 없어요'), findsOneWidget);
+  });
+
   testWidgets('서버 상태 안내의 다시 시도는 첫 조회와 요일 탭 조회를 다시 한다', (tester) async {
     final repository = _RecoveringRepository();
     await runWithMobileErrorReporter((_) {}, () async {

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:drift/drift.dart';
 
 import 'catalog_database.dart';
@@ -49,9 +51,7 @@ extension CanonicalStationIdQuery on CatalogDatabase {
     for (var start = 0; start < distinctIds.length; start += chunkSize) {
       final chunk = distinctIds.sublist(
         start,
-        start + chunkSize > distinctIds.length
-            ? distinctIds.length
-            : start + chunkSize,
+        math.min(start + chunkSize, distinctIds.length),
       );
       final placeholders = List.filled(chunk.length, '?').join(',');
       final rows = await customSelect(
@@ -78,9 +78,7 @@ extension CanonicalStationIdQuery on CatalogDatabase {
     for (var start = 0; start < aliasCandidates.length; start += chunkSize) {
       final chunk = aliasCandidates.sublist(
         start,
-        start + chunkSize > aliasCandidates.length
-            ? aliasCandidates.length
-            : start + chunkSize,
+        math.min(start + chunkSize, aliasCandidates.length),
       );
       final placeholders = List.filled(chunk.length, '?').join(',');
       final aliasRows = await customSelect(

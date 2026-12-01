@@ -10,6 +10,7 @@ import 'package:easysubway_mobile/features/network_map/domain/network_map_models
 import 'package:easysubway_mobile/app/network_map_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -1410,6 +1411,23 @@ void main() {
             true,
       );
       expect(result, isTrue);
+    },
+  );
+
+  test(
+    'defaultTrainLaunchUrl은 PlatformException·MissingPluginException·ArgumentError를 false로 처리한다',
+    () async {
+      for (final Object error in [
+        PlatformException(code: 'UNAVAILABLE'),
+        MissingPluginException(),
+        ArgumentError('invalid uri'),
+      ]) {
+        final result = await defaultTrainLaunchUrl(
+          Uri.parse('https://example.com'),
+          canLaunch: (_) => Future<bool>.error(error),
+        );
+        expect(result, isFalse, reason: error.runtimeType.toString());
+      }
     },
   );
 }

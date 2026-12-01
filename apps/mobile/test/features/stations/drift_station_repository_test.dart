@@ -2,6 +2,7 @@ import 'package:drift/drift.dart'
     show ApplyInterceptor, QueryExecutor, QueryInterceptor;
 import 'package:drift/native.dart';
 import 'package:easysubway_mobile/app/app_dependencies.dart';
+import 'package:easysubway_mobile/core/database/catalog/canonical_station_id.dart';
 import 'package:easysubway_mobile/core/database/catalog/catalog_database.dart';
 import 'package:easysubway_mobile/features/stations/data/drift_station_repository.dart';
 import 'package:easysubway_mobile/features/stations/domain/station_models.dart';
@@ -788,6 +789,36 @@ void main() {
       ),
       isTrue,
     );
+
+    final fullMap = await repository.getNetworkMap(region: '수도권');
+    expect(fullMap.edges.map((edge) => edge.id), contains('edge-4'));
+    expect(
+      fullMap.lineTracks.map((track) => track.lineId),
+      containsAll(['seoul-4', 'seoul-2']),
+    );
+
+    repository.invalidateStationSummaryCache();
+    final afterInvalidate = await repository.getStationDetail('station-sadang');
+    expect(afterInvalidate.id, 'station-sadang');
+  });
+
+  test('findCanonicalStationIds는 빈 입력·다중 청크(>500)·별칭 매핑을 정확히 해석한다', () async {
+    final database = CatalogDatabase.memory();
+    addTearDown(database.close);
+    await database.seedBaselineIfEmpty();
+    await database.customStatement(
+      "INSERT INTO station_aliases (station_id, alias, normalized_alias) "
+      "VALUES ('station-sangnoksu', 'station-alias-501', 'stationalias501')",
+    );
+
+    expect(await database.findCanonicalStationIds(const []), isEmpty);
+    final largeBatch = <String>[
+      'station-sangnoksu',
+      for (var i = 0; i < 510; i++) 'station-missing-$i',
+      'station-alias-501',
+    ];
+    final resolved = await database.findCanonicalStationIds(largeBatch);
+    expect(resolved, {'station-sangnoksu'});
   });
 }
 

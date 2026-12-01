@@ -853,9 +853,7 @@ class DriftStationRepository
       for (var start = 0; start < filteredFromNodes.length; start += chunkSize) {
         final chunk = filteredFromNodes.sublist(
           start,
-          start + chunkSize > filteredFromNodes.length
-              ? filteredFromNodes.length
-              : start + chunkSize,
+          math.min(start + chunkSize, filteredFromNodes.length),
         );
         final placeholders = List.filled(chunk.length, '?').join(',');
         final chunkRows = await database.customSelect(
