@@ -213,6 +213,40 @@ void main() {
     expect(data.selection.stationId, 'station-sadang');
     expect(data.status, NextTrainWidgetStatus.available);
   });
+
+  test('availableSelections는 직접 ID·단일 별칭을 배치 해석하고 모호한 별칭·미등록 역은 제외한다', () async {
+    await catalogDatabase.customStatement('''
+      INSERT INTO stations (
+        id, name_ko, name_en, name_sub, normalized_name, region,
+        data_quality_level, data_source_type
+      ) VALUES ('station-isu', '이수', 'Isu', '', '이수', '수도권',
+        'LEVEL_2', 'OFFICIAL_FILE')
+    ''');
+    await catalogDatabase.customStatement('''
+      INSERT INTO station_lines (
+        station_id, line_id, station_code, line_sequence, platform_info
+      ) VALUES ('station-isu', 'seoul-4', '432', 27, '당고개 / 오이도')
+    ''');
+    await catalogDatabase.customStatement('''
+      INSERT INTO station_aliases (station_id, alias, normalized_alias)
+      VALUES
+        ('station-isu', 'station-isu-legacy', 'station-isu-legacy'),
+        ('station-sadang', 'station-ambiguous', 'station-ambiguous'),
+        ('station-isu', 'station-ambiguous', 'station-ambiguous')
+    ''');
+    await _favorite(userDatabase, 'station-sadang');
+    await _favorite(userDatabase, 'station-isu-legacy');
+    await _favorite(userDatabase, 'station-ambiguous');
+    await _favorite(userDatabase, 'station-nonexistent');
+
+    final selections = await repository.availableSelections();
+
+    expect(selections.map((item) => '${item.stationId}|${item.lineId}'), [
+      'station-sadang|seoul-2',
+      'station-sadang|seoul-4',
+      'station-isu|seoul-4',
+    ]);
+  });
 }
 
 const _sadangLine4 = WidgetStationSelection(

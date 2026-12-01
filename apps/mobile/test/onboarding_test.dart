@@ -709,6 +709,9 @@ void main() {
       await tester.tap(find.text('현재 위치'));
       await tester.pumpAndSettle();
       expect(find.bySemanticsLabel('현재 위치 꺼짐'), findsOneWidget);
+      // 행 전체가 단일 Semantics 노드로 통합돼 TalkBack이 라벨 텍스트를 별도 포커스하지 않아야 한다.
+      expect(find.bySemanticsLabel('현재 위치'), findsNothing);
+      expect(find.bySemanticsLabel('알림'), findsNothing);
     } finally {
       semanticsHandle.dispose();
     }

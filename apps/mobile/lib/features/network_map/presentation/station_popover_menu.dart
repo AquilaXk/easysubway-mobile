@@ -670,48 +670,24 @@ class StationPopoverMenu extends StatelessWidget {
     final disabled = disabledSlots.contains(spec.slot);
     final label = selected ? spec.clearLabel : spec.idleLabel;
     final spoken = selected ? spec.clearVerb : spec.idleVerb;
-    final fillColor = disabled
-        ? EasySubwayAccessibleColors.surfaceSubtle
-        : selected
-        ? spec.selectedFill
-        : (highContrast
-              ? EasySubwayAccessibleColors.surfaceDefault
-              : EasySubwayAccessibleColors.surfaceSubtle);
-    final borderColor = disabled
-        ? EasySubwayAccessibleColors.borderSubtle
-        : selected
-        ? (highContrast
-              ? EasySubwayAccessibleColors.highContrastText
-              : spec.selectedEdge)
-        : (highContrast
-              ? EasySubwayAccessibleColors.highContrastText
-              : EasySubwayAccessibleColors.borderSubtle);
-    final borderWidth = highContrast
-        ? _highContrastBorderWidth
-        : (selected ? 1.2 : 1.0);
-    final textColor = disabled
-        ? EasySubwayAccessibleColors.contentMuted
-        : selected
-        ? spec.selectedInk
-        : (highContrast
-              ? EasySubwayAccessibleColors.highContrastText
-              : EasySubwayAccessibleColors.contentPrimary);
-    final iconColor = disabled
-        ? EasySubwayAccessibleColors.contentMuted
-        : selected
-        ? spec.selectedInk
-        : (highContrast
-              ? EasySubwayAccessibleColors.highContrastText
-              : spec.idleIconInk);
+    final palette = _RoleTilePalette.resolve(
+      spec,
+      selected: selected,
+      disabled: disabled,
+      highContrast: highContrast,
+    );
 
     final tileVisual = Material(
-      color: fillColor,
+      color: palette.fillColor,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: const BorderRadius.all(
           Radius.circular(EasySubwayRadius.control),
         ),
-        side: BorderSide(color: borderColor, width: borderWidth),
+        side: BorderSide(
+          color: palette.borderColor,
+          width: palette.borderWidth,
+        ),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -736,12 +712,12 @@ class StationPopoverMenu extends StatelessWidget {
                 AppSvgIcon.tabler(
                   spec.iconName,
                   size: iconSize,
-                  color: iconColor,
+                  color: palette.iconColor,
                 ),
                 SizedBox(height: compactMode ? 2 : 3),
                 _fittedLabel(
                   label,
-                  style: _slotLabelStyle.copyWith(color: textColor),
+                  style: _slotLabelStyle.copyWith(color: palette.textColor),
                   maxLines: allowTwoLines ? 2 : 1,
                 ),
               ],
@@ -1122,4 +1098,66 @@ class _ForuiPopoverBorderPainter extends CustomPainter {
       oldDelegate._strokePaint.color != _strokePaint.color ||
       oldDelegate._strokePaint.strokeWidth != _strokePaint.strokeWidth ||
       oldDelegate.arrowCenterX != arrowCenterX;
+}
+
+class _RoleTilePalette {
+  const _RoleTilePalette({
+    required this.fillColor,
+    required this.borderColor,
+    required this.borderWidth,
+    required this.textColor,
+    required this.iconColor,
+  });
+
+  final Color fillColor;
+  final Color borderColor;
+  final double borderWidth;
+  final Color textColor;
+  final Color iconColor;
+
+  factory _RoleTilePalette.resolve(
+    _RoleTileSpec spec, {
+    required bool selected,
+    required bool disabled,
+    required bool highContrast,
+  }) {
+    final borderWidth = highContrast
+        ? _highContrastBorderWidth
+        : (selected ? 1.2 : 1.0);
+    if (disabled) {
+      return _RoleTilePalette(
+        fillColor: EasySubwayAccessibleColors.surfaceSubtle,
+        borderColor: EasySubwayAccessibleColors.borderSubtle,
+        borderWidth: borderWidth,
+        textColor: EasySubwayAccessibleColors.contentMuted,
+        iconColor: EasySubwayAccessibleColors.contentMuted,
+      );
+    }
+    if (selected) {
+      return _RoleTilePalette(
+        fillColor: spec.selectedFill,
+        borderColor: highContrast
+            ? EasySubwayAccessibleColors.highContrastText
+            : spec.selectedEdge,
+        borderWidth: borderWidth,
+        textColor: spec.selectedInk,
+        iconColor: spec.selectedInk,
+      );
+    }
+    return _RoleTilePalette(
+      fillColor: highContrast
+          ? EasySubwayAccessibleColors.surfaceDefault
+          : EasySubwayAccessibleColors.surfaceSubtle,
+      borderColor: highContrast
+          ? EasySubwayAccessibleColors.highContrastText
+          : EasySubwayAccessibleColors.borderSubtle,
+      borderWidth: borderWidth,
+      textColor: highContrast
+          ? EasySubwayAccessibleColors.highContrastText
+          : EasySubwayAccessibleColors.contentPrimary,
+      iconColor: highContrast
+          ? EasySubwayAccessibleColors.highContrastText
+          : spec.idleIconInk,
+    );
+  }
 }

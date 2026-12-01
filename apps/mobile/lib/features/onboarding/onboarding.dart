@@ -510,52 +510,52 @@ class _PermissionInfoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return Semantics(
+      container: true,
+      label: '$title ${value ? '켜짐' : '꺼짐'}',
+      toggled: value,
       onTap: () => onChanged(!value),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 60),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Row(
-            children: [
-              AppSvgIcon.tabler(
-                svgIconName,
-                color: EasySubwayAccessibleColors.mutedText,
-                size: 24,
-              ),
-              const SizedBox(width: EasySubwaySpacing.lg),
-              Expanded(
-                child: Text(
-                  title,
-                  style: textTheme.bodyLarge?.copyWith(
-                    color: EasySubwayAccessibleColors.text,
-                    fontSize: 18,
-                    height: 1.25,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => onChanged(!value),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 60),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Row(
+              children: [
+                AppSvgIcon.tabler(
+                  svgIconName,
+                  color: EasySubwayAccessibleColors.mutedText,
+                  size: 24,
+                ),
+                const SizedBox(width: EasySubwaySpacing.lg),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: textTheme.bodyLarge?.copyWith(
+                      color: EasySubwayAccessibleColors.text,
+                      fontSize: 18,
+                      height: 1.25,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: EasySubwaySpacing.md),
-              Semantics(
-                label: '$title ${value ? '켜짐' : '꺼짐'}',
-                toggled: value,
-                onTap: () => onChanged(!value),
-                child: ExcludeSemantics(
-                  child: Switch(
-                    value: value,
-                    onChanged: onChanged,
-                    activeThumbColor:
-                        EasySubwayAccessibleColors.interactionOnPrimary,
-                    activeTrackColor: EasySubwayAccessibleColors.brandSignature,
-                    inactiveThumbColor:
-                        EasySubwayAccessibleColors.interactionOnPrimary,
-                    inactiveTrackColor:
-                        EasySubwayAccessibleColors.switchInactiveTrack,
-                    materialTapTargetSize: MaterialTapTargetSize.padded,
-                  ),
+                const SizedBox(width: EasySubwaySpacing.md),
+                Switch(
+                  value: value,
+                  onChanged: onChanged,
+                  activeThumbColor:
+                      EasySubwayAccessibleColors.interactionOnPrimary,
+                  activeTrackColor: EasySubwayAccessibleColors.brandSignature,
+                  inactiveThumbColor:
+                      EasySubwayAccessibleColors.interactionOnPrimary,
+                  inactiveTrackColor:
+                      EasySubwayAccessibleColors.switchInactiveTrack,
+                  materialTapTargetSize: MaterialTapTargetSize.padded,
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

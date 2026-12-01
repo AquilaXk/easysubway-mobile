@@ -781,7 +781,10 @@ void main() {
     );
     expect(
       recorder.selects.any(
-        (sql) => sql.contains('FROM network_edges') && sql.contains('SUBSTR('),
+        (sql) =>
+            sql.contains('FROM network_edges') &&
+            sql.contains('from_node_id IN (') &&
+            !sql.contains('SUBSTR('),
       ),
       isTrue,
     );

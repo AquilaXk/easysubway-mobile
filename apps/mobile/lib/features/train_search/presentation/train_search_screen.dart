@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -2259,6 +2260,12 @@ Future<bool> defaultTrainLaunchUrl(
     if (await check(uri)) {
       return await run(uri, mode: LaunchMode.externalApplication);
     }
-  } catch (_) {}
+  } on PlatformException {
+    return false;
+  } on MissingPluginException {
+    return false;
+  } on ArgumentError {
+    return false;
+  }
   return false;
 }

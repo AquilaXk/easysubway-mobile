@@ -70,13 +70,9 @@ class NextTrainWidgetRepository {
         .customSelect('SELECT station_id FROM favorite_stations')
         .get();
     if (favorites.isEmpty) return const [];
-    final stationIds = <String>{};
-    for (final favorite in favorites) {
-      final id = await catalogDatabase.findCanonicalStationId(
-        favorite.read<String>('station_id'),
-      );
-      if (id != null) stationIds.add(id);
-    }
+    final stationIds = await catalogDatabase.findCanonicalStationIds(
+      favorites.map((favorite) => favorite.read<String>('station_id')),
+    );
     if (stationIds.isEmpty) return const [];
     final placeholders = List.filled(stationIds.length, '?').join(',');
     final rows = await catalogDatabase.customSelect('''

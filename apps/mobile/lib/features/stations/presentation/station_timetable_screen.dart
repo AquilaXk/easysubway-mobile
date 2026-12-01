@@ -2052,8 +2052,9 @@ Color _parseLineColor(String? colorStr) {
   try {
     final hex = colorStr.replaceAll('#', '');
     return Color(int.parse(hex.length == 6 ? '0xFF$hex' : '0x$hex'));
-  } catch (_) {}
-  return EasySubwayAccessibleColors.text;
+  } on FormatException {
+    return EasySubwayAccessibleColors.text;
+  }
 }
 
 String _formatLineName(String raw) {

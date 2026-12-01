@@ -54,13 +54,24 @@ class DriftTransferGuideRepository implements TransferGuideRepository {
     ]);
   }
 
+  static final Expando<Map<String, bool>> _tableCacheByDb =
+      Expando<Map<String, bool>>('DriftTransferGuideRepository.tableCache');
+
   Future<bool> _hasTable(String name) async {
+    final cache =
+        _tableCacheByDb[database] ??= <String, bool>{};
+    final cached = cache[name];
+    if (cached != null) {
+      return cached;
+    }
     final row = await database
         .customSelect(
           "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
           variables: [Variable<String>(name)],
         )
         .getSingleOrNull();
-    return row != null;
+    final exists = row != null;
+    cache[name] = exists;
+    return exists;
   }
 }

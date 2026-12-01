@@ -423,19 +423,22 @@ void main() {
     },
   );
 
-  test('StadiumBorder ratchet — pill 형태 제거 대상 (0으로 수렴)', () {
+  test('StadiumBorder 하드 밴 — pill 형태 금지 (0건 고정)', () {
     // pill(stadium) 형태는 각진 사각형(radius <= 8) 원칙 위반이다.
-    // 완전한 원이 필요하면 CircleBorder 를 쓴다. 상한은 내리기만 한다.
-    // TODO: 아래 잔존을 RoundedRectangleBorder(radius <= 8)로 전환 후 하드 밴으로.
+    // 완전한 원이 필요하면 CircleBorder 를 쓴다.
     final actual = countPerFile(RegExp(r'\bStadiumBorder\b'));
-    expectRatchet(actual, const {}, rule: 'StadiumBorder(pill)');
+    expect(
+      actual,
+      isEmpty,
+      reason:
+          'StadiumBorder(pill) 사용은 금지된다. 각진 사각형(radius <= 8) 또는 CircleBorder를 사용해야 한다.\n'
+          '$actual',
+    );
   });
 
-  test('BorderRadius.circular(999) 등 캡슐형 큰 radius ratchet — 0으로 수렴', () {
+  test('BorderRadius.circular(999) 등 캡슐형 큰 radius 하드 밴 — 0건 고정', () {
     // 사실상 pill 을 만드는 관용적 초대형 radius(>= 100)는 원(圓) 의도가 아니라
-    // 캡슐(pill) 의도이므로 제거 대상. 완전한 원은 CircleBorder 로 표현한다.
-    // 상한은 내리기만 한다.
-    // TODO: 아래 잔존을 각진 사각형으로 전환 후 하드 밴(0건)으로 전환.
+    // 캡슐(pill) 의도이므로 금지한다. 완전한 원은 CircleBorder 로 표현한다.
     final pattern = RegExp(
       r'(?:BorderRadius|Radius)\.circular\(\s*([0-9.]+)\s*\)',
     );
@@ -452,7 +455,13 @@ void main() {
         actual[path] = count;
       }
     });
-    expectRatchet(actual, const {}, rule: '캡슐형 초대형 radius(>= 100)');
+    expect(
+      actual,
+      isEmpty,
+      reason:
+          '캡슐형 초대형 radius(>= 100)는 금지된다. 각진 사각형(radius <= 8) 또는 CircleBorder를 사용해야 한다.\n'
+          '$actual',
+    );
   });
 
   test('과한 라운딩 ratchet — radius <= 8 로 수렴 (pill 금지)', () {

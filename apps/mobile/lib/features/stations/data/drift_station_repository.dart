@@ -26,11 +26,13 @@ class DriftStationRepository
   Future<List<_LocalStationSummary>>? _stationSummaryCache;
   Future<StationSearchIndex>? _searchIndexFuture;
   Map<String, _LocalStationSummary>? _stationByIdCache;
+  final Map<String, bool> _tableExistsCache = <String, bool>{};
 
   void invalidateStationSummaryCache() {
     _stationSummaryCache = null;
     _searchIndexFuture = null;
     _stationByIdCache = null;
+    _tableExistsCache.clear();
   }
 
   @override
@@ -341,6 +343,10 @@ class DriftStationRepository
   }
 
   Future<bool> _hasTable(String tableName) async {
+    final cached = _tableExistsCache[tableName];
+    if (cached != null) {
+      return cached;
+    }
     final rows = await database
         .customSelect(
           '''
@@ -352,7 +358,9 @@ class DriftStationRepository
           variables: [Variable.withString(tableName)],
         )
         .get();
-    return rows.isNotEmpty;
+    final exists = rows.isNotEmpty;
+    _tableExistsCache[tableName] = exists;
+    return exists;
   }
 
   /// 노선 하나라도 증거가 없거나 있다고 하면 그 유형은 역 단위로 없음이 아니다.
@@ -832,8 +840,46 @@ class DriftStationRepository
     final stationKeys = {
       for (final station in stations) _mapStationKey(station),
     };
-    final rows = await database.customSelect(
-      '''
+    final rows = <QueryRow>[];
+    if (hasLineFilter) {
+      final filteredFromNodes = [
+        for (final key in stationKeys)
+          if (_lineIdFromNetworkNode(key) == filterLineId) key,
+      ];
+      if (filteredFromNodes.isEmpty) {
+        return const [];
+      }
+      const chunkSize = 500;
+      for (var start = 0; start < filteredFromNodes.length; start += chunkSize) {
+        final chunk = filteredFromNodes.sublist(
+          start,
+          start + chunkSize > filteredFromNodes.length
+              ? filteredFromNodes.length
+              : start + chunkSize,
+        );
+        final placeholders = List.filled(chunk.length, '?').join(',');
+        final chunkRows = await database.customSelect(
+          '''
+          SELECT
+            id,
+            from_node_id,
+            to_node_id,
+            accessibility_status,
+            reliability_score
+          FROM network_edges
+          WHERE from_node_id IN ($placeholders)
+            AND edge_type = 'RIDE'
+            AND UPPER(COALESCE(service_class, 'SUBWAY')) = 'SUBWAY'
+            AND UPPER(COALESCE(NULLIF(service_pattern, ''), 'LOCAL')) = 'LOCAL'
+          ''',
+          variables: [for (final nodeId in chunk) Variable.withString(nodeId)],
+        ).get();
+        rows.addAll(chunkRows);
+      }
+    } else {
+      rows.addAll(
+        await database.customSelect(
+          '''
           SELECT
             id,
             from_node_id,
@@ -843,20 +889,11 @@ class DriftStationRepository
           FROM network_edges
           WHERE edge_type = 'RIDE'
             AND UPPER(COALESCE(service_class, 'SUBWAY')) = 'SUBWAY'
-            AND UPPER(COALESCE(NULLIF(service_pattern, ''), 'LOCAL')) = 'LOCAL'${hasLineFilter ? '''
-
-            AND INSTR(from_node_id, ':') > 1
-            AND SUBSTR(from_node_id, INSTR(from_node_id, ':') + 1) = ?
-            AND INSTR(to_node_id, ':') > 1
-            AND SUBSTR(to_node_id, INSTR(to_node_id, ':') + 1) = ?''' : ''}
+            AND UPPER(COALESCE(NULLIF(service_pattern, ''), 'LOCAL')) = 'LOCAL'
           ''',
-      variables: hasLineFilter
-          ? [
-              Variable.withString(filterLineId),
-              Variable.withString(filterLineId),
-            ]
-          : const [],
-    ).get();
+        ).get(),
+      );
+    }
     final edges = <NetworkMapEdge>[];
     for (final row in rows) {
       final fromNodeId = row.read<String>('from_node_id');
