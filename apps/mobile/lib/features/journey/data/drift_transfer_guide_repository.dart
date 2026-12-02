@@ -58,8 +58,7 @@ class DriftTransferGuideRepository implements TransferGuideRepository {
       Expando<Map<String, bool>>('DriftTransferGuideRepository.tableCache');
 
   Future<bool> _hasTable(String name) async {
-    final cache =
-        _tableCacheByDb[database] ??= <String, bool>{};
+    final cache = _tableCacheByDb[database] ??= <String, bool>{};
     final cached = cache[name];
     if (cached != null) {
       return cached;

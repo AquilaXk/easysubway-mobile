@@ -850,14 +850,19 @@ class DriftStationRepository
         return const [];
       }
       const chunkSize = 500;
-      for (var start = 0; start < filteredFromNodes.length; start += chunkSize) {
+      for (
+        var start = 0;
+        start < filteredFromNodes.length;
+        start += chunkSize
+      ) {
         final chunk = filteredFromNodes.sublist(
           start,
           math.min(start + chunkSize, filteredFromNodes.length),
         );
         final placeholders = List.filled(chunk.length, '?').join(',');
-        final chunkRows = await database.customSelect(
-          '''
+        final chunkRows = await database
+            .customSelect(
+              '''
           SELECT
             id,
             from_node_id,
@@ -870,14 +875,16 @@ class DriftStationRepository
             AND UPPER(COALESCE(service_class, 'SUBWAY')) = 'SUBWAY'
             AND UPPER(COALESCE(NULLIF(service_pattern, ''), 'LOCAL')) = 'LOCAL'
           ''',
-          variables: [for (final nodeId in chunk) Variable.withString(nodeId)],
-        ).get();
+              variables: [
+                for (final nodeId in chunk) Variable.withString(nodeId),
+              ],
+            )
+            .get();
         rows.addAll(chunkRows);
       }
     } else {
       rows.addAll(
-        await database.customSelect(
-          '''
+        await database.customSelect('''
           SELECT
             id,
             from_node_id,
@@ -888,8 +895,7 @@ class DriftStationRepository
           WHERE edge_type = 'RIDE'
             AND UPPER(COALESCE(service_class, 'SUBWAY')) = 'SUBWAY'
             AND UPPER(COALESCE(NULLIF(service_pattern, ''), 'LOCAL')) = 'LOCAL'
-          ''',
-        ).get(),
+          ''').get(),
       );
     }
     final edges = <NetworkMapEdge>[];
