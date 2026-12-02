@@ -759,7 +759,7 @@ class _TrainSearchScreenState extends State<TrainSearchScreen> {
               Text(
                 error,
                 textAlign: TextAlign.center,
-                style: TextStyle(
+                style: const TextStyle(
                   color: EasySubwayAccessibleColors.text,
                   fontWeight: EasySubwayFontWeight.regular,
                 ),
@@ -1893,7 +1893,7 @@ class _TrainTimetableModalContentState
                 ),
               ),
             ),
-            child: Row(
+            child: const Row(
               children: [
                 Expanded(
                   flex: 3,

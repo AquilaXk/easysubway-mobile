@@ -246,7 +246,7 @@ class _StartScreenState extends State<StartScreen>
                 constraints: BoxConstraints(minHeight: constraints.maxHeight),
                 child: IntrinsicHeight(
                   child: Padding(
-                    padding: EdgeInsets.fromLTRB(
+                    padding: const EdgeInsets.fromLTRB(
                       EasySubwaySpacing.xl,
                       EasySubwaySpacing.xxl,
                       EasySubwaySpacing.xl,
@@ -283,8 +283,8 @@ class _StartScreenState extends State<StartScreen>
                             position: _titleSlide,
                             child: Semantics(
                               header: true,
-                              child: Text.rich(
-                                const TextSpan(
+                              child: const Text.rich(
+                                TextSpan(
                                   children: [
                                     TextSpan(text: '빠른 길보다\n'),
                                     TextSpan(
@@ -297,7 +297,7 @@ class _StartScreenState extends State<StartScreen>
                                     TextSpan(text: '을\n안내합니다'),
                                   ],
                                 ),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color:
                                       EasySubwayAccessibleColors.secondaryText,
                                   fontSize: 40,
@@ -726,7 +726,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           ),
                           child: IntrinsicHeight(
                             child: Padding(
-                              padding: EdgeInsets.fromLTRB(
+                              padding: const EdgeInsets.fromLTRB(
                                 EasySubwaySpacing.xl,
                                 EasySubwaySpacing.xxl * 2,
                                 EasySubwaySpacing.xl,

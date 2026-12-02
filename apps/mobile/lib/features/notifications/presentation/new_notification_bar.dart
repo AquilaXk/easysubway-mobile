@@ -100,11 +100,11 @@ class NewNotificationBar extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 10),
-                          IntrinsicWidth(
+                          const IntrinsicWidth(
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: const [
+                              children: [
                                 Text(
                                   '알림 보기',
                                   style: TextStyle(

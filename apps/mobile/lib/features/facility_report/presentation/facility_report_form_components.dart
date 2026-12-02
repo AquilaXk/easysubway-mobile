@@ -44,11 +44,11 @@ class FacilityReportStatusPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: ShapeDecoration(
+      decoration: const ShapeDecoration(
         color: EasySubwayAccessibleColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: facilityReportCardRadius,
-          side: const BorderSide(color: EasySubwayAccessibleColors.line),
+          side: BorderSide(color: EasySubwayAccessibleColors.line),
         ),
       ),
       child: Padding(

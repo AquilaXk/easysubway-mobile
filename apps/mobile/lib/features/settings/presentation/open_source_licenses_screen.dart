@@ -139,7 +139,7 @@ class _NoticeHeader extends StatelessWidget {
             ],
           ),
         ),
-        Divider(height: 1, color: EasySubwayAccessibleColors.line),
+        const Divider(height: 1, color: EasySubwayAccessibleColors.line),
       ],
     );
   }

@@ -38,7 +38,7 @@ class EmergencyOverrideRepository {
     final row = await userDatabase
         .customSelect(
           'SELECT value FROM data_pack_update_state WHERE key = ?',
-          variables: [Variable<String>(_overrideKey)],
+          variables: const [Variable<String>(_overrideKey)],
           readsFrom: {userDatabase.dataPackUpdateState},
         )
         .getSingleOrNull();

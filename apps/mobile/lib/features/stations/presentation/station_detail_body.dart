@@ -1918,7 +1918,7 @@ class _StationTimetableEntryState extends State<_StationTimetableEntry>
                               nextStation: widget.nextStation,
                               directionIndex: i,
                             ),
-                            style: TextStyle(
+                            style: const TextStyle(
                               color: EasySubwayAccessibleColors.text,
                               fontSize: 14,
                               fontWeight: EasySubwayFontWeight.emphasis,
@@ -1973,7 +1973,7 @@ class _StationDetailFirstLastBadge extends StatelessWidget {
       children: [
         Text(
           label,
-          style: TextStyle(
+          style: const TextStyle(
             color: EasySubwayAccessibleColors.secondaryText,
             fontSize: 12,
             fontWeight: EasySubwayFontWeight.regular,
@@ -1982,7 +1982,7 @@ class _StationDetailFirstLastBadge extends StatelessWidget {
         const SizedBox(width: 4),
         Text(
           time,
-          style: TextStyle(
+          style: const TextStyle(
             color: EasySubwayAccessibleColors.text,
             fontSize: 13,
             fontWeight: EasySubwayFontWeight.regular,

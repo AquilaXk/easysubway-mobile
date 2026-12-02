@@ -36,7 +36,7 @@ class DataPackUpdateStateRepository {
     final rows = await userDatabase
         .customSelect(
           'SELECT key, value FROM data_pack_update_state WHERE key IN (?, ?, ?, ?)',
-          variables: [
+          variables: const [
             Variable<String>(_manifestEtagKey),
             Variable<String>(_manifestCheckedAtKey),
             Variable<String>(_manifestTtlKey),
@@ -174,7 +174,7 @@ class DataPackUpdateStateRepository {
     final row = await userDatabase
         .customSelect(
           'SELECT COUNT(*) AS count FROM data_pack_update_state WHERE key LIKE ?',
-          variables: [Variable<String>('$_acceptedSequencePrefix%')],
+          variables: const [Variable<String>('$_acceptedSequencePrefix%')],
           readsFrom: {userDatabase.dataPackUpdateState},
         )
         .getSingle();

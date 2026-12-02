@@ -209,9 +209,9 @@ class FeatureTile extends StatelessWidget {
             margin: const EdgeInsets.only(bottom: 12),
             color: EasySubwayAccessibleColors.surfaceDefault,
             elevation: 0,
-            shape: RoundedRectangleBorder(
+            shape: const RoundedRectangleBorder(
               borderRadius: mainThemeControlRadius,
-              side: const BorderSide(color: EasySubwayAccessibleColors.line),
+              side: BorderSide(color: EasySubwayAccessibleColors.line),
             ),
             child: Padding(
               padding: const EdgeInsets.all(16),

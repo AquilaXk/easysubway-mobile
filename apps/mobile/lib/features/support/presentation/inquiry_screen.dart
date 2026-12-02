@@ -452,16 +452,16 @@ class _InquirySecurityNotice extends StatelessWidget {
           key: const Key('securityContactNotice'),
           container: true,
           label: '$_title, $_contactNotice $_scopeNotice',
-          child: ExcludeSemantics(
+          child: const ExcludeSemantics(
             child: ColoredBox(
               color: EasySubwayAccessibleColors.surface,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
+                padding: EdgeInsets.fromLTRB(20, 16, 20, 18),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _InquiryNoticeBullet(text: _contactNotice),
-                    const SizedBox(height: 10),
+                    SizedBox(height: 10),
                     _InquiryNoticeBullet(text: _scopeNotice),
                   ],
                 ),

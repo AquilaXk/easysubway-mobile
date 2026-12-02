@@ -283,10 +283,10 @@ class _EasySubwayMapChromeHeaderDivider extends StatelessWidget {
   Widget build(BuildContext context) {
     // 참조 앱 기준 실측치: 단정하고 은은한 소프트 마이크로 드롭 섀도우 (logical 3.5dp)
     const dropHeight = 3.5;
-    return Stack(
+    return const Stack(
       clipBehavior: Clip.none,
       children: [
-        const ColoredBox(
+        ColoredBox(
           color: easySubwayHeaderDividerColor,
           child: SizedBox.expand(),
         ),
@@ -297,8 +297,8 @@ class _EasySubwayMapChromeHeaderDivider extends StatelessWidget {
           height: dropHeight,
           child: IgnorePointer(
             child: CustomPaint(
-              painter: const _MapChromeHeaderDropPainter(),
-              child: const SizedBox(height: dropHeight, width: double.infinity),
+              painter: _MapChromeHeaderDropPainter(),
+              child: SizedBox(height: dropHeight, width: double.infinity),
             ),
           ),
         ),

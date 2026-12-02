@@ -270,17 +270,17 @@ class _NotificationInboxEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 80),
+    return const Padding(
+      padding: EdgeInsets.only(top: 80),
       child: Column(
         children: [
-          const AppSvgIcon.tabler(
+          AppSvgIcon.tabler(
             'bell',
             size: 44,
             color: EasySubwayAccessibleColors.mutedText,
           ),
-          const SizedBox(height: 12),
-          const Text(
+          SizedBox(height: 12),
+          Text(
             '새 알림이 없습니다',
             textAlign: TextAlign.center,
             style: TextStyle(
@@ -289,8 +289,8 @@ class _NotificationInboxEmptyState extends StatelessWidget {
               fontWeight: EasySubwayFontWeight.emphasis,
             ),
           ),
-          const SizedBox(height: 6),
-          const Text(
+          SizedBox(height: 6),
+          Text(
             '즐겨찾기 시설과 제보 상태가 바뀌면 여기에서 볼 수 있어요.',
             textAlign: TextAlign.center,
             style: TextStyle(

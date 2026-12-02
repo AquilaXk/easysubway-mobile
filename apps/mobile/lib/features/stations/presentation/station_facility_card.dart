@@ -48,7 +48,10 @@ class StationFacilityCard extends StatelessWidget {
         color: EasySubwayAccessibleColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8),
-          side: BorderSide(color: EasySubwayAccessibleColors.line, width: 1),
+          side: const BorderSide(
+            color: EasySubwayAccessibleColors.line,
+            width: 1,
+          ),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(

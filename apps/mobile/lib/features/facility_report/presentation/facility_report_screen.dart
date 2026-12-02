@@ -532,13 +532,13 @@ class _FacilityReportScreenState extends State<FacilityReportScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text(_facilityReportUploadDisclosureTitle),
-        content: Column(
+        content: const Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(_facilityReportUploadDisclosurePurpose),
-            const SizedBox(height: 8),
-            const Text(_facilityReportUploadDisclosureScope),
+            Text(_facilityReportUploadDisclosurePurpose),
+            SizedBox(height: 8),
+            Text(_facilityReportUploadDisclosureScope),
           ],
         ),
         actions: [

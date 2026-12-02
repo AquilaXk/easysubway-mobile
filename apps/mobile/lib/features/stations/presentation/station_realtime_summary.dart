@@ -62,11 +62,11 @@ class StationRealtimeSummary extends StatelessWidget {
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.all(EasySubwaySpacing.lg),
-        decoration: ShapeDecoration(
+        decoration: const ShapeDecoration(
           color: EasySubwayAccessibleColors.surfaceDefault,
           shape: RoundedRectangleBorder(
             borderRadius: _stationRealtimeSummaryRadius,
-            side: const BorderSide(color: EasySubwayAccessibleColors.line),
+            side: BorderSide(color: EasySubwayAccessibleColors.line),
           ),
         ),
         child: Column(

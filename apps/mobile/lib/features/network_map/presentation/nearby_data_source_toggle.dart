@@ -68,11 +68,11 @@ class NearbyDataSourceToggle extends StatelessWidget {
             child: Container(
               key: const Key('networkMapNearbyDataSourceToggleTrack'),
               width: constraints.hasBoundedWidth ? constraints.maxWidth : null,
-              decoration: ShapeDecoration(
+              decoration: const ShapeDecoration(
                 color: EasySubwayAccessibleColors.surfaceSubtle,
                 shape: RoundedRectangleBorder(
                   borderRadius: _trackRadius,
-                  side: const BorderSide(
+                  side: BorderSide(
                     color: EasySubwayAccessibleColors.borderSubtle,
                   ),
                 ),
@@ -95,11 +95,11 @@ class NearbyDataSourceToggle extends StatelessWidget {
             children: [
               Container(
                 key: const Key('networkMapNearbyDataSourceToggleTrack'),
-                decoration: ShapeDecoration(
+                decoration: const ShapeDecoration(
                   color: EasySubwayAccessibleColors.surfaceSubtle,
                   shape: RoundedRectangleBorder(
                     borderRadius: _trackRadius,
-                    side: const BorderSide(
+                    side: BorderSide(
                       color: EasySubwayAccessibleColors.borderSubtle,
                     ),
                   ),

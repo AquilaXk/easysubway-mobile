@@ -44,9 +44,9 @@ class JourneyApiRepository implements JourneyRepository {
     required String sessionToken,
   }) async {
     if (sessionToken.trim().isEmpty) {
-      throw JourneyProtocolFailure(
+      throw const JourneyProtocolFailure(
         JourneyOperation.searchJourneys,
-        cause: const FormatException('Journey session token must be nonblank'),
+        cause: FormatException('Journey session token must be nonblank'),
       );
     }
     final response = await _post(
@@ -76,9 +76,9 @@ class JourneyApiRepository implements JourneyRepository {
     required String sessionToken,
   }) async {
     if (sessionToken.trim().isEmpty) {
-      throw JourneyProtocolFailure(
+      throw const JourneyProtocolFailure(
         JourneyOperation.searchStationTimetables,
-        cause: const FormatException('Journey session token must be nonblank'),
+        cause: FormatException('Journey session token must be nonblank'),
       );
     }
     final response = await _post(

@@ -785,7 +785,7 @@ class JourneyStairStatusNotices extends StatelessWidget {
             children: [
               Text(
                 notice.title,
-                style: TextStyle(
+                style: const TextStyle(
                   fontSize: 14,
                   fontWeight: EasySubwayFontWeight.emphasis,
                   color: content,

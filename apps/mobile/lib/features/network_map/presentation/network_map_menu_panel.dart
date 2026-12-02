@@ -161,12 +161,12 @@ class _NetworkMapMenuHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       color: EasySubwayAccessibleColors.primary,
-      child: SafeArea(
+      child: const SafeArea(
         bottom: false,
         child: SizedBox(
-          key: const Key('networkMapMenuHeader'),
+          key: Key('networkMapMenuHeader'),
           height: easySubwayTopBarContentHeight,
-          child: const Padding(
+          child: Padding(
             padding: EdgeInsets.only(left: 24, right: 20),
             child: Row(
               children: [

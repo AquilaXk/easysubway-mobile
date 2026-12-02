@@ -271,16 +271,16 @@ class _StationExitMapPreviewState extends State<StationExitMapPreview>
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(color: EasySubwayAccessibleColors.line),
                   ),
-                  child: Row(
+                  child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const AppSvgIcon.tabler(
+                      AppSvgIcon.tabler(
                         'external-link',
                         size: 12,
                         color: EasySubwayAccessibleColors.primary,
                       ),
-                      const SizedBox(width: 4),
-                      const Text(
+                      SizedBox(width: 4),
+                      Text(
                         '카카오맵에서 보기',
                         style: TextStyle(
                           color: EasySubwayAccessibleColors.text,

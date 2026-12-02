@@ -124,16 +124,16 @@ class _StationExitSectionState extends State<StationExitSection> {
                         highlightColor: Colors.transparent,
                         splashFactory: NoSplash.splashFactory,
                         onTap: () => _openSelectedExit(context),
-                        child: Center(
+                        child: const Center(
                           child: Material(
                             color: EasySubwayAccessibleColors.surface,
-                            shape: const CircleBorder(
+                            shape: CircleBorder(
                               side: BorderSide(
                                 color: EasySubwayAccessibleColors.line,
                               ),
                             ),
                             elevation: 1,
-                            child: const SizedBox(
+                            child: SizedBox(
                               width: 36,
                               height: 36,
                               child: Center(
